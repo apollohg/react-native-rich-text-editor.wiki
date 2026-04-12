@@ -71,6 +71,8 @@ For whole-document JSON loads, an empty root doc like `{ type: 'doc', content: [
 
 ## Common Setup Patterns
 
+These snippets are component fragments. Import the hooks and types they use in your screen or component.
+
 ### Simple Built-In Toolbar
 
 ```tsx
@@ -106,6 +108,8 @@ const [doc, setDoc] = useState<DocumentJSON>({
 />;
 ```
 
+If your app recreates equivalent JSON objects on rerender, pair `valueJSON` with `valueJSONRevision` so the editor can skip redundant work.
+
 ### Collaboration
 
 In collaboration mode, do not treat `valueJSON` like ordinary app-owned controlled state.
@@ -137,16 +141,18 @@ Do not keep a second app-level JSON document state and feed that into `valueJSON
 
 ## Height Behavior
 
-By default, the editor has a fixed height and scrolls internally. To have it grow with content inside a parent `ScrollView`, use `heightBehavior`:
+By default, the editor uses `heightBehavior="autoGrow"` and expands to fit its content. That is usually the right choice when the editor lives inside a parent `ScrollView` or another screen-managed scrolling container.
+
+If you want the editor to keep a fixed frame and scroll internally, switch to `fixed`:
 
 ```tsx
 <NativeRichTextEditor
   initialContent="<p>Hello</p>"
-  heightBehavior="autoGrow"
+  heightBehavior="fixed"
 />;
 ```
 
-If that parent screen also avoids the keyboard with `KeyboardAvoidingView`, keep that wrapper in place. On Android, when using `toolbarPlacement="keyboard"`, include a `keyboardVerticalOffset` for the built-in native toolbar as well. The example app currently uses `60`.
+If the parent screen already uses `KeyboardAvoidingView` or another keyboard-aware layout, keep that in place. On Android with `toolbarPlacement="keyboard"`, make sure any `keyboardVerticalOffset` covers your own screen chrome and the native toolbar.
 
 ## Where To Go Next
 

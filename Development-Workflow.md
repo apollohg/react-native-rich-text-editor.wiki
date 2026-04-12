@@ -131,7 +131,7 @@ IOS_SIMULATOR_NAME="iPhone 17" npm run ios:test
 IOS_DESTINATION="platform=iOS Simulator,id=<simulator-id>" npm run ios:test
 ```
 
-If you change [ios-tests/project.yml](https://github.com/apollohg/react-native-prose-editor/blob/main/ios-tests/project.yml) or add/remove files under [ios/Tests](https://github.com/apollohg/react-native-prose-editor/tree/main/ios/Tests), regenerate the Xcode project before running CocoaPods or tests:
+If you change [ios-tests/project.yml](https://github.com/apollohg/react-native-prose-editor/blob/main/ios-tests/project.yml), or add, remove, or rename files under [ios](https://github.com/apollohg/react-native-prose-editor/tree/main/ios) or [ios/Tests](https://github.com/apollohg/react-native-prose-editor/tree/main/ios/Tests), regenerate the Xcode project before running CocoaPods or tests. The test harness pulls source files from both trees.
 
 ```sh
 cd ios-tests

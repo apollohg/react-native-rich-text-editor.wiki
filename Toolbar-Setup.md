@@ -42,15 +42,15 @@ Notes:
 - `keyboard` is the preferred mode when you want platform-native toolbar behavior.
 - On Android, the editor accounts for the built-in above-keyboard toolbar inside the editor viewport.
 - You should still make the surrounding screen keyboard-aware if the editor sits inside a parent `ScrollView` or a longer form.
-- If you use `KeyboardAvoidingView` on Android, include a `keyboardVerticalOffset` that covers the built-in toolbar height as well as the IME transition. The example app currently uses `60`.
+- If you use `KeyboardAvoidingView` on Android, choose a `keyboardVerticalOffset` that matches your screen layout. The right value depends on your header, safe area handling, and any extra space you keep above the keyboard.
 
-Example screen wrapper:
+Example screen wrapper fragment:
 
 ```tsx
 <KeyboardAvoidingView
   style={{ flex: 1 }}
   behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-  keyboardVerticalOffset={Platform.OS === 'android' ? 60 : 0}
+  keyboardVerticalOffset={androidKeyboardOffset}
 >
   <ScrollView keyboardShouldPersistTaps="handled">
     <NativeRichTextEditor
@@ -61,36 +61,66 @@ Example screen wrapper:
 </KeyboardAvoidingView>
 ```
 
+`androidKeyboardOffset` is app-specific. Derive it from the layout you already use on that screen.
+
 ## Custom Toolbar Items
+
+These examples are component fragments. Import the hooks and types they use in your screen or component.
 
 Use `toolbarItems` to define your own button list while still using the built-in host:
 
 ```tsx
-const toolbarItems = [
-  { type: 'mark', mark: 'bold', label: 'Bold', icon: { type: 'default', id: 'bold' } },
-  { type: 'mark', mark: 'italic', label: 'Italic', icon: { type: 'default', id: 'italic' } },
-  { type: 'link', label: 'Link', icon: { type: 'default', id: 'link' } },
-  { type: 'separator' },
-  { type: 'node', nodeType: 'hardBreak', label: 'Line Break', icon: { type: 'default', id: 'lineBreak' } },
-  { type: 'node', nodeType: 'horizontalRule', label: 'Horizontal Rule', icon: { type: 'default', id: 'horizontalRule' } },
-] as const;
+import { useState } from 'react';
+import {
+  NativeRichTextEditor,
+  type LinkRequestContext,
+} from '@apollohg/react-native-prose-editor';
 
-<NativeRichTextEditor
-  showToolbar
-  toolbarItems={toolbarItems}
-  onRequestLink={({ href, setLink, unsetLink }) => {
-    const nextHref = prompt('Enter URL', href ?? 'https://');
-    if (nextHref == null) return;
-    if (nextHref.trim() === '') {
-      unsetLink();
-      return;
-    }
-    setLink(nextHref);
-  }}
-/>;
+export function Composer() {
+  const [pendingLink, setPendingLink] = useState<LinkRequestContext | null>(null);
+  const [linkDraft, setLinkDraft] = useState('');
+
+  const toolbarItems = [
+    { type: 'mark', mark: 'bold', label: 'Bold', icon: { type: 'default', id: 'bold' } },
+    { type: 'mark', mark: 'italic', label: 'Italic', icon: { type: 'default', id: 'italic' } },
+    { type: 'link', label: 'Link', icon: { type: 'default', id: 'link' } },
+    { type: 'separator' },
+    { type: 'node', nodeType: 'hardBreak', label: 'Line Break', icon: { type: 'default', id: 'lineBreak' } },
+    { type: 'node', nodeType: 'horizontalRule', label: 'Horizontal Rule', icon: { type: 'default', id: 'horizontalRule' } },
+  ] as const;
+
+  return (
+    <>
+      <NativeRichTextEditor
+        showToolbar
+        toolbarItems={toolbarItems}
+        onRequestLink={(context) => {
+          setPendingLink(context);
+          setLinkDraft(context.href ?? 'https://');
+        }}
+      />
+      <LinkEditorModal
+        visible={pendingLink != null}
+        value={linkDraft}
+        onChangeText={setLinkDraft}
+        onCancel={() => setPendingLink(null)}
+        onSubmit={() => {
+          if (!pendingLink) return;
+          const nextHref = linkDraft.trim();
+          if (nextHref === '') {
+            pendingLink.unsetLink();
+          } else {
+            pendingLink.setLink(nextHref);
+          }
+          setPendingLink(null);
+        }}
+      />
+    </>
+  );
+}
 ```
 
-Link buttons are host-driven. The editor does not show a built-in URL prompt. Your app owns the URL entry UI and applies the result through `onRequestLink`.
+`LinkEditorModal` is your app's UI. The package only tells you when a link should be created, edited, or removed.
 
 Image buttons are host-driven too. Handle your picker or upload flow in `onRequestImage`, then call `insertImage(...)`.
 

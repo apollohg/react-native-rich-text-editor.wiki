@@ -10,6 +10,7 @@
 
 ### Reference
 - [NativeRichTextEditor Reference](NativeRichTextEditor-Reference)
+- [NativeProseViewer Reference](NativeProseViewer-Reference)
 - [EditorToolbar Reference](EditorToolbar-Reference)
 - [EditorTheme Reference](EditorTheme-Reference)
 - [Editor State Reference](Editor-State-Reference)

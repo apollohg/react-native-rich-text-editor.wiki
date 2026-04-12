@@ -6,6 +6,7 @@ interface NativeRichTextEditorProps {
   initialJSON?: DocumentJSON;
   value?: string;
   valueJSON?: DocumentJSON;
+  valueJSONRevision?: string | number;
   schema?: SchemaDefinition;
   placeholder?: string;
   editable?: boolean;
@@ -43,6 +44,7 @@ interface NativeRichTextEditorProps {
 | `initialJSON` | `DocumentJSON` | — | Initial uncontrolled JSON content. If you pass `{ type: 'doc', content: [] }`, the editor normalizes it to a schema-valid empty text block for the active schema. |
 | `value` | `string` | — | Controlled HTML content. Highest-priority content source. |
 | `valueJSON` | `DocumentJSON` | — | Controlled JSON content. Ignored if `value` is set. Empty root docs are normalized the same way as `initialJSON`. In collaboration mode, bind this from `useYjsCollaboration().editorBindings.valueJSON`, not from separate app-owned document state. |
+| `valueJSONRevision` | `string \| number` | — | Optional revision hint paired with `valueJSON`. Use it when your app recreates equivalent documents on rerender and you can supply a stable version or change counter. |
 | `schema` | `SchemaDefinition` | `tiptapSchema` | Schema definition passed to the Rust core. |
 | `placeholder` | `string` | — | Placeholder text shown when the editor is empty. On native platforms it follows the effective `paragraph` text style for font family, weight, and size. |
 | `editable` | `boolean` | `true` | Enables or disables editing. |
@@ -81,6 +83,7 @@ interface NativeRichTextEditorProps {
 - Whole-document JSON entry points normalize `{ type: 'doc', content: [] }` to a schema-valid empty document for the active schema.
 - This applies to `initialJSON`, controlled `valueJSON`, and imperative whole-document replacements such as `setContentJson()`.
 - Selection-level fragment insertion APIs such as `insertContentJson()` are not rewritten; they use the content you provide.
+- If your app recreates equivalent JSON objects on rerender, pair `valueJSON` with `valueJSONRevision` so the editor can skip redundant serialization work.
 
 ## `RemoteSelectionDecoration`
 
@@ -113,25 +116,53 @@ interface RemoteSelectionDecoration {
 - You can also apply or remove links imperatively through the editor ref with `setLink(href)` and `unsetLink()`.
 
 ```tsx
-const toolbarItems = [
-  { type: 'mark', mark: 'bold', label: 'Bold', icon: { type: 'default', id: 'bold' } },
-  { type: 'link', label: 'Link', icon: { type: 'default', id: 'link' } },
-] as const;
+import { useState } from 'react';
+import {
+  NativeRichTextEditor,
+  type LinkRequestContext,
+} from '@apollohg/react-native-prose-editor';
 
-<NativeRichTextEditor
-  showToolbar
-  toolbarItems={toolbarItems}
-  onRequestLink={({ href, setLink, unsetLink }) => {
-    const nextHref = prompt('Enter URL', href ?? 'https://');
-    if (nextHref == null) return;
-    if (nextHref.trim() === '') {
-      unsetLink();
-      return;
-    }
-    setLink(nextHref);
-  }}
-/>;
+export function EditorWithLinks() {
+  const [pendingLink, setPendingLink] = useState<LinkRequestContext | null>(null);
+  const [linkDraft, setLinkDraft] = useState('');
+
+  const toolbarItems = [
+    { type: 'mark', mark: 'bold', label: 'Bold', icon: { type: 'default', id: 'bold' } },
+    { type: 'link', label: 'Link', icon: { type: 'default', id: 'link' } },
+  ] as const;
+
+  return (
+    <>
+      <NativeRichTextEditor
+        showToolbar
+        toolbarItems={toolbarItems}
+        onRequestLink={(context) => {
+          setPendingLink(context);
+          setLinkDraft(context.href ?? 'https://');
+        }}
+      />
+      <LinkEditorModal
+        visible={pendingLink != null}
+        value={linkDraft}
+        onChangeText={setLinkDraft}
+        onCancel={() => setPendingLink(null)}
+        onSubmit={() => {
+          if (!pendingLink) return;
+          const nextHref = linkDraft.trim();
+          if (nextHref === '') {
+            pendingLink.unsetLink();
+          } else {
+            pendingLink.setLink(nextHref);
+          }
+          setPendingLink(null);
+        }}
+      />
+    </>
+  );
+}
 ```
+
+`LinkEditorModal` is app-owned UI. The editor only provides the request context and the methods that apply or remove the link.
 
 ## `LinkRequestContext`
 
@@ -230,7 +261,7 @@ type NativeRichTextEditorHeightBehavior = 'fixed' | 'autoGrow';
 - In the empty state, auto-grow sizing uses the larger of the content height and placeholder height. This matters most for multiline placeholders on Android.
 - `fixed` keeps scrolling inside the native editor. The editor handles its own internal viewport and caret visibility, but your app still needs to ensure the outer screen responds to the keyboard when the editor itself sits low on the page.
 - On Android with `toolbarPlacement="keyboard"`, the built-in toolbar renders above the keyboard. The editor reserves that obscured bottom space internally, but that does not replace outer layout avoidance for the rest of the screen.
-- If you use `KeyboardAvoidingView` on Android with `toolbarPlacement="keyboard"`, also budget for the native toolbar height in `keyboardVerticalOffset`. The example app currently uses `60` as a practical default for the built-in toolbar.
+- If you use `KeyboardAvoidingView` on Android with `toolbarPlacement="keyboard"`, pick a `keyboardVerticalOffset` that matches your screen layout and any extra space you reserve above the keyboard.
 
 ## Toolbar Placement
 
@@ -317,6 +348,7 @@ interface NativeRichTextEditorRef {
 
 ## Related Docs
 
+- [NativeProseViewer Reference](NativeProseViewer-Reference)
 - [EditorToolbar Reference](EditorToolbar-Reference)
 - [EditorTheme Reference](EditorTheme-Reference)
 - [Editor State Reference](Editor-State-Reference)

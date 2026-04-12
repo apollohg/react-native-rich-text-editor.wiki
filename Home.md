@@ -34,6 +34,7 @@ Start here if you are new to the package:
 | Page | Description |
 | --- | --- |
 | [NativeRichTextEditor Reference](NativeRichTextEditor-Reference) | Component props, callback signatures, and ref methods. |
+| [NativeProseViewer Reference](NativeProseViewer-Reference) | Read-only document renderer props, mention press events, and sizing behavior. |
 | [EditorToolbar Reference](EditorToolbar-Reference) | Toolbar items, built-in defaults, icon types, and command values. |
 | [EditorTheme Reference](EditorTheme-Reference) | Theme shape, token types, editor surface styling, and toolbar defaults. |
 | [Editor State Reference](Editor-State-Reference) | Selection, active state, history state, editor updates, render elements, and list context. |
