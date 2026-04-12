@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Development Workflow
-
 ## Install
 
 ```sh

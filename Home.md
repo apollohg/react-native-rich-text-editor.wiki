@@ -1,5 +1,3 @@
-# React Native Prose Editor Wiki
-
 `@apollohg/react-native-prose-editor` is a native rich text editor for React Native with a Rust document core, native iOS and Android rendering, configurable schemas, and a React-facing toolbar and theme API.
 
 <p align="center">

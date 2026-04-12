@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Toolbar Setup
-
 ## Overview
 
 The package supports two toolbar integration modes:

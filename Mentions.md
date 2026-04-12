@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Mentions
-
 The editor includes an optional mentions addon that provides a native `@`-mention flow with native suggestion UI shown in the editor toolbar area.
 
 ## Basic Setup

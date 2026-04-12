@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Editor State Types
-
 ## `Selection`
 
 ```ts

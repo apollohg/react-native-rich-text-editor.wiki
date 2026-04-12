@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Getting Started
-
 ## What This Package Is
 
 `@apollohg/react-native-prose-editor` is a native rich text editor for React Native.

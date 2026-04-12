@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# `EditorTheme`
-
 ## Theme Structure
 
 ```ts

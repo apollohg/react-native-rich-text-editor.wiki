@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Design Decisions
-
 ## Why The Editor Is Native Instead Of WebView-Based
 
 The project wants:

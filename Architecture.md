@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Architecture
-
 ## High-Level Model
 
 The editor is split across four layers:

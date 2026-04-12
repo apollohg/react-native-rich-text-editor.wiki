@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# `NativeRichTextEditor`
-
 ## Props
 
 ```ts

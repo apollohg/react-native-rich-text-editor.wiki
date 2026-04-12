@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Collaboration
-
 ## Overview
 
 `useYjsCollaboration()` is the intended integration path for realtime collaboration.

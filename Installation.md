@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Installation
-
 ## Current Packaging Status
 
 The package is published, but it currently requires Expo Modules in the host app.

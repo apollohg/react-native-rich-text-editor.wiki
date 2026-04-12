@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# `EditorToolbar`
-
 ## `EditorToolbarProps`
 
 ```ts

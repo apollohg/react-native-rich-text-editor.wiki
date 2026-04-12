@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Styling
-
 ## Styling Model
 
 There are two styling entry points:

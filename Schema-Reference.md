@@ -1,7 +1,3 @@
-[Back to Home](Home)
-
-# Schema Reference
-
 The built-in schemas now include a block `image` node by default. The package also exports helpers for image support:
 
 ```ts
