@@ -28,7 +28,7 @@ interface EditorTheme {
 | `toolbar` | `EditorToolbarTheme` | Toolbar chrome and button styling. |
 | `backgroundColor` | `string` | Editor background color. |
 | `borderRadius` | `number` | Editor background corner radius. |
-| `contentInsets` | `EditorContentInsets` | Internal editor padding. |
+| `contentInsets` | `EditorContentInsets` | Internal editor padding. Setting any explicit inset also collapses the default iOS text gutter, so zero insets render flush to the content edge. |
 
 ## Default Behavior
 
@@ -54,7 +54,7 @@ interface EditorContentInsets {
 | `top` | `number` | Top inset inside the editor content area. |
 | `right` | `number` | Right inset inside the editor content area. |
 | `bottom` | `number` | Bottom inset inside the editor content area. |
-| `left` | `number` | Left inset inside the editor content area. |
+| `left` | `number` | Left inset inside the editor content area. `left: 0` renders flush to the edge; the default iOS text gutter is collapsed. |
 
 ## `EditorTextStyle`
 
@@ -229,7 +229,7 @@ interface EditorToolbarTheme {
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appearance` | `'custom' \| 'native'` | Toolbar chrome mode. `native` uses platform-native keyboard toolbar styling; visual color and radius tokens are ignored there except for layout tokens like `keyboardOffset` and `horizontalInset`. |
+| `appearance` | `'custom' \| 'native'` | Toolbar chrome mode. `native` uses platform-native keyboard toolbar styling; color and radius tokens are ignored in that mode, but layout tokens like `keyboardOffset` and `horizontalInset` still apply. |
 | `backgroundColor` | `string` | Toolbar background color. |
 | `borderColor` | `string` | Toolbar border color. |
 | `borderWidth` | `number` | Toolbar border width. |
@@ -263,13 +263,13 @@ With `appearance: 'custom'`, omitted toolbar tokens use these defaults:
 | `buttonActiveBackgroundColor` | `rgba(0, 122, 255, 0.12)` |
 | `buttonBorderRadius` | `6` |
 
-With `appearance: 'native'`, the keyboard-hosted toolbar keeps the platform-native placement defaults of `keyboardOffset: 6` and `horizontalInset: 10`, but the visual treatment comes from each platform's native chrome. On Android that now maps to a Material 3 docked-toolbar style with a 64dp container, surface-container background, borderless icon buttons, and no shadow.
+With `appearance: 'native'`, the keyboard-hosted toolbar keeps the platform-native placement defaults of `keyboardOffset: 6` and `horizontalInset: 10`, but the visual treatment comes from each platform's native chrome. On Android this is a Material 3 docked-toolbar style: 64dp container, surface-container background, borderless icon buttons, and no shadow.
 
 | iOS | Android |
 | --- | --- |
 | ![Native toolbar on iOS](images/native-toolbar-ios.png) | ![Native toolbar on Android](images/native-toolbar-android.png) |
 
-On iOS 26+, the native keyboard toolbar uses Liquid Glass APIs. If the host app opts into compatibility mode with `UIDesignRequiresCompatibility`, UIKit will keep the older appearance instead of the new glass styling.
+On iOS 26+, the native keyboard toolbar uses Liquid Glass APIs. Apps that set `UIDesignRequiresCompatibility` opt out and keep the legacy appearance.
 
 ## Font Tokens
 

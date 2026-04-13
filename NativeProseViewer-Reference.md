@@ -1,6 +1,6 @@
 ## Overview
 
-`NativeProseViewer` renders a ProseMirror document as read-only native content. Use it when you want the same document rendering stack as the editor without selection handling, text input, or toolbar state.
+`NativeProseViewer` renders a ProseMirror document as read-only native content. It uses the same rendering stack as the editor, minus selection, text input, and toolbar state.
 
 ```tsx
 import { NativeProseViewer } from '@apollohg/react-native-prose-editor';
@@ -8,7 +8,7 @@ import { NativeProseViewer } from '@apollohg/react-native-prose-editor';
 <NativeProseViewer contentJSON={documentJson} />;
 ```
 
-Unlike `NativeRichTextEditor`, the viewer accepts document JSON only. You can pass that JSON as an object or as a serialized JSON string.
+Unlike `NativeRichTextEditor`, the viewer accepts document JSON only — either as an object or as a serialized string.
 
 ## Props
 
@@ -20,6 +20,12 @@ interface NativeProseViewerProps {
   theme?: EditorTheme;
   style?: StyleProp<ViewStyle>;
   allowBase64Images?: boolean;
+  mentionPrefix?:
+    | string
+    | ((mention: NativeProseViewerMentionRenderContext) => string | null | undefined);
+  resolveMentionTheme?: (
+    mention: NativeProseViewerMentionRenderContext
+  ) => EditorMentionTheme | null | undefined;
   onPressMention?: (event: NativeProseViewerMentionPressEvent) => void;
 }
 ```
@@ -29,26 +35,32 @@ interface NativeProseViewerProps {
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `contentJSON` | `DocumentJSON \| string` | — | Document JSON to render. A string value must be serialized ProseMirror JSON, not HTML. |
-| `contentJSONRevision` | `string \| number` | — | Optional revision hint paired with `contentJSON`. Use it when your app recreates equivalent documents on rerender and you can supply a stable version or change counter. |
+| `contentJSONRevision` | `string \| number` | — | Revision hint paired with `contentJSON`. Pass a stable version or change counter so the viewer can skip re-serialization when equivalent documents are recreated on rerender. |
 | `schema` | `SchemaDefinition` | `tiptapSchema` | Schema used to normalize and render the document. |
 | `theme` | `EditorTheme` | — | Theme object for text, lists, mentions, and other rendering tokens. See [EditorTheme Reference](EditorTheme-Reference). |
-| `style` | `StyleProp<ViewStyle>` | — | Style applied to the native viewer surface. Useful for width, margin, border, and background styling. |
-| `allowBase64Images` | `boolean` | `false` | Opt-in support for `data:image/...` sources in rendered document content. Mirrors the editor's image behavior. |
+| `style` | `StyleProp<ViewStyle>` | — | Style applied to the native viewer surface (width, margin, border, background, etc.). |
+| `allowBase64Images` | `boolean` | `false` | Opt-in support for `data:image/...` sources. Mirrors the editor's image behavior. |
+| `mentionPrefix` | `string \| ((mention) => string \| null \| undefined)` | — | Prefix prepended to the rendered mention label. Skipped when the label already starts with it. |
+| `resolveMentionTheme` | `(mention) => EditorMentionTheme \| null \| undefined` | — | Per-mention theme override, resolved from the mention node's attrs and document position. |
 | `onPressMention` | `(event: NativeProseViewerMentionPressEvent) => void` | — | Called when the user taps a rendered mention node. |
 
 ## Input Behavior
 
-- `contentJSON` accepts either a `DocumentJSON` object or a serialized JSON string.
+- `contentJSON` accepts a `DocumentJSON` object or a serialized JSON string.
 - Whole-document inputs normalize `{ type: 'doc', content: [] }` to a schema-valid empty document for the active schema.
-- If your app recreates equivalent document objects on rerender, pair `contentJSON` with `contentJSONRevision` so the viewer can skip redundant serialization work.
-- The viewer merges mention support into the render schema so mention nodes still render and `onPressMention` can resolve mention attrs.
+- Pair `contentJSON` with `contentJSONRevision` to skip redundant serialization when the parent recreates equivalent documents on rerender.
+- Mention support is merged into the render schema, so mention nodes render and `onPressMention` resolves their attrs.
+- `mentionPrefix` and `resolveMentionTheme` receive the original document mention attrs, before native rendering.
+- `onPressMention` receives the label after any `mentionPrefix` has been applied.
 - Malformed JSON strings fall back to an empty render and log an error.
 
 ## Sizing Behavior
 
-The viewer measures its rendered native content and grows to match that height. It does not expose an internal scrolling mode.
+The viewer measures its rendered native content and grows to match that height. There is no internal scrolling mode.
 
-Use your screen's existing `ScrollView`, `FlatList`, or other container when the document should participate in a larger scrollable layout.
+If the viewer mounts before its final width is known, it discards the stale measurement and remeasures once the layout width changes. This matters for message previews, modals, and other containers that settle their width late.
+
+Wrap the viewer in your screen's `ScrollView`, `FlatList`, or other container when the document should scroll as part of a larger layout.
 
 ## `NativeProseViewerMentionPressEvent`
 
@@ -60,11 +72,19 @@ interface NativeProseViewerMentionPressEvent {
 }
 ```
 
+```ts
+interface NativeProseViewerMentionRenderContext {
+  docPos: number;
+  label: string;
+  attrs: Record<string, unknown>;
+}
+```
+
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `docPos` | `number` | Document position of the pressed mention node. |
 | `label` | `string` | Mention label resolved for the pressed node. |
-| `attrs` | `Record<string, unknown>` | Mention attrs resolved from the original document JSON. Useful for IDs, user metadata, or custom mention payloads. |
+| `attrs` | `Record<string, unknown>` | Mention attrs from the original document JSON — IDs, user metadata, or any custom payload you stored on the node. |
 
 ## Mention Press Example
 
@@ -79,6 +99,26 @@ interface NativeProseViewerMentionPressEvent {
   }}
 />;
 ```
+
+## Mention Rendering Overrides
+
+```tsx
+<NativeProseViewer
+  contentJSON={documentJson}
+  mentionPrefix={({ attrs }) => (attrs.kind === 'user' ? '@' : '#')}
+  resolveMentionTheme={({ attrs }) =>
+    attrs.id === 'vip-1'
+      ? {
+          textColor: '#fff7ed',
+          backgroundColor: '#c2410c',
+          fontWeight: '700',
+        }
+      : undefined
+  }
+/>
+```
+
+Per-mention overrides merge over the base `theme.mentions` tokens, so you can style specific nodes without duplicating the shared tokens.
 
 ## Related Docs
 

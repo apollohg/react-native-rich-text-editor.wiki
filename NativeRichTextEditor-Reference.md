@@ -19,6 +19,7 @@ interface NativeRichTextEditorProps {
   onToolbarAction?: (key: string) => void;
   onRequestLink?: (context: LinkRequestContext) => void;
   onRequestImage?: (context: ImageRequestContext) => void;
+  autoDetectLinks?: boolean;
   allowBase64Images?: boolean;
   allowImageResizing?: boolean;
   onContentChange?: (html: string) => void;
@@ -43,22 +44,23 @@ interface NativeRichTextEditorProps {
 | `initialContent` | `string` | — | Initial uncontrolled HTML content. |
 | `initialJSON` | `DocumentJSON` | — | Initial uncontrolled JSON content. If you pass `{ type: 'doc', content: [] }`, the editor normalizes it to a schema-valid empty text block for the active schema. |
 | `value` | `string` | — | Controlled HTML content. Highest-priority content source. |
-| `valueJSON` | `DocumentJSON` | — | Controlled JSON content. Ignored if `value` is set. Empty root docs are normalized the same way as `initialJSON`. In collaboration mode, bind this from `useYjsCollaboration().editorBindings.valueJSON`, not from separate app-owned document state. |
-| `valueJSONRevision` | `string \| number` | — | Optional revision hint paired with `valueJSON`. Use it when your app recreates equivalent documents on rerender and you can supply a stable version or change counter. |
+| `valueJSON` | `DocumentJSON` | — | Controlled JSON content. Ignored when `value` is set. Empty root docs are normalized the same way as `initialJSON`. In collaboration mode, bind this from `useYjsCollaboration().editorBindings.valueJSON` rather than app-owned document state. |
+| `valueJSONRevision` | `string \| number` | — | Revision hint paired with `valueJSON`. Pass a stable version or change counter so the editor can skip re-serialization when equivalent documents are recreated on rerender. |
 | `schema` | `SchemaDefinition` | `tiptapSchema` | Schema definition passed to the Rust core. |
 | `placeholder` | `string` | — | Placeholder text shown when the editor is empty. On native platforms it follows the effective `paragraph` text style for font family, weight, and size. |
 | `editable` | `boolean` | `true` | Enables or disables editing. |
 | `maxLength` | `number` | — | Character limit enforced by the Rust core. |
 | `autoFocus` | `boolean` | `false` | Focuses the editor when the native view first mounts. |
-| `heightBehavior` | `'fixed' \| 'autoGrow'` | `'autoGrow'` | `fixed` scrolls internally. `autoGrow` expands the view to fit content, suitable for parent-managed scroll containers. |
+| `heightBehavior` | `'fixed' \| 'autoGrow'` | `'autoGrow'` | `fixed` scrolls internally. `autoGrow` expands the view to fit content; use it inside a parent-managed scroll container. |
 | `showToolbar` | `boolean` | `true` | Shows or hides the built-in toolbar. |
 | `toolbarPlacement` | `'keyboard' \| 'inline'` | `'keyboard'` | `keyboard` attaches the toolbar as a native keyboard accessory (iOS) or above-keyboard view (Android). `inline` renders the toolbar in React above the editor. |
-| `toolbarItems` | `readonly EditorToolbarItem[]` | `DEFAULT_EDITOR_TOOLBAR_ITEMS` | Ordered toolbar button configuration. Built-in items now include blockquote by default. Link and image items are supported, but the package does not show its own URL prompt or file picker. Use `group` items to collapse multiple actions behind one toolbar button. |
+| `toolbarItems` | `readonly EditorToolbarItem[]` | `DEFAULT_EDITOR_TOOLBAR_ITEMS` | Ordered toolbar button configuration. The default set includes blockquote. Link and image items are supported, but the package does not ship a URL prompt or file picker — you provide those. Use `group` items to collapse several actions behind one button. |
 | `onToolbarAction` | `(key: string) => void` | — | Callback for `action`-type toolbar items. |
-| `onRequestLink` | `(context: LinkRequestContext) => void` | — | Called when a toolbar `link` item is pressed. Use it to collect, edit, or clear the target URL. |
-| `onRequestImage` | `(context: ImageRequestContext) => void` | — | Called when a toolbar `image` item is pressed. Use it to launch your own picker or upload flow, then call `insertImage(...)` with the chosen URL or base64 data URI. |
+| `onRequestLink` | `(context: LinkRequestContext) => void` | — | Called when a toolbar `link` item is pressed. Collect, edit, or clear the URL via the supplied context. |
+| `onRequestImage` | `(context: ImageRequestContext) => void` | — | Called when a toolbar `image` item is pressed. Run your picker/upload flow, then call `insertImage(...)` with the chosen URL or base64 data URI. |
+| `autoDetectLinks` | `boolean` | `false` | When enabled, typed or pasted plain URLs such as `https://example.com` or `www.example.com` are converted into real `link` marks automatically. |
 | `allowBase64Images` | `boolean` | `false` | Opt-in support for `data:image/...` sources when inserting images imperatively or parsing HTML. Mirrors Tiptap's `allowBase64` behavior. |
-| `allowImageResizing` | `boolean` | `true` | Controls whether selected images expose native drag handles for resizing on iOS and Android. When `false`, images still render and insert normally, but the native resize interaction is disabled. |
+| `allowImageResizing` | `boolean` | `true` | When `true`, selected images expose native drag handles on iOS and Android. Setting `false` disables the resize interaction; images still render and insert normally. |
 | `onContentChange` | `(html: string) => void` | — | Called when the document HTML changes. |
 | `onContentChangeJSON` | `(json: DocumentJSON) => void` | — | Called when the document JSON changes. |
 | `onSelectionChange` | `(selection: Selection) => void` | — | Called when the selection changes. |
@@ -69,7 +71,7 @@ interface NativeRichTextEditorProps {
 | `style` | `StyleProp<ViewStyle>` | — | Style applied to the native editor view itself. Does not affect internal content styling. |
 | `containerStyle` | `StyleProp<ViewStyle>` | — | Style applied to the outer React container that wraps the editor and any inline toolbar. |
 | `theme` | `EditorTheme` | — | Theme object for content, mentions, and toolbar styling. See [EditorTheme Reference](EditorTheme-Reference). |
-| `addons` | `EditorAddons` | — | Optional addon configuration. Currently supports the mentions addon. See [Mentions Guide](Mentions). |
+| `addons` | `EditorAddons` | — | Optional addon configuration. Currently supports the mentions addon (query/selection callbacks and selection-time attr resolution). See [Mentions Guide](Mentions). |
 | `remoteSelections` | `readonly RemoteSelectionDecoration[]` | — | Remote awareness selections rendered as native overlays. Used by the collaboration module. |
 
 ## Placeholder Behavior
@@ -80,10 +82,9 @@ interface NativeRichTextEditorProps {
 
 ## JSON Normalization
 
-- Whole-document JSON entry points normalize `{ type: 'doc', content: [] }` to a schema-valid empty document for the active schema.
-- This applies to `initialJSON`, controlled `valueJSON`, and imperative whole-document replacements such as `setContentJson()`.
-- Selection-level fragment insertion APIs such as `insertContentJson()` are not rewritten; they use the content you provide.
-- If your app recreates equivalent JSON objects on rerender, pair `valueJSON` with `valueJSONRevision` so the editor can skip redundant serialization work.
+- Whole-document JSON entry points normalize `{ type: 'doc', content: [] }` to a schema-valid empty document for the active schema. This applies to `initialJSON`, controlled `valueJSON`, and imperative replacements such as `setContentJson()`.
+- Fragment insertion APIs like `insertContentJson()` are not rewritten — they insert exactly what you pass in.
+- Pair `valueJSON` with `valueJSONRevision` to skip redundant serialization when the parent recreates equivalent documents on rerender.
 
 ## `RemoteSelectionDecoration`
 
@@ -111,9 +112,11 @@ interface RemoteSelectionDecoration {
 
 ## Hyperlinks
 
-- Hyperlink application is host-driven. Add a toolbar item with `{ type: 'link', ... }` and handle URL entry in `onRequestLink`.
-- The editor will report the current link state through `LinkRequestContext`, including the active `href` when the selection is already inside a link.
-- You can also apply or remove links imperatively through the editor ref with `setLink(href)` and `unsetLink()`.
+- Link application is host-driven. Add a toolbar item with `{ type: 'link', ... }` and handle URL entry in `onRequestLink`.
+- `LinkRequestContext` reports the current link state, including the active `href` when the selection sits inside a link.
+- You can also apply or remove links imperatively via the editor ref: `setLink(href)` and `unsetLink()`.
+- `autoDetectLinks` is a separate opt-in, off by default. When enabled, the editor detects `http(s)://…` and `www.…` text near a collapsed cursor and applies a normal `link` mark with the detected `href` (`www.` is normalized to `https://www.…`). Detection is skipped if the current schema does not allow the `link` mark at that position.
+- Autolink detection only runs on live editing updates (typing, paste). It does not rewrite controlled `value` or `valueJSON` updates coming from the host.
 
 ```tsx
 import { useState } from 'react';
@@ -162,7 +165,7 @@ export function EditorWithLinks() {
 }
 ```
 
-`LinkEditorModal` is app-owned UI. The editor only provides the request context and the methods that apply or remove the link.
+`LinkEditorModal` is app-owned UI. The editor supplies only the request context and the `setLink`/`unsetLink` methods.
 
 ## `LinkRequestContext`
 
@@ -188,11 +191,10 @@ interface LinkRequestContext {
 
 - Add a toolbar item with `{ type: 'image', ... }` and handle picking or uploading in `onRequestImage`.
 - Finish the host flow by calling `insertImage(src, attrs?)`.
-- `src` can be a remote URL, local file URL, or a `data:image/...` URI when `allowBase64Images` is enabled.
-- The built-in schemas already include a block `image` node with `src`, `alt`, `title`, `width`, and `height` attrs.
-- On iOS and Android, users can resize selected images with native drag handles. The updated size is written back to `width` and `height`.
-- Set `allowImageResizing={false}` if images should stay fixed after insertion.
-- You can also insert images imperatively through the editor ref with `insertImage(src, attrs?)`.
+- `src` can be a remote URL, a local file URL, or a `data:image/...` URI when `allowBase64Images` is enabled.
+- The built-in schemas include a block `image` node with `src`, `alt`, `title`, `width`, and `height` attrs.
+- Selected images expose native drag handles on iOS and Android; resizing writes the new size back to `width` and `height`. Set `allowImageResizing={false}` to lock the size after insertion.
+- You can also insert images imperatively via the editor ref: `insertImage(src, attrs?)`.
 
 ```tsx
 const toolbarItems = [
@@ -233,14 +235,14 @@ interface ImageRequestContext {
 | --- | --- | --- |
 | `selection` | `Selection` | Current editor selection when the image request is triggered. |
 | `allowBase64` | `boolean` | Whether this editor instance accepts `data:image/...` sources. |
-| `insertImage` | `(src: string, attrs?: { alt?: string \| null; title?: string \| null; width?: number \| null; height?: number \| null }) => void` | Inserts a block image node at the captured selection. `width` and `height` seed the initial rendered size and are updated when users resize the image natively. |
+| `insertImage` | `(src: string, attrs?: { alt?: string \| null; title?: string \| null; width?: number \| null; height?: number \| null }) => void` | Inserts a block image at the captured selection. `width` and `height` seed the rendered size and are updated on native resize. |
 
 ## Collaboration Usage
 
-- `NativeRichTextEditor` is still the editor component used in collaboration mode.
-- The intended collaboration wiring is to pass `valueJSON`, `onContentChangeJSON`, selection/focus callbacks, and `remoteSelections` from `useYjsCollaboration().editorBindings`.
-- Do not mix collaboration bindings with a second app-owned controlled `valueJSON` state for the same editor instance.
-- Remote awareness cursors should be rendered through `remoteSelections`. They should not be mapped onto the local user selection manually.
+- `NativeRichTextEditor` is the editor component used in collaboration mode.
+- Wire `valueJSON`, `onContentChangeJSON`, selection/focus callbacks, and `remoteSelections` straight from `useYjsCollaboration().editorBindings`.
+- Do not layer a second app-owned controlled `valueJSON` over the collaboration bindings on the same editor.
+- Render remote awareness cursors through `remoteSelections` — do not map them onto the local selection manually.
 
 See the [Collaboration Guide](Collaboration) for the full pattern.
 
@@ -257,11 +259,11 @@ type NativeRichTextEditorHeightBehavior = 'fixed' | 'autoGrow';
 
 ### Keyboard Avoidance Notes
 
-- `autoGrow` is designed for parent-managed scroll containers. If your screen uses a React Native `ScrollView`, `FlatList`, or similar container, you should still use app-level keyboard avoidance such as `KeyboardAvoidingView` or an equivalent screen-level inset strategy.
-- In the empty state, auto-grow sizing uses the larger of the content height and placeholder height. This matters most for multiline placeholders on Android.
-- `fixed` keeps scrolling inside the native editor. The editor handles its own internal viewport and caret visibility, but your app still needs to ensure the outer screen responds to the keyboard when the editor itself sits low on the page.
-- On Android with `toolbarPlacement="keyboard"`, the built-in toolbar renders above the keyboard. The editor reserves that obscured bottom space internally, but that does not replace outer layout avoidance for the rest of the screen.
-- If you use `KeyboardAvoidingView` on Android with `toolbarPlacement="keyboard"`, pick a `keyboardVerticalOffset` that matches your screen layout and any extra space you reserve above the keyboard.
+- `autoGrow` is for parent-managed scroll containers. Even inside a `ScrollView` or `FlatList`, you still need screen-level keyboard avoidance (e.g. `KeyboardAvoidingView`).
+- While empty, `autoGrow` sizes to the larger of the content height and placeholder height. This matters most for multiline placeholders on Android.
+- `fixed` scrolls inside the native editor. It handles its own viewport and caret visibility, but the outer screen still needs to respond to the keyboard when the editor sits low on the page.
+- On Android with `toolbarPlacement="keyboard"`, the built-in toolbar renders above the keyboard. The editor reserves the obscured bottom space internally, but that does not replace outer layout avoidance for the rest of the screen.
+- When combining `KeyboardAvoidingView` with `toolbarPlacement="keyboard"` on Android, set a `keyboardVerticalOffset` that accounts for any space you reserve above the keyboard.
 
 ## Toolbar Placement
 
@@ -276,9 +278,9 @@ type NativeRichTextEditorToolbarPlacement = 'keyboard' | 'inline';
 
 ### Layout Responsibility
 
-- `toolbarPlacement="keyboard"` controls where the formatting toolbar lives. It does not make the surrounding React Native screen keyboard-aware by itself.
-- If the editor is embedded in a longer form or settings page, treat keyboard avoidance as a screen concern and editor scrolling/caret visibility as an editor concern.
-- On Android, screen-level keyboard avoidance should account for both the IME and the built-in native toolbar. Without an additional offset, the keyboard may avoid correctly while the toolbar still overlaps the focused editor area.
+- `toolbarPlacement="keyboard"` only controls where the formatting toolbar sits. It does not make the surrounding screen keyboard-aware.
+- When the editor lives inside a longer form or settings page, treat keyboard avoidance as a screen concern and editor scrolling/caret visibility as an editor concern.
+- On Android, screen-level keyboard avoidance must account for both the IME and the native toolbar. Without an extra offset, the layout can avoid the keyboard while the toolbar still overlaps the focused editor area.
 
 ## Ref Methods
 

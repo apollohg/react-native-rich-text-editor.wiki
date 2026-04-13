@@ -2,28 +2,28 @@
 
 There are two styling entry points:
 
-- `style` for the outer editor container
-- `theme` for editor content and toolbar styling
+- `style` — the outer editor container
+- `theme` — editor content and toolbar appearance
 
-This split is intentional. The content is rendered natively, so React Native stylesheets are not the full styling API for internal paragraphs, list markers, horizontal rules, or the iOS accessory toolbar.
+The split is intentional. Content is rendered natively, so a React Native stylesheet cannot reach internal paragraphs, list markers, horizontal rules, or the iOS accessory toolbar.
 
 For the design rationale, see [Design Decisions](Design-Decisions).
 
 ## Why Not A Plain Stylesheet API?
 
-The editor internals are not normal React Native children. They are rendered through native views and a Rust-generated render model.
+The editor internals are not normal React Native children — they are rendered through native views driven by a Rust render model.
 
-That means a plain `StyleSheet` cannot cleanly style:
+A plain `StyleSheet` therefore cannot reach:
 
 - internal text blocks
 - list markers
 - horizontal rules
 - native-only toolbar chrome
 
-So the package uses:
+So the package splits responsibility:
 
-- `style` for layout and outer chrome
-- `theme` for content and toolbar appearance
+- `style` — layout and outer chrome
+- `theme` — content and toolbar appearance
 
 ## Basic Typography Theme
 
@@ -115,7 +115,7 @@ Current toolbar tokens:
 - `buttonActiveBackgroundColor`
 - `buttonBorderRadius`
 
-Set `theme.toolbar.appearance` to `'native'` to use platform-native keyboard toolbar chrome instead of the fully custom painted toolbar. In that mode, the native iOS and Android keyboard-hosted toolbars ignore the visual color and radius tokens and keep only the layout tokens such as `keyboardOffset` and `horizontalInset`.
+Set `theme.toolbar.appearance` to `'native'` to use platform-native keyboard toolbar chrome instead of the custom painted toolbar. In that mode the iOS and Android keyboard toolbars ignore color and radius tokens, keeping only layout tokens like `keyboardOffset` and `horizontalInset`.
 
 ## Editor Container Theme Tokens
 
@@ -124,6 +124,8 @@ These top-level `theme` fields control the native editor surface itself:
 - `backgroundColor`
 - `borderRadius`
 - `contentInsets`
+
+Setting `contentInsets` explicitly makes the native editor treat those values as the true text edge. On iOS it also removes the built-in `UITextView` horizontal gutter, so `left: 0` and `right: 0` render flush to the content bounds rather than preserving a hidden inset.
 
 ## Toolbar Fallback Defaults
 
@@ -144,11 +146,13 @@ If `theme.toolbar.appearance` is omitted or set to `'custom'`, the built-in tool
 | `buttonActiveBackgroundColor` | `rgba(0, 122, 255, 0.12)` |
 | `buttonBorderRadius` | `6` |
 
-If `appearance` is set to `native`, the keyboard-hosted toolbar keeps the native placement defaults of `keyboardOffset: 6` and `horizontalInset: 10`, while the chrome itself comes from the platform. On Android that uses a Material 3 docked-toolbar treatment; on iOS 26+, that path depends on the host app allowing the current system design, and `UIDesignRequiresCompatibility` falls back to the legacy non-glass appearance.
+If `appearance` is set to `native`, the keyboard-hosted toolbar keeps the native placement defaults (`keyboardOffset: 6`, `horizontalInset: 10`) and the chrome comes from the platform. On Android that is a Material 3 docked-toolbar treatment. On iOS 26+ it uses Liquid Glass; apps that set `UIDesignRequiresCompatibility` fall back to the legacy non-glass appearance.
 
 ## Mention Styling
 
-Mention inline chips and the native mention suggestions are styled through `theme.mentions`. The suggestion UI is rendered in the toolbar area rather than a floating popover. See the [Mentions Guide](Mentions) for setup and the [EditorMentionTheme reference](EditorTheme-Reference#editormentiontheme) for the full token list.
+Mention inline chips and the native suggestion UI are styled through `theme.mentions`. The suggestion UI renders in the toolbar area, not a floating popover. See the [Mentions Guide](Mentions) for setup and [EditorMentionTheme](EditorTheme-Reference#editormentiontheme) for the full token list.
+
+For read-only documents, `NativeProseViewer` can also override mention rendering per node via `mentionPrefix` and `resolveMentionTheme`. See [NativeProseViewer Reference](NativeProseViewer-Reference).
 
 ## Related Docs
 
