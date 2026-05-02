@@ -149,6 +149,31 @@ interface MentionSelectionAttrsEvent {
 
 `resolveSelectionAttrs` runs synchronously. Return an object to merge extra attrs into the inserted mention node, or `null`/`undefined` to keep the defaults.
 
+### Per-Mention Theme at Insertion Time
+
+Use `resolveTheme` to set a per-mention theme when the user picks a suggestion. The resolved theme is stored as a `mentionTheme` attribute on the mention node and used when rendering.
+
+```tsx
+<NativeRichTextEditor
+  addons={{
+    mentions: {
+      trigger: '@',
+      suggestions,
+      resolveTheme: ({ suggestion, attrs }) =>
+        attrs.role === 'admin'
+          ? { textColor: '#fff', backgroundColor: '#c2410c', fontWeight: '700' }
+          : undefined,
+    },
+  }}
+/>;
+```
+
+```ts
+type MentionThemeResolveEvent = MentionSelectionAttrsEvent;
+```
+
+`resolveTheme` receives the same event as `resolveSelectionAttrs` (trigger, suggestion, attrs, range). Return an `EditorMentionTheme` to style this specific mention, or `null`/`undefined` to use the base `theme.mentions` tokens. The resolved theme merges over the base theme at render time.
+
 ## Styling Mentions
 
 Style both the inline mention chip and the native mention suggestions through `theme.mentions`:
@@ -228,6 +253,9 @@ interface MentionsAddonConfig {
   resolveSelectionAttrs?: (
     event: MentionSelectionAttrsEvent
   ) => Record<string, unknown> | null | undefined;
+  resolveTheme?: (
+    event: MentionThemeResolveEvent
+  ) => EditorMentionTheme | null | undefined;
   onQueryChange?: (event: MentionQueryChangeEvent) => void;
   onSelect?: (event: MentionSelectEvent) => void;
 }
@@ -243,6 +271,7 @@ interface EditorAddons {
 | `suggestions` | `readonly MentionSuggestion[]` | `[]` | List of available suggestions shown in the native mention suggestions. |
 | `theme` | `EditorMentionTheme` | — | Mention styling. Can also be set via `theme.mentions` on the editor. |
 | `resolveSelectionAttrs` | `(event) => Record<string, unknown> \| null \| undefined` | — | Synchronously merges extra attrs into the mention node when a suggestion is picked. |
+| `resolveTheme` | `(event) => EditorMentionTheme \| null \| undefined` | — | Per-mention theme override stored as a `mentionTheme` attr on the node. |
 | `onQueryChange` | `(event) => void` | — | Fires as the user types after the trigger character. |
 | `onSelect` | `(event) => void` | — | Fires after a suggestion is inserted. When `resolveSelectionAttrs` is set, the event carries the final merged attrs. |
 

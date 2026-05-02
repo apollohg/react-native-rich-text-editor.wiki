@@ -25,6 +25,8 @@ interface NativeProseViewerProps {
   allowBase64Images?: boolean;
   collapseTrailingEmptyParagraphs?: boolean;
   enableLinkTaps?: boolean;
+  contentId?: string;
+  containerWidth?: number;
   mentionPrefix?:
     | string
     | ((mention: NativeProseViewerMentionRenderContext) => string | null | undefined);
@@ -50,6 +52,8 @@ interface NativeProseViewerProps {
 | `allowBase64Images` | `boolean` | `false` | Opt-in support for `data:image/...` sources. Mirrors the editor's image behavior. |
 | `collapseTrailingEmptyParagraphs` | `boolean` | `true` | Drops trailing top-level empty paragraphs from the render output. The source `contentJSON` is not modified. |
 | `enableLinkTaps` | `boolean` | `true` | Makes rendered link text tappable. With no `onPressLink`, taps open the URL through the platform default handler. |
+| `contentId` | `string` | — | Stable identifier for this content (e.g. message ID). Paired with `containerWidth`, the viewer pre-measures and caches its height so it doesn't flash at zero height on mount. See [Eliminating Height Flash in Lists](#eliminating-height-flash-in-lists). |
+| `containerWidth` | `number` | — | Container width in points. Used with `contentId` for height pre-measurement. |
 | `mentionPrefix` | `string \| ((mention) => string \| null \| undefined)` | — | Prefix prepended to the rendered mention label. Skipped when the label already starts with it. |
 | `resolveMentionTheme` | `(mention) => EditorMentionTheme \| null \| undefined` | — | Per-mention theme override, resolved from the mention node's attrs and document position. |
 | `onPressLink` | `(event: NativeProseViewerLinkPressEvent) => void` | — | Called when the user taps a rendered link. Providing this handler suppresses the platform default open behavior — the callback owns the tap. |
@@ -86,6 +90,38 @@ The viewer measures its rendered native content and grows to match that height. 
 If the viewer mounts before its final width is known, it discards the stale measurement and remeasures once the layout width changes. This matters for message previews, modals, and other containers that settle their width late.
 
 Wrap the viewer in your screen's `ScrollView`, `FlatList`, or other container when the document should scroll as part of a larger layout.
+
+### Eliminating Height Flash in Lists
+
+In a `FlatList`, each viewer briefly renders at zero height before native measurement finishes. With many items (e.g. a chat screen) this collapses and re-expands the whole list. Pass `contentId` and `containerWidth` to fix this:
+
+```tsx
+const [containerWidth, setContainerWidth] = useState<number | null>(null);
+
+<FlatList
+  onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+  data={messages}
+  renderItem={({ item }) => (
+    <NativeProseViewer
+      contentJSON={item.content}
+      contentId={item.id}
+      containerWidth={containerWidth ?? undefined}
+    />
+  )}
+/>;
+```
+
+With both props set, the viewer measures content height synchronously via native text layout before rendering, and caches the result. Recycled items reuse the cached height on remount.
+
+Call `clearHeightCache()` when leaving the screen to free cached heights:
+
+```tsx
+import { clearHeightCache } from '@apollohg/react-native-prose-editor';
+
+useEffect(() => {
+  return () => clearHeightCache();
+}, []);
+```
 
 ## `NativeProseViewerLinkPressEvent`
 

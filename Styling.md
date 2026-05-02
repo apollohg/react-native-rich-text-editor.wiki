@@ -61,6 +61,7 @@ const theme = {
   },
   list: {
     indent: 22,
+    baseIndentMultiplier: 1,
     itemSpacing: 6,
     markerColor: '#0f766e',
   },
@@ -75,6 +76,17 @@ const theme = {
     buttonDisabledColor: '#94a3b8',
     buttonActiveBackgroundColor: '#e2e8f0',
     buttonBorderRadius: 10,
+  },
+};
+```
+
+If you want top-level lists flush-left but still want each nested level to step inward, set `theme.list.baseIndentMultiplier` to `0`:
+
+```tsx
+const theme = {
+  list: {
+    indent: 16,
+    baseIndentMultiplier: 0,
   },
 };
 ```

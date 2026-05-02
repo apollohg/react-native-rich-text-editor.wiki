@@ -9,6 +9,7 @@ interface EditorTheme {
   list?: EditorListTheme;
   horizontalRule?: EditorHorizontalRuleTheme;
   mentions?: EditorMentionTheme;
+  links?: EditorLinkTheme;
   toolbar?: EditorToolbarTheme;
   backgroundColor?: string;
   borderRadius?: number;
@@ -25,6 +26,7 @@ interface EditorTheme {
 | `list` | `EditorListTheme` | List indent, spacing, and marker styling. |
 | `horizontalRule` | `EditorHorizontalRuleTheme` | Horizontal rule appearance. |
 | `mentions` | `EditorMentionTheme` | Mention inline chip and native suggestion styling. |
+| `links` | `EditorLinkTheme` | Link text styling (font, color, underline). |
 | `toolbar` | `EditorToolbarTheme` | Toolbar chrome and button styling. |
 | `backgroundColor` | `string` | Editor background color. |
 | `borderRadius` | `number` | Editor background corner radius. |
@@ -136,6 +138,7 @@ interface EditorBlockquoteTheme {
 ```ts
 interface EditorListTheme {
   indent?: number;
+  baseIndentMultiplier?: number;
   itemSpacing?: number;
   markerColor?: string;
   markerScale?: number;
@@ -145,9 +148,23 @@ interface EditorListTheme {
 | Field | Type | Description |
 | --- | --- | --- |
 | `indent` | `number` | Horizontal indent per list nesting level. |
+| `baseIndentMultiplier` | `number` | Multiplier applied to the first list level before per-level nesting is added. Defaults to `1`. Set `0` to keep top-level lists flush-left while still indenting each nested level by `indent`. |
 | `itemSpacing` | `number` | Vertical spacing between list items. |
 | `markerColor` | `string` | Bullet or number color. |
 | `markerScale` | `number` | Marker size multiplier relative to the text size. |
+
+Example:
+
+```ts
+const theme: EditorTheme = {
+  list: {
+    indent: 16,
+    baseIndentMultiplier: 0,
+  },
+};
+```
+
+That keeps top-level list items flush to the content edge apart from the marker gutter, while nested list levels still add `16` points each.
 
 ## `EditorHorizontalRuleTheme`
 
@@ -164,6 +181,30 @@ interface EditorHorizontalRuleTheme {
 | `color` | `string` | Rule color. |
 | `thickness` | `number` | Rule thickness in points. |
 | `verticalMargin` | `number` | Vertical spacing above and below the rule. |
+
+## `EditorLinkTheme`
+
+```ts
+interface EditorLinkTheme {
+  fontFamily?: string;
+  fontSize?: number;
+  fontWeight?: EditorFontWeight;
+  fontStyle?: EditorFontStyle;
+  color?: string;
+  backgroundColor?: string;
+  underline?: boolean;
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `fontFamily` | `string` | Font family name. |
+| `fontSize` | `number` | Font size in points. |
+| `fontWeight` | `EditorFontWeight` | Font weight token. |
+| `fontStyle` | `EditorFontStyle` | `'normal'` or `'italic'`. |
+| `color` | `string` | Text color. |
+| `backgroundColor` | `string` | Background highlight color. |
+| `underline` | `boolean` | Whether to underline link text. |
 
 ## `EditorMentionTheme`
 
