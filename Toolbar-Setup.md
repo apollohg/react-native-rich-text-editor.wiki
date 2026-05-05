@@ -52,7 +52,7 @@ Example screen wrapper fragment:
   behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
   keyboardVerticalOffset={androidKeyboardOffset}
 >
-  <ScrollView keyboardShouldPersistTaps="handled">
+  <ScrollView keyboardShouldPersistTaps="always">
     <NativeRichTextEditor
       showToolbar
       toolbarPlacement="keyboard"
@@ -324,6 +324,10 @@ const [historyState, setHistoryState] = useState<HistoryState>({
 ```
 
 When using the generic handlers (`onToggleMark`, `onToggleListType`, `onInsertNodeType`, `onRunCommand`), they take priority over the specific built-in handlers. The specific handlers (`onToggleBold`, etc.) serve as fallbacks for built-in items when generic handlers are not provided.
+
+Standalone toolbars preserve editor focus by default. `EditorToolbar` reports its screen frame to the focused editor, so tapping a standalone toolbar button is treated like toolbar interaction instead of an outside tap that blurs the editor. It also marks active press interactions; if native focus still drops during a toolbar press, the editor suppresses the blur callback and refocuses itself. Pass `preserveEditorFocus={false}` only when the toolbar is not associated with a `NativeRichTextEditor` or when you intentionally manage focus yourself.
+
+If the standalone toolbar sits inside a parent `ScrollView`, `FlatList`, section list, or keyboard-aware scroll view, set that parent to keep taps while the keyboard is open. Prefer `keyboardShouldPersistTaps="always"` for composer-style screens. Otherwise React Native may dismiss the keyboard before the toolbar press reaches the editor, which appears as keyboard flicker.
 
 ## Which Path Should You Use?
 

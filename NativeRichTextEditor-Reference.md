@@ -265,6 +265,31 @@ type NativeRichTextEditorHeightBehavior = 'fixed' | 'autoGrow';
 - On Android with `toolbarPlacement="keyboard"`, the built-in toolbar renders above the keyboard. The editor reserves the obscured bottom space internally, but that does not replace outer layout avoidance for the rest of the screen.
 - When combining `KeyboardAvoidingView` with `toolbarPlacement="keyboard"` on Android, set a `keyboardVerticalOffset` that accounts for any space you reserve above the keyboard.
 
+## Caret Geometry
+
+`getCaretRect()` measures the current caret, or the end edge of a non-collapsed selection, in editor-local React Native layout units.
+
+```ts
+interface NativeRichTextEditorCaretRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  editorWidth: number;
+  editorHeight: number;
+}
+```
+
+The method resolves `null` when native layout or a caret position is not available yet. For an auto-grow editor inside a parent `ScrollView`, compare `y + height` with `editorHeight` to decide whether the caret is near the bottom of the editor.
+
+```tsx
+const caret = await editorRef.current?.getCaretRect();
+
+if (caret && caret.y + caret.height >= caret.editorHeight - 24) {
+  scrollViewRef.current?.scrollToEnd({ animated: true });
+}
+```
+
 ## Toolbar Placement
 
 ```ts
@@ -314,6 +339,7 @@ interface NativeRichTextEditorRef {
   getContent(): string;
   getContentJson(): DocumentJSON;
   getTextContent(): string;
+  getCaretRect(): Promise<NativeRichTextEditorCaretRect | null>;
   undo(): void;
   redo(): void;
   canUndo(): boolean;
@@ -343,6 +369,7 @@ interface NativeRichTextEditorRef {
 | `getContent()` | — | `string` | Returns the current HTML. |
 | `getContentJson()` | — | `DocumentJSON` | Returns the current JSON. |
 | `getTextContent()` | — | `string` | Returns the current plain text content. |
+| `getCaretRect()` | — | `Promise<NativeRichTextEditorCaretRect \| null>` | Resolves the current caret rectangle in editor-local layout coordinates, or `null` if native layout or a caret position is unavailable. |
 | `undo()` | — | `void` | Performs an undo. |
 | `redo()` | — | `void` | Performs a redo. |
 | `canUndo()` | — | `boolean` | Whether undo is available. |

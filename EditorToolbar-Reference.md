@@ -28,6 +28,7 @@ interface EditorToolbarProps {
   toolbarItems?: readonly EditorToolbarItem[];
   theme?: EditorToolbarTheme;
   showTopBorder?: boolean;
+  preserveEditorFocus?: boolean;
 }
 ```
 
@@ -61,6 +62,15 @@ interface EditorToolbarProps {
 | `toolbarItems` | `readonly EditorToolbarItem[] \| undefined` | `DEFAULT_EDITOR_TOOLBAR_ITEMS` | Ordered toolbar configuration. |
 | `theme` | `EditorToolbarTheme \| undefined` | built-in fallback theme | Toolbar styling overrides. |
 | `showTopBorder` | `boolean \| undefined` | `true` | Whether the built-in top separator line is rendered. Useful when wrapping the toolbar in your own bordered container. |
+| `preserveEditorFocus` | `boolean \| undefined` | `true` | Preserves focus for a focused `NativeRichTextEditor` while this standalone toolbar is touched. Set to `false` when the toolbar is not associated with an editor or when the editor hosts it internally. |
+
+## Focus Preservation
+
+When `EditorToolbar` is rendered outside `NativeRichTextEditor`, it preserves editor focus by default. The toolbar reports its screen frame to focused editors, so native outside-tap blur handlers treat touches inside that frame as toolbar interaction. The toolbar also marks active press interactions; if native focus still drops during that interaction, the editor suppresses the blur callback and refocuses itself.
+
+The built-in inline toolbar passes `preserveEditorFocus={false}` internally because `NativeRichTextEditor` already protects its own inline toolbar frame.
+
+Focus preservation is not a replacement for parent scroll-view keyboard configuration. If a standalone toolbar lives inside a `ScrollView`, `FlatList`, section list, or keyboard-aware scroll view, configure that parent with `keyboardShouldPersistTaps="always"` for composer-style screens. Otherwise React Native may dismiss the keyboard before the toolbar press reaches the editor, which appears as keyboard flicker.
 
 ## Handler Resolution
 
