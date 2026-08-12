@@ -1,330 +1,83 @@
-## Theme Structure
+# EditorTheme Reference
 
-```ts
-interface EditorTheme {
-  text?: EditorTextStyle;
-  paragraph?: EditorTextStyle;
-  headings?: EditorHeadingTheme;
-  blockquote?: EditorBlockquoteTheme;
-  list?: EditorListTheme;
-  horizontalRule?: EditorHorizontalRuleTheme;
-  mentions?: EditorMentionTheme;
-  links?: EditorLinkTheme;
-  toolbar?: EditorToolbarTheme;
-  backgroundColor?: string;
-  borderRadius?: number;
-  contentInsets?: EditorContentInsets;
-}
-```
+EditorTheme is a native-rendering token object. It styles document content, the native keyboard toolbar, the inline toolbar, and the viewer; React Native style and containerStyle still control only outer layout. See [Styling](Styling) for an application example.
 
-| Field | Type | Description |
+All theme fields are optional. Undefined fields are omitted before native serialization, and non-finite numeric values are omitted. Platform defaults apply for omitted values.
+
+## EditorTheme
+
+| Field | Type | Scope |
 | --- | --- | --- |
-| `text` | `EditorTextStyle` | Base text styling applied across the editor. |
-| `paragraph` | `EditorTextStyle` | Paragraph-specific overrides layered on top of `text`. |
-| `headings` | `EditorHeadingTheme` | Optional `h1` through `h6` styling. Only applies if your schema includes heading nodes. |
-| `blockquote` | `EditorBlockquoteTheme` | Blockquote indentation, quote bar, and text styling. |
-| `list` | `EditorListTheme` | List indent, spacing, and marker styling. |
-| `horizontalRule` | `EditorHorizontalRuleTheme` | Horizontal rule appearance. |
-| `mentions` | `EditorMentionTheme` | Mention inline chip and native suggestion styling. |
-| `links` | `EditorLinkTheme` | Link text styling (font, color, underline). |
-| `toolbar` | `EditorToolbarTheme` | Toolbar chrome and button styling. |
-| `backgroundColor` | `string` | Editor background color. |
-| `borderRadius` | `number` | Editor background corner radius. |
-| `contentInsets` | `EditorContentInsets` | Internal editor padding. Setting any explicit inset also collapses the default iOS text gutter, so zero insets render flush to the content edge. |
+| text | EditorTextStyle | Base text fallback. |
+| paragraph | EditorTextStyle | Paragraph text; also supplies the empty-editor placeholder font. |
+| blockquote | object | text?: EditorTextStyle; indent?, borderColor?, borderWidth?, markerGap?. |
+| codeBlock | object | text?: EditorTextStyle; backgroundColor?, borderRadius?, paddingHorizontal?, paddingVertical?. |
+| headings | EditorHeadingTheme | Per-level h1 through h6 styles. |
+| list | EditorListTheme | List indentation, spacing, and marker treatment. |
+| horizontalRule | EditorHorizontalRuleTheme | Rule color, thickness, and vertical margin. |
+| mentions | EditorMentionTheme | Mention chip and suggestion-popover colors and typography. |
+| links | EditorLinkTheme | Link typography, color, background, and underline. |
+| toolbar | EditorToolbarTheme | Toolbar appearance and chrome. |
+| placeholderColor | string | Native placeholder color; platform default is used when absent. |
+| backgroundColor | string | Native editor/viewer background. |
+| borderRadius | number | Native editor surface corner radius. |
+| contentInsets | EditorContentInsets | Native content insets. |
 
-## Default Behavior
+## Text, headings, links, lists, and rules
 
-All theme fields are optional. When omitted:
-
-- `text`, `paragraph`, `headings`, `blockquote`, `list`, `horizontalRule`, and `mentions` use platform-native defaults.
-- `toolbar` uses the built-in fallback values listed below.
-- `backgroundColor`, `borderRadius`, and `contentInsets` are not overridden.
-
-## `EditorContentInsets`
-
-```ts
-interface EditorContentInsets {
-  top?: number;
-  right?: number;
-  bottom?: number;
-  left?: number;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `top` | `number` | Top inset inside the editor content area. |
-| `right` | `number` | Right inset inside the editor content area. |
-| `bottom` | `number` | Bottom inset inside the editor content area. |
-| `left` | `number` | Left inset inside the editor content area. `left: 0` renders flush to the edge; the default iOS text gutter is collapsed. |
-
-## `EditorTextStyle`
-
-```ts
-interface EditorTextStyle {
-  fontFamily?: string;
-  fontSize?: number;
-  fontWeight?: EditorFontWeight;
-  fontStyle?: EditorFontStyle;
-  color?: string;
-  lineHeight?: number;
-  spacingAfter?: number;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `fontFamily` | `string` | Font family name. |
-| `fontSize` | `number` | Font size in points. |
-| `fontWeight` | `EditorFontWeight` | Font weight token. |
-| `fontStyle` | `EditorFontStyle` | `'normal'` or `'italic'`. |
-| `color` | `string` | Text color. |
-| `lineHeight` | `number` | Line height in points. |
-| `spacingAfter` | `number` | Space below the block in points. |
-
-## `EditorHeadingTheme`
-
-```ts
-interface EditorHeadingTheme {
-  h1?: EditorTextStyle;
-  h2?: EditorTextStyle;
-  h3?: EditorTextStyle;
-  h4?: EditorTextStyle;
-  h5?: EditorTextStyle;
-  h6?: EditorTextStyle;
-}
-```
-
-Each slot accepts the same `EditorTextStyle` fields. Heading styles only apply if your schema emits the corresponding heading node type.
-
-Heading styles layer on top of `text`, not `paragraph`, so you can keep body copy and headings independent:
-
-```ts
-const theme: EditorTheme = {
-  text: { color: '#22303c', fontSize: 16 },
-  headings: {
-    h1: { fontSize: 32, fontWeight: '700', spacingAfter: 14 },
-    h2: { fontSize: 28, fontWeight: '700', spacingAfter: 12 },
-    h3: { fontSize: 24, fontWeight: '600' },
-    h4: { fontSize: 20, fontWeight: '600' },
-    h5: { fontSize: 18, fontWeight: '600' },
-    h6: { fontSize: 16, fontWeight: '600', color: '#4a5b6c' },
-  },
-};
-```
-
-## `EditorBlockquoteTheme`
-
-```ts
-interface EditorBlockquoteTheme {
-  text?: EditorTextStyle;
-  indent?: number;
-  borderColor?: string;
-  borderWidth?: number;
-  markerGap?: number;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `text` | `EditorTextStyle` | Text overrides applied inside blockquotes. |
-| `indent` | `number` | Total horizontal inset reserved for each blockquote depth. |
-| `borderColor` | `string` | Quote bar color. |
-| `borderWidth` | `number` | Quote bar width. |
-| `markerGap` | `number` | Gap between the quote bar and the text. |
-
-## `EditorListTheme`
-
-```ts
-interface EditorListTheme {
-  indent?: number;
-  baseIndentMultiplier?: number;
-  itemSpacing?: number;
-  markerColor?: string;
-  markerScale?: number;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `indent` | `number` | Horizontal indent per list nesting level. |
-| `baseIndentMultiplier` | `number` | Multiplier applied to the first list level before per-level nesting is added. Defaults to `1`. Set `0` to keep top-level lists flush-left while still indenting each nested level by `indent`. |
-| `itemSpacing` | `number` | Vertical spacing between list items. |
-| `markerColor` | `string` | Bullet or number color. |
-| `markerScale` | `number` | Marker size multiplier relative to the text size. |
-
-Example:
-
-```ts
-const theme: EditorTheme = {
-  list: {
-    indent: 16,
-    baseIndentMultiplier: 0,
-  },
-};
-```
-
-That keeps top-level list items flush to the content edge apart from the marker gutter, while nested list levels still add `16` points each.
-
-## `EditorHorizontalRuleTheme`
-
-```ts
-interface EditorHorizontalRuleTheme {
-  color?: string;
-  thickness?: number;
-  verticalMargin?: number;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `color` | `string` | Rule color. |
-| `thickness` | `number` | Rule thickness in points. |
-| `verticalMargin` | `number` | Vertical spacing above and below the rule. |
-
-## `EditorLinkTheme`
-
-```ts
-interface EditorLinkTheme {
-  fontFamily?: string;
-  fontSize?: number;
-  fontWeight?: EditorFontWeight;
-  fontStyle?: EditorFontStyle;
-  color?: string;
-  backgroundColor?: string;
-  underline?: boolean;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `fontFamily` | `string` | Font family name. |
-| `fontSize` | `number` | Font size in points. |
-| `fontWeight` | `EditorFontWeight` | Font weight token. |
-| `fontStyle` | `EditorFontStyle` | `'normal'` or `'italic'`. |
-| `color` | `string` | Text color. |
-| `backgroundColor` | `string` | Background highlight color. |
-| `underline` | `boolean` | Whether to underline link text. |
-
-## `EditorMentionTheme`
-
-```ts
-interface EditorMentionTheme {
-  textColor?: string;
-  backgroundColor?: string;
-  borderColor?: string;
-  borderWidth?: number;
-  borderRadius?: number;
-  fontWeight?: EditorFontWeight;
-  popoverBackgroundColor?: string;
-  popoverBorderColor?: string;
-  popoverBorderWidth?: number;
-  popoverBorderRadius?: number;
-  popoverShadowColor?: string;
-  optionTextColor?: string;
-  optionSecondaryTextColor?: string;
-  optionHighlightedBackgroundColor?: string;
-  optionHighlightedTextColor?: string;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `textColor` | `string` | Inline mention chip text color. |
-| `backgroundColor` | `string` | Inline mention chip background. |
-| `borderColor` | `string` | Inline mention chip border color. |
-| `borderWidth` | `number` | Inline mention chip border width. |
-| `borderRadius` | `number` | Inline mention chip corner radius. |
-| `fontWeight` | `EditorFontWeight` | Inline mention chip font weight. |
-| `popoverBackgroundColor` | `string` | Legacy suggestion-surface background token. |
-| `popoverBorderColor` | `string` | Legacy suggestion-surface border color token. |
-| `popoverBorderWidth` | `number` | Legacy suggestion-surface border width token. |
-| `popoverBorderRadius` | `number` | Legacy suggestion-surface corner radius token. |
-| `popoverShadowColor` | `string` | Legacy suggestion-surface shadow token. |
-| `optionTextColor` | `string` | Suggestion option primary text color. |
-| `optionSecondaryTextColor` | `string` | Suggestion option secondary text color. |
-| `optionHighlightedBackgroundColor` | `string` | Highlighted suggestion option background. |
-| `optionHighlightedTextColor` | `string` | Highlighted suggestion option text color. |
-
-## `EditorToolbarTheme`
-
-```ts
-type EditorToolbarAppearance = 'custom' | 'native';
-
-interface EditorToolbarTheme {
-  appearance?: EditorToolbarAppearance;
-  backgroundColor?: string;
-  borderColor?: string;
-  borderWidth?: number;
-  borderRadius?: number;
-  keyboardOffset?: number;
-  horizontalInset?: number;
-  separatorColor?: string;
-  buttonColor?: string;
-  buttonActiveColor?: string;
-  buttonDisabledColor?: string;
-  buttonActiveBackgroundColor?: string;
-  buttonBorderRadius?: number;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `appearance` | `'custom' \| 'native'` | Toolbar chrome mode. `native` uses platform-native keyboard toolbar styling; color and radius tokens are ignored in that mode, but layout tokens like `keyboardOffset` and `horizontalInset` still apply. |
-| `backgroundColor` | `string` | Toolbar background color. |
-| `borderColor` | `string` | Toolbar border color. |
-| `borderWidth` | `number` | Toolbar border width. |
-| `borderRadius` | `number` | Toolbar outer corner radius. |
-| `keyboardOffset` | `number` | Gap between toolbar and keyboard top edge. |
-| `horizontalInset` | `number` | Horizontal screen inset for the toolbar. |
-| `separatorColor` | `string` | Separator color between toolbar groups. |
-| `buttonColor` | `string` | Default button icon color. |
-| `buttonActiveColor` | `string` | Active button icon color. |
-| `buttonDisabledColor` | `string` | Disabled button icon color. |
-| `buttonActiveBackgroundColor` | `string` | Active button background highlight color. |
-| `buttonBorderRadius` | `number` | Individual button corner radius. |
-
-## Toolbar Fallback Defaults
-
-With `appearance: 'custom'`, omitted toolbar tokens use these defaults:
-
-| Field | Default |
+| Export | Optional fields |
 | --- | --- |
-| `appearance` | `'custom'` |
-| `backgroundColor` | `#FFFFFF` |
-| `borderColor` | `#E5E5EA` |
-| `borderWidth` | `hairlineWidth` |
-| `borderRadius` | `0` |
-| `keyboardOffset` | `0` |
-| `horizontalInset` | `0` |
-| `separatorColor` | `#E5E5EA` |
-| `buttonColor` | `#666666` |
-| `buttonActiveColor` | `#007AFF` |
-| `buttonDisabledColor` | `#C7C7CC` |
-| `buttonActiveBackgroundColor` | `rgba(0, 122, 255, 0.12)` |
-| `buttonBorderRadius` | `6` |
+| EditorTextStyle | fontFamily, fontSize, fontWeight, fontStyle, color, lineHeight, spacingAfter |
+| EditorLinkTheme | fontFamily, fontSize, fontWeight, fontStyle, color, backgroundColor, underline |
+| EditorHeadingTheme | h1, h2, h3, h4, h5, h6; each is EditorTextStyle |
+| EditorListTheme | indent, baseIndentMultiplier, itemSpacing, spacingAfter, markerColor, markerScale, markerGap, orderedMarker |
+| EditorHorizontalRuleTheme | color, thickness, verticalMargin |
+| EditorContentInsets | top, right, bottom, left |
 
-With `appearance: 'native'`, the keyboard-hosted toolbar keeps the platform-native placement defaults of `keyboardOffset: 6` and `horizontalInset: 10`, but the visual treatment comes from each platform's native chrome. On Android this is a Material 3 docked-toolbar style: 64dp container, surface-container background, borderless icon buttons, and no shadow.
+EditorFontStyle is normal or italic. EditorFontWeight is normal, bold, or 100 through 900. These are string tokens, not numeric font-weight values. A font family must be available to the target native runtime; an unavailable family falls back to the platform font.
 
-| iOS | Android |
+### List spacing and ordered markers
+
+`itemSpacing` controls space between list items. `spacingAfter` controls space after each completed list, including nested lists. `markerGap` controls the distance between a bullet, checkbox, or number and its item content.
+
+`orderedMarker` has two optional fields:
+
+| Field | Type | Default |
+| --- | --- | --- |
+| schemes | readonly EditorOrderedListNumberingScheme[] | decimal, lowerAlpha, lowerRoman |
+| suffix | `.` or `)` | `.` |
+
+Supported numbering schemes are `decimal`, `lowerAlpha`, `upperAlpha`, `lowerRoman`, and `upperRoman`. Schemes cycle by visual nesting depth. Unordered and task-list ancestors also advance that depth. The same settings apply to the editor and viewer on iOS and Android.
+
+## Mentions
+
+EditorMentionTheme fields are textColor, backgroundColor, borderColor, borderWidth, borderRadius, fontWeight, popoverBackgroundColor, popoverBorderColor, popoverBorderWidth, popoverBorderRadius, popoverShadowColor, optionTextColor, optionSecondaryTextColor, optionHighlightedBackgroundColor, and optionHighlightedTextColor.
+
+The viewer merges addons.mentions.theme over theme.mentions. An individual persisted mention can also carry its own mentionTheme attrs. In the editable v1 binding, configure a fixed suggestion list; do not depend on resolveTheme or selection-time callback resolution. See [Mentions](Mentions).
+
+## Toolbar
+
+EditorToolbarTheme fields are:
+
+- appearance: EditorToolbarAppearance, custom or native
+- height, backgroundColor, borderColor, borderWidth, borderRadius, marginTop
+- showTopBorder, keyboardOffset, horizontalInset, separatorColor
+- buttonColor, buttonActiveColor, buttonDisabledColor, buttonActiveBackgroundColor, buttonBorderRadius
+
+EditorToolbarAppearance chooses chrome treatment, not which toolbar API is used. custom is the default. native applies platform-native visual defaults to the native keyboard toolbar:
+
+| Platform | Native toolbar geometry |
 | --- | --- |
-| ![Native toolbar on iOS](images/native-toolbar-ios.png) | ![Native toolbar on Android](images/native-toolbar-android.png) |
+| iOS | Native appearance normally forces the bar border width to one physical pixel (1 / UIScreen.main.scale), ignoring borderWidth. With a Swift 6.2+ build on iOS 26+, non-empty mention buttons activate transparent mention chrome, which instead forces border width to 0. On earlier supported iOS, the bar uses a supplied borderRadius or 20 by default; buttonBorderRadius remains caller-controlled, with a fallback of 10. With a Swift 6.2+ build on iOS 26+, native appearance instead uses capsule corner configuration with maximum radius 24 for the bar, not caller borderRadius. |
+| Android | Native appearance forces the bar stroke/border width to 0, borderRadius to 32, and buttonBorderRadius to 20. Those supplied geometry fields are ignored; keyboardOffset and horizontalInset remain theme-controlled. |
 
-On iOS 26+, the native keyboard toolbar uses Liquid Glass APIs. Apps that set `UIDesignRequiresCompatibility` opt out and keep the legacy appearance.
+For custom appearance, iOS fallbacks are keyboardOffset 0, horizontalInset 0, borderRadius 0, borderWidth 0.5, and buttonBorderRadius 8. Android custom fallbacks are keyboardOffset 0, horizontalInset 0, borderRadius 0, borderWidth 1, and buttonBorderRadius 6. Use custom appearance and explicit tokens when both radius values must remain caller-controlled across platforms.
 
-## Font Tokens
+The standalone React EditorToolbar has its own presentation fallbacks: height 40, white background, separator/border #E5E5EA, normal button #666666, active #007AFF, disabled #C7C7CC, active background rgba(0, 122, 255, 0.12), and button radius 6. Its showTopBorder resolves from the prop, then theme.showTopBorder, then true. NativeRichTextEditor inline placement explicitly defaults that top border to false unless theme.toolbar.showTopBorder is set.
 
-```ts
-type EditorFontStyle = 'normal' | 'italic';
+## Related pages
 
-type EditorFontWeight =
-  | 'normal'
-  | 'bold'
-  | '100' | '200' | '300' | '400' | '500'
-  | '600' | '700' | '800' | '900';
-```
-
-## Related Docs
-
-- [Styling Guide](Styling)
-- [Mentions Guide](Mentions)
+- [Styling](Styling)
+- [EditorToolbar Reference](EditorToolbar-Reference)
+- [NativeProseViewer Reference](NativeProseViewer-Reference)
+- [Mentions](Mentions)

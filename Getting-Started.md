@@ -1,164 +1,86 @@
-## What This Package Is
+# Getting Started
 
-`@apollohg/react-native-prose-editor` is a native rich text editor for React Native.
+`NativeRichTextEditor` renders and edits a `NativeEditorDocumentHandle`. The handle is the document session: it owns initial content, schema, engine policy, and resource limits. Create it once for the screen or document, then destroy it when that owner unmounts.
 
-It does not render inside a WebView. Instead:
+## Smallest editor
 
-- React Native hosts the public component API
-- iOS and Android handle rendering and input natively
-- the Rust core owns document structure, transforms, schema validation, and history
-
-## Before You Start
-
-If you have not installed the repo dependencies and example app yet, start with the [Installation Guide](Installation).
-
-This package currently requires Expo Modules, and the minimum tested Expo version is SDK 54.
-
-## First Editor
+This complete component creates a local HTML document and uses the built-in keyboard toolbar. `showToolbar` defaults to `true`, and the default item list includes marks, blockquotes, lists, line breaks, horizontal rules, undo, and redo.
 
 ```tsx
+import { useEffect, useMemo } from 'react';
 import {
+  createNativeEditorDocumentHandle,
   NativeRichTextEditor,
-  DEFAULT_EDITOR_TOOLBAR_ITEMS,
-  tiptapSchema,
 } from '@apollohg/react-native-prose-editor';
 
-export function Example() {
+export function NoteEditor() {
+  const documentHandle = useMemo(
+    () =>
+      createNativeEditorDocumentHandle({
+        initialization: {
+          type: 'localHtml',
+          html: '<p>Hello world</p>',
+        },
+      }),
+    []
+  );
+
+  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+
   return (
     <NativeRichTextEditor
-      initialContent="<p>Hello world</p>"
-      placeholder="Write something..."
-      schema={tiptapSchema}
-      toolbarItems={DEFAULT_EDITOR_TOOLBAR_ITEMS}
-      showToolbar
+      documentHandle={documentHandle}
+      placeholder="Write something…"
+      style={{ minHeight: 180 }}
+      onContentChange={(html) => console.log(html)}
     />
   );
 }
 ```
 
-## Content Modes
+Use `localJson` instead when your stored source is ProseMirror JSON, or `localEmpty` to begin with the schema's valid empty document:
 
-The editor supports both uncontrolled and controlled usage.
-
-### Content Priority
-
-Initialization happens in this order:
-
-| Priority | Prop |
-| --- | --- |
-| 1 | `value` |
-| 2 | `valueJSON` |
-| 3 | `initialJSON` |
-| 4 | `initialContent` |
-
-### Uncontrolled Mode
-
-Use uncontrolled mode when the editor owns its own working document state.
-
-- `initialContent`
-- `initialJSON`
-
-### Controlled Mode
-
-Use controlled mode when your app owns the current document.
-
-- `value`
-- `valueJSON`
-
-If both `value` and `valueJSON` are provided, `value` wins.
-
-For whole-document JSON loads, an empty root doc like `{ type: 'doc', content: [] }` is normalized to a schema-valid empty text block for the active schema. That applies to `initialJSON`, controlled `valueJSON`, and imperative whole-document replacement APIs such as `setContentJson()`. Fragment insertion APIs such as `insertContentJson()` still use the content you pass through unchanged.
-
-## Common Setup Patterns
-
-These snippets are component fragments. Import the hooks and types they use in your screen or component.
-
-### Simple Built-In Toolbar
-
-```tsx
-<NativeRichTextEditor
-  initialContent="<p>Hello world</p>"
-  showToolbar
-  toolbarItems={DEFAULT_EDITOR_TOOLBAR_ITEMS}
-/>;
-```
-
-### Controlled HTML
-
-```tsx
-const [html, setHtml] = useState('<p>Hello</p>');
-
-<NativeRichTextEditor
-  value={html}
-  onContentChange={setHtml}
-/>;
-```
-
-### Controlled JSON
-
-```tsx
-const [doc, setDoc] = useState<DocumentJSON>({
-  type: 'doc',
-  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
-});
-
-<NativeRichTextEditor
-  valueJSON={doc}
-  onContentChangeJSON={setDoc}
-/>;
-```
-
-If your app recreates equivalent JSON objects on rerender, pair `valueJSON` with `valueJSONRevision` so the editor can skip redundant work.
-
-### Collaboration
-
-In collaboration mode, do not treat `valueJSON` like ordinary app-owned controlled state.
-
-Instead, bind the editor directly to `useYjsCollaboration()`:
-
-```tsx
-const collaboration = useYjsCollaboration({
-  documentId: 'doc-123',
-  createWebSocket: () => new WebSocket('wss://example.com/yjs/doc-123'),
-  localAwareness: {
-    userId: 'u1',
-    name: 'Jayden',
-    color: '#0A84FF',
+```ts
+createNativeEditorDocumentHandle({
+  initialization: {
+    type: 'localJson',
+    json: {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
+    },
   },
 });
-
-<NativeRichTextEditor
-  valueJSON={collaboration.editorBindings.valueJSON}
-  onContentChangeJSON={collaboration.editorBindings.onContentChangeJSON}
-  onSelectionChange={collaboration.editorBindings.onSelectionChange}
-  onFocus={collaboration.editorBindings.onFocus}
-  onBlur={collaboration.editorBindings.onBlur}
-  remoteSelections={collaboration.editorBindings.remoteSelections}
-/>;
 ```
 
-Do not keep a second app-level JSON document state and feed that into `valueJSON` at the same time. In collaboration mode, the collaboration controller is the source of truth.
+There are no `initialContent`, `initialJSON`, `schema`, or `allowBase64Images` editor props in v1. Put initialization, schema, and engine-enforced policy on the handle configuration. The default schema is `tiptapSchema`.
 
-## Height Behavior
+## Editor size and scrolling
 
-By default, the editor uses `heightBehavior="autoGrow"` and expands to fit its content. That is usually the right choice when the editor lives inside a parent `ScrollView` or another screen-managed scrolling container.
-
-If you want the editor to keep a fixed frame and scroll internally, switch to `fixed`:
+`heightBehavior` defaults to `"autoGrow"`, which expands the editor to fit its content. This works well when the parent screen owns scrolling.
 
 ```tsx
 <NativeRichTextEditor
-  initialContent="<p>Hello</p>"
-  heightBehavior="fixed"
-/>;
+  documentHandle={documentHandle}
+  heightBehavior="autoGrow"
+/>
 ```
 
-If the parent screen already uses `KeyboardAvoidingView` or another keyboard-aware layout, keep that in place. On Android with `toolbarPlacement="keyboard"`, make sure any `keyboardVerticalOffset` covers your own screen chrome and the native toolbar.
+Use `heightBehavior="fixed"` with an explicit React Native height when the editor should scroll inside its own frame:
 
-## Where To Go Next
+```tsx
+<NativeRichTextEditor
+  documentHandle={documentHandle}
+  heightBehavior="fixed"
+  style={{ height: 280 }}
+/>
+```
 
-- [Installation Guide](Installation) for setup and platform prerequisites
-- [Collaboration Guide](Collaboration) for the correct Yjs binding and persistence model
-- [Toolbar Setup](Toolbar-Setup) for toolbar configuration patterns
-- [Mentions Guide](Mentions) for the @-mentions addon
-- [Styling Guide](Styling) for editor, toolbar, and mention styling
-- [NativeRichTextEditor Reference](NativeRichTextEditor-Reference) for all props and ref methods
+The default `toolbarPlacement="keyboard"` uses an iOS keyboard accessory or an Android above-keyboard toolbar. Keep the rest of a scrolling screen keyboard-aware; the editor toolbar does not replace the app's `KeyboardAvoidingView` or screen inset strategy. Choose `toolbarPlacement="inline"` when the toolbar should stay visible below the editor even with the keyboard closed.
+
+## What next
+
+- [Content and State](Content-and-State) explains handle initialization, controlled HTML/JSON, callbacks, and imperative methods.
+- [Toolbar Setup](Toolbar-Setup) configures built-in, inline, grouped, and standalone toolbars.
+- [Styling](Styling) separates React Native layout from native document theme tokens.
+- [Links and Images](Links-and-Images) adds host-driven URL and image-picker flows.
+- [Schema Customization](Schema-Customization) covers custom content models and extensions.

@@ -1,0 +1,117 @@
+# Types and Events Reference
+
+This is the lookup page for package-root shared state, collaboration, and addon exports. The component-specific props and events are on [NativeRichTextEditor Reference](NativeRichTextEditor-Reference), [NativeProseViewer Reference](NativeProseViewer-Reference), and [EditorToolbar Reference](EditorToolbar-Reference).
+
+## Document state and rendering
+
+| Export | Fields / meaning |
+| --- | --- |
+| DocumentJSON | Open record. Its valid shape is determined by the handle schema. |
+| Selection | type: text, node, or all; optional anchor/head/pos document positions and optional anchorScalar/headScalar/posScalar native scalar positions. |
+| ActiveState | marks, markAttrs, nodes, commands boolean/name records plus allowedMarks and insertableNodes arrays. |
+| ReadonlyActiveState | Recursively immutable ActiveState supplied by atomic render snapshots and editor callbacks. |
+| HistoryState | canUndo and canRedo booleans. |
+| EditorUpdate | renderElements; optional renderBlocks and renderPatch; selection, activeState, historyState; optional documentVersion. |
+| RenderBlocksPatch | startIndex, deleteCount, renderBlocks. It replaces a contiguous range of prepared render blocks. |
+| NativeEditorV2AtomicRenderSnapshot | Immutable union containing either renderBlocks with renderPatch null, or renderBlocks null with a RenderBlocksPatch. It also contains selection, activeState, historyState, documentVersion, stateRevision, scalarLength, and documentIsEmpty. |
+| CollaborationPeer | clientId string, isLocal boolean, state record or null. |
+
+Render blocks are native implementation payloads carried by the root-exported snapshot and patch types. They are not a React component tree or a second document format. Use DocumentJSON for persistence and editor/viewer content.
+
+## Local awareness
+
+createNativeEditorLocalAwarenessSelection(anchor, head) creates the opaque, runtime-verified NativeEditorLocalAwarenessSelection used by NativeEditorLocalAwarenessIntent.
+
+| NativeEditorLocalAwarenessIntent field | Meaning |
+| --- | --- |
+| state | **Required** application presence record. |
+| focused | **Required** local focus state. |
+| selection omitted | Retain the sticky cursor Rust already owns. Use for focus-only or state-only updates. |
+| selection: null | Publish presence without a cursor. |
+| selection: factory result | Publish validated anchor/head positions for the current document. |
+
+Do not construct a selection object literal. The factory's provenance is checked before native publication.
+
+## Collaboration transport
+
+NativeCollaborationTransportConfig has url, connect, and optional protocolAdapter. Set transport to null to detach a controller from a room.
+
+NativeCollaborationProtocolAdapter is an optional RN-owned, attempt-scoped prelude around the native-owned WebSocket:
+
+| Field | Contract |
+| --- | --- |
+| protocols | **Required** ordered WebSocket subprotocol tokens. |
+| timeoutMillis | Optional maximum pending-adapter time. |
+| terminalCloseCodes | Optional close codes that park Rust transport rather than permit automatic retry. |
+| onOpen(context) | **Required.** Returns or resolves a protocol result. |
+| onMessage(context, frame) | **Required.** Returns or resolves a protocol result for a native-delivered prelude frame. |
+
+NativeCollaborationProtocolAdapterContext has attemptId, generation, and negotiatedProtocol or null. NativeCollaborationProtocolFrame is text with string data or binary with Uint8Array data. NativeCollaborationProtocolAdapterAction is continue, ready, or reject. NativeCollaborationProtocolAdapterResult contains action and optional readonly frames.
+
+Native blocks Yjs traffic until an adapter callback returns ready. Callback results and credentials are used only for the current physical attempt; native/Rust own the WebSocket, Yjs traffic, reconnect eligibility, and retry timing.
+
+### Transport events
+
+NativeCollaborationTransportEvent is the root-exported discriminated event union. NativeCollaborationProtocolAdapterEvent is its root-exported `kind: 'protocolAdapter'` branch; inspect `kind` for the state and error shapes rather than depending on source-module event interface names:
+
+| kind | Fields |
+| --- | --- |
+| state | editorId, eventSequence, generation or null, state: NativeEditorV2EditorState, peers: NativeEditorV2PeerInfo[], diagnostics. |
+| error | editorId, eventSequence, generation or null, error: NativeEditorV2ErrorBase. |
+| protocolAdapter | editorId, eventSequence, generation, attemptId, eventId, negotiatedProtocol, phase open or message, and frame for message. |
+
+NativeCollaborationTransportDiagnostics contains wakeReason, transportState, nextDeadlineMillis or null, remoteCommitApplied, peersChanged, renewedLocal, and expiredPeerCount. NativeEditorV2PeerInfo contains clientId, clock, isLocal, state or null, and cursor anchor/head or null.
+
+## Yjs collaboration helpers
+
+| Export | Contract |
+| --- | --- |
+| YjsTransportStatus | idle, disconnected, connecting, handshaking, synchronized, incompatible, destroyed. It projects the native transport state. |
+| LocalAwarenessUser | userId, name, color, optional avatarUrl and extra. |
+| LocalAwarenessState | user required; optional Selection and focused. |
+| YjsCollaborationState | documentId, status, isConnected, documentJson or null, documentRevision or null, optional lastError. |
+| YjsCollaborationOptions | documentId, handle, transport; optional localAwareness, onPeersChange, onStateChange, onError. |
+| YjsCollaborationController | state, peers, documentHandle; connect, disconnect, reconnect, destroy, updateLocalAwareness, handleSelectionChange, handleFocusChange. |
+| YjsCollaborationEditorBindings | documentHandle, documentRevision, remoteSelections, onFocus, onBlur. Spread this into NativeRichTextEditor. |
+| UseYjsCollaborationResult | state, peers, isConnected; connect, disconnect, reconnect, updateLocalAwareness, editorBindings. |
+| createYjsCollaborationController(options) | Imperative controller factory. Destroy it before its handle. |
+| useYjsCollaboration(options) | React hook that owns controller subscription and cleanup. |
+
+The hook intentionally does not return a controlled valueJSON or a JavaScript selection binding. Native adapters and Rust update the one shared handle directly.
+
+## Mentions and addons
+
+| Export | Contract |
+| --- | --- |
+| MENTION_NODE_NAME | The literal node name mention. |
+| mentionNodeSpec() | Standard void inline mention node with a label default and pass-through attrs. |
+| withMentionsSchema(schema) | Adds that node unless a node named mention already exists. |
+| buildMentionFragmentJson(attrs, descriptor?) | Builds a one-mention JSON fragment using the active document-root name. |
+| EditorAddons | mentions?: MentionsAddonConfig. |
+| MentionsAddonConfig | trigger?, fixed suggestions?, theme?, resolveSelectionAttrs?, resolveTheme?, onQueryChange?, onSelect?. |
+| MentionSuggestion | key, title, optional subtitle, label, attrs. |
+| MentionQueryChangeEvent | query, trigger, anchor/head range, isActive, optional documentVersion. |
+| MentionSelectionAttrsEvent | trigger, suggestion, attrs, anchor/head range, optional documentVersion. |
+| MentionThemeResolveEvent | Alias of MentionSelectionAttrsEvent. |
+| MentionSelectEvent | trigger, suggestion, attrs, optional documentVersion. |
+| EditorAddonEvent | Native event union: mentionsQueryChange, mentionsSelectRequest, or mentionsSelect. |
+
+The v1 document-handle editor binding does not forward onQueryChange, onSelect, resolveSelectionAttrs, or resolveTheme. The types describe event/configuration shapes, not a delivered asynchronous-query workflow. Keep editor suggestions fixed or replace the addons object from normal React state; see [Mentions](Mentions).
+
+## Where each root export lives
+
+| Export family | Reference page |
+| --- | --- |
+| NativeRichTextEditor and its props/ref/callback types | [NativeRichTextEditor Reference](NativeRichTextEditor-Reference) |
+| NativeProseViewer and its props/event/addon types | [NativeProseViewer Reference](NativeProseViewer-Reference) |
+| EditorToolbar, items, groups, icons, default values | [EditorToolbar Reference](EditorToolbar-Reference) |
+| EditorTheme and all exported theme tokens | [EditorTheme Reference](EditorTheme-Reference) |
+| Document handle, hook, schemas, policies, limits, errors | [Document API Reference](Document-API-Reference) |
+| Shared document state, awareness, Yjs controller, transport, mentions | This page |
+
+## Related pages
+
+- [Collaboration](Collaboration)
+- [Mentions](Mentions)
+- [Content and State](Content-and-State)
+- [Production Limits and Errors](Production-Limits-and-Errors)

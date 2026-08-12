@@ -1,94 +1,62 @@
-## Why The Editor Is Native Instead Of WebView-Based
+# Design Decisions
 
-The project wants:
+## One handle owns one document session
 
-- native keyboard behavior
-- better platform cursor and selection integration
-- no DOM or browser runtime dependency
-- one semantic editor core shared across iOS and Android
+v1 makes NativeEditorDocumentHandle the source of document identity, initial state, schema, policy, limits, collaboration attachment, and lifecycle. This prevents an editor view, a headless hook, and a collaboration controller from creating divergent native sessions for the same document.
 
-That is why the editor is rendered natively and why the Rust core owns document semantics.
+The consequence is intentional: initial content and schema are creation config, not component props. An app keeps the handle stable and destroys it with its document owner. See [Content and State](Content-and-State).
 
-## Why Document Semantics Live In Rust
+## Rust owns semantic truth
 
-The Rust core is the source of truth for:
+Schema validity, JSON/HTML conversion, command application, selection normalization, history, render preparation, snapshots, and Yjs state have one implementation in Rust. Android and iOS own platform interaction and presentation, but they apply Rust-authorized state rather than maintaining independent document models.
 
-- document structure
-- schema validation
-- transforms
-- selection normalization
-- undo/redo history
-- active-state calculation
+This keeps persistence and collaboration behavior aligned across platforms and gives boundary failures one typed vocabulary.
 
-This keeps editor behavior consistent across iOS and Android.
+## Native editing, not a WebView
 
-## Why Styling Is Theme-Driven Instead Of Stylesheet-Driven
+The editing surface uses platform text input, keyboard behavior, selection/caret handling, accessibility, and native image/layout facilities. That avoids a DOM/WebView dependency while preserving the interaction conventions users expect on iOS and Android.
 
-The rich text content is not a normal React Native subtree. It is rendered by native iOS and Android views using a render model produced by the Rust core.
+It also means internal rich text is not a React Native view tree. React styles outer layout; EditorTheme styles native document content and toolbar chrome.
 
-That means:
+## Explicit controlled-content semantics
 
-- internal paragraphs are not React components
-- list markers are not normal React children
-- horizontal rules are native-rendered
-- some toolbar UI is native-only
+HTML and JSON are supported as controlled inputs, but value wins over valueJSON. JSON applies have a deliberate history choice: replace creates one undoable boundary and reset clears history. A revision mismatch refreshes the real engine state before a controlled effect can reapply; no operation is replayed against guessed document positions.
 
-A normal React Native `StyleSheet` can style the outer container, but it cannot serve as the full cross-platform content styling API for editor internals.
+Room collaboration deliberately omits controlled document bindings. The native/Rust room session owns document updates, while React observes state and renders native-derived remote selections.
 
-That is why the package uses:
+## Typed, serializable toolbar configuration
 
-- `style` for the outer host container
-- `theme` for content and toolbar styling
+Toolbar items and icon descriptors must travel to native keyboard toolbars as well as the React inline toolbar. The union therefore uses explicit mark/node/command/action items and default, glyph, or platform icon descriptors instead of arbitrary React elements.
 
-## Why Toolbar Icons Use Typed Descriptors
+String schema names are a deliberate extension point: custom schemas can add marks/nodes without a package enum release. Runtime capability from ActiveState decides whether a configured control is actionable.
 
-The icon model is intentionally explicit:
+## Native and custom toolbar appearance are separate axes
 
-- `default`
-- `glyph`
-- `platform`
+toolbarPlacement decides where an editor toolbar is rendered: keyboard means a native platform toolbar; inline means React EditorToolbar. EditorToolbarAppearance decides chrome defaults: custom or native. Separating placement from appearance lets an app keep behavior portable while choosing a platform-oriented visual treatment.
 
-This exists because the iOS toolbar is a native keyboard accessory view. Arbitrary React elements cannot be rendered there. A typed icon descriptor provides a serializable cross-platform contract while still allowing explicit SF Symbol and Material icon mappings.
+Native appearance is not a portable caller-controlled geometry mode. On iOS it normally forces the bar border width to one physical pixel (1 / UIScreen.main.scale), ignoring borderWidth; with a Swift 6.2+ build on iOS 26+, non-empty mention buttons activate transparent mention chrome, which forces that width to 0. Earlier supported iOS uses a supplied bar borderRadius or a 20 fallback, while buttonBorderRadius remains caller-controlled with a 10 fallback; with a Swift 6.2+ build on iOS 26+, native capsule corner configuration with maximum radius 24 replaces the bar borderRadius. Android native appearance forces a zero stroke/border width, bar borderRadius 32, and buttonBorderRadius 20, ignoring those supplied geometry fields. Use custom appearance with explicit tokens when the app needs app-defined radius values across platforms.
 
-## Why The Toolbar Is Not Rendered The Same Way In Every Placement
+## The viewer is a dedicated Fabric renderer
 
-The current split is:
+Read-only rendering does not reuse an editable document handle. NativeProseViewer compiles/prepares native layout from an HTML/JSON source and integrates with Fabric measurement, prepared-layout caching, drawing, and native accessibility/interaction.
 
-- `toolbarPlacement="keyboard"`: native keyboard-hosted toolbar UI
-- `toolbarPlacement="inline"`: React toolbar view above the editor
+This keeps list measurement and rendering independent of an editor session, but requires New Architecture and a finite width.
 
-This reflects platform and layout fit rather than an attempt to force identical internals everywhere. The important thing is that the public API remains shared.
+## Collaboration ownership is deliberately narrow
 
-## Why There Is Both `showToolbar` And `EditorToolbar`
+The package owns its native WebSocket/Yjs client transport and exposes status, peers, snapshots, awareness, and an optional authentication prelude. The application owns server implementation, credentials, authorization, persistence, screen state, and recovery UX.
 
-These serve different needs:
+The optional protocol adapter is attempt-scoped so it can read current credentials for a reconnect without persisting sensitive values in native code. The adapter gates Yjs traffic until it returns ready; it does not take ownership of reconnect policy.
 
-- `showToolbar` is the simplest integrated path
-- `EditorToolbar` is the escape hatch for custom layout and advanced composition
+## Limits are budgets, not sanitizers
 
-## Why Schema Names Are String-Based
+Resource, editing, collaboration, and image-loading limits bound work at the JavaScript/native/Rust boundary. They do not make untrusted input safe by themselves and do not replace URL allowlists, server-side validation, compatible schema migrations, or a product recovery policy.
 
-Operations such as `toggleMark('bold')` and `insertNode('hardBreak')` use schema names directly because the schema is configurable.
+The package distinguishes legacy prop-resolution errors, typed v2 imperative errors, and viewer callback errors so callers can respond at the correct boundary. See [Production Limits and Errors](Production-Limits-and-Errors).
 
-That means custom schemas can add their own nodes and marks without waiting for package-level enums to be expanded.
+## Related pages
 
-## Why The Example App Exists In-Repo
-
-The editor spans:
-
-- React Native
-- Expo module wiring
-- iOS native code
-- Android native code
-- Rust core behavior
-
-Unit tests are necessary, but they do not replace a live host app for verifying focus, keyboard behavior, selection, theming, and toolbar interaction.
-
-## Why There Is An iOS XCTest Harness As Well
-
-Some bugs are too native-specific for the Expo example app alone. Native regression tests are useful for:
-
-- position mapping
-- marker rendering
-- hard break edge cases
-- native selection and cursor behavior
+- [Architecture](Architecture)
+- [Collaboration](Collaboration)
+- [EditorTheme Reference](EditorTheme-Reference)
+- [Production Limits and Errors](Production-Limits-and-Errors)

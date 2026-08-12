@@ -1,0 +1,228 @@
+# Content and State
+
+In v1, a `NativeEditorDocumentHandle` is the document's owner. It fixes the initial document, schema, editing policy, and limits at creation time. A mounted `NativeRichTextEditor` binds to that same handle; a collaboration controller must bind to the same handle too.
+
+Create a handle once with `useMemo` (or another lifetime owner) and destroy it on cleanup. Do not create one during every render.
+
+```tsx
+import { useEffect, useMemo } from 'react';
+import {
+  createNativeEditorDocumentHandle,
+  NativeRichTextEditor,
+} from '@apollohg/react-native-prose-editor';
+
+export function DraftEditor() {
+  const documentHandle = useMemo(
+    () =>
+      createNativeEditorDocumentHandle({
+        initialization: { type: 'localHtml', html: '<p>Draft</p>' },
+      }),
+    []
+  );
+
+  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+
+  return <NativeRichTextEditor documentHandle={documentHandle} />;
+}
+```
+
+## Choose a state path
+
+| Need | Recommended path |
+| --- | --- |
+| A locally edited draft whose state can stay in the engine | Initialize the handle with `localEmpty`, `localHtml`, or `localJson`; listen to change callbacks to save. |
+| React state or another local store owns the current HTML | Pass controlled `value` and update it from `onContentChange`. |
+| React state or another local store owns ProseMirror JSON | Pass controlled `valueJSON` and update it from `onContentChangeJSON`. |
+| A non-visual document service needs reads, writes, or undo | Use `useNativeEditorDocument` with the shared handle. |
+| Formatting or insertion acts on the current selection | Use a `NativeRichTextEditor` ref. |
+| A Yjs room owns the document | Follow [Collaboration](Collaboration); do not add a second app-controlled `valueJSON`. |
+
+## Initial content and precedence
+
+Choose exactly one handle initialization:
+
+```ts
+{ initialization: { type: 'localEmpty' } }
+{ initialization: { type: 'localHtml', html: '<p>Hello</p>' } }
+{
+  initialization: {
+    type: 'localJson',
+    json: { type: 'doc', content: [{ type: 'paragraph' }] },
+  },
+}
+```
+
+The handle initialization establishes the first local document. It is not an editor prop and is not reapplied on rerender. When the mounted editor is controlled, the current content source has this precedence:
+
+| Priority | Source |
+| --- | --- |
+| 1 | `value` (controlled HTML) |
+| 2 | `valueJSON` (controlled ProseMirror JSON, only when `value` is absent) |
+| 3 | The handle's `localEmpty`, `localHtml`, or `localJson` initialization |
+
+Use `localEmpty` rather than `{ type: 'doc', content: [] }` for empty initialization: the default `tiptapSchema` requires one or more blocks, so that empty root is not valid `localJson`. An empty root supplied through controlled `valueJSON` is normalized to the handle schema's valid empty document. `localJson`, imperative `setContentJson`, and `insertContentJson` pass their JSON through; provide a schema-valid document or fragment for those paths.
+
+## Uncontrolled content
+
+Uncontrolled does not mean unobservable. Initialize the handle once, then use callbacks to persist output without feeding it straight back as a controlled value.
+
+```tsx
+import { useEffect, useMemo } from 'react';
+import {
+  createNativeEditorDocumentHandle,
+  NativeRichTextEditor,
+  type DocumentJSON,
+} from '@apollohg/react-native-prose-editor';
+
+export function UncontrolledDraft({ save }: { save: (json: DocumentJSON) => void }) {
+  const documentHandle = useMemo(
+    () => createNativeEditorDocumentHandle({ initialization: { type: 'localEmpty' } }),
+    []
+  );
+
+  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+
+  return (
+    <NativeRichTextEditor
+      documentHandle={documentHandle}
+      onContentChangeJSON={save}
+    />
+  );
+}
+```
+
+Use this path for ordinary compose, notes, and draft screens where the native/Rust session is the working copy and your app saves snapshots at a cadence it owns.
+
+## Controlled HTML and JSON
+
+v1 has no generic `onChange` prop. Use `onContentChange` for HTML and `onContentChangeJSON` for JSON. Pair each callback with only its matching controlled prop.
+
+```tsx
+import { useEffect, useMemo, useState } from 'react';
+import {
+  createNativeEditorDocumentHandle,
+  NativeRichTextEditor,
+} from '@apollohg/react-native-prose-editor';
+
+export function ControlledHtmlEditor() {
+  const [html, setHtml] = useState('<p>Hello</p>');
+  const documentHandle = useMemo(
+    () => createNativeEditorDocumentHandle({ initialization: { type: 'localEmpty' } }),
+    []
+  );
+
+  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+
+  return (
+    <NativeRichTextEditor
+      documentHandle={documentHandle}
+      value={html}
+      onContentChange={setHtml}
+    />
+  );
+}
+```
+
+For JSON, add `valueJSONRevision` when a parent may recreate equivalent object graphs. A stable revision lets the component skip redundant serialization work.
+
+```tsx
+<NativeRichTextEditor
+  documentHandle={documentHandle}
+  valueJSON={documentJson}
+  valueJSONRevision={documentVersion}
+  onContentChangeJSON={setDocumentJson}
+/>;
+```
+
+`valueJSONUpdateMode` describes how external JSON replacements affect local undo history:
+
+| Mode | Behavior |
+| --- | --- |
+| `"replace"` (default) | Replaces the document as an undoable boundary and retains existing history. |
+| `"reset"` | Replaces the document and clears history. |
+
+Use `replace` for app-driven edits that should remain undoable. Use `reset` for authoritative loads such as switching records or restoring a draft where prior undo history is no longer meaningful. The mode applies to controlled `valueJSON`; imperative whole-document setters preserve history, while `clearContent()` is a reset-style clear.
+
+## Change and state callbacks
+
+`onContentChange` and `onContentChangeJSON` emit the current engine snapshot after a document change. The editor also exposes focused state callbacks for UI outside the native view:
+
+| Callback | Use it for |
+| --- | --- |
+| `onSelectionChange(selection)` | Selection-aware app UI. Positions are engine document positions. |
+| `onActiveStateChange(activeState)` | Enabling formatting controls and reading an active link's attributes. |
+| `onHistoryStateChange(historyState)` | Enabling undo and redo controls. |
+| `onFocus` / `onBlur` | Screen-level focus behavior. |
+| `onLocalCommit` | Application notification after a successful local mutation; native collaboration transport does not depend on it. |
+
+`EditorUpdate` is the exported snapshot shape behind native render updates. It contains `renderElements`, `selection`, `activeState`, and `historyState` (plus optional render-block patch/document-version fields). Application UI normally consumes the callbacks above rather than native render elements directly.
+
+The important state types are:
+
+- `Selection`: a text selection with optional `anchor`/`head`, a node selection with optional `pos`, or `{ type: 'all' }`.
+- `ActiveState`: maps of active marks, mark attributes, nodes, and commands, plus `allowedMarks` and `insertableNodes`. For example, `activeState.markAttrs.link.href` is the active link target.
+- `HistoryState`: `{ canUndo, canRedo }`.
+- `DocumentJSON`: intentionally schema-dependent ProseMirror JSON.
+
+See [Types and Events Reference](Types-and-Events-Reference) for their complete definitions.
+
+## `useNativeEditorDocument`
+
+`useNativeEditorDocument` is the headless retained-document binding for an existing handle. It never creates or destroys that handle. It exposes readiness, document state, revision and origin, HTML/JSON/text getters, `setContent`, `setContentJson`, `clearContent`, undo/redo, and `refresh()`.
+
+`documentOrigin` is `nativeView`, `jsApi`, `remoteCollaboration`, `history`, `restore`, or `import`. It is `null` while the document is not ready.
+
+Use it when a screen or service needs to read or replace a shared document without going through a view ref. The component uses the same binding internally, so pass its callbacks to one owner to avoid treating two callback streams as independent sources of truth.
+
+```tsx
+import { useEffect, useMemo } from 'react';
+import {
+  createNativeEditorDocumentHandle,
+  useNativeEditorDocument,
+} from '@apollohg/react-native-prose-editor';
+
+export function DocumentStatus() {
+  const handle = useMemo(
+    () => createNativeEditorDocumentHandle({ initialization: { type: 'localEmpty' } }),
+    []
+  );
+  const document = useNativeEditorDocument({ handle });
+
+  useEffect(() => () => handle.destroy(), [handle]);
+
+  return document.isReady ? document.getTextContent() : 'Loading…';
+}
+```
+
+A room-backed handle can remain not ready while it awaits the server document. Its getters return empty values until the room is accepted and promoted. This is intentional; do not substitute an unrelated local document while waiting.
+
+## Imperative editor ref
+
+Use a `NativeRichTextEditorRef` for operations tied to the mounted editor and its current selection:
+
+```tsx
+import { useRef } from 'react';
+import { Button } from 'react-native';
+import {
+  NativeRichTextEditor,
+  type NativeEditorDocumentHandle,
+  type NativeRichTextEditorRef,
+} from '@apollohg/react-native-prose-editor';
+
+export function EditorActions({
+  documentHandle,
+}: {
+  documentHandle: NativeEditorDocumentHandle;
+}) {
+  const editorRef = useRef<NativeRichTextEditorRef>(null);
+
+  return (
+    <>
+      <Button title="Bold" onPress={() => editorRef.current?.toggleMark('bold')} />
+      <NativeRichTextEditor ref={editorRef} documentHandle={documentHandle} />
+    </>
+  );
+}
+```
+
+Call the ref from a button or another event handler: `focus()`, `toggleMark('bold')`, `setLink(href)`, `insertImage(src, attrs)`, and `clearContent()` are common examples. The full ref provides focus/blur, mark/link/blockquote/heading/list commands, list indent/outdent, node/text/HTML/JSON/image insertion, whole-document HTML/JSON setters, getters, caret geometry, and undo/redo. See [NativeRichTextEditor Reference](NativeRichTextEditor-Reference) for the complete method list and [Links and Images](Links-and-Images) for link/image workflows.

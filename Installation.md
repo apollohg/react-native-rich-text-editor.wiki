@@ -1,103 +1,75 @@
-## Current Packaging Status
+# Installation
 
-The package is published, but it currently requires Expo Modules in the host app.
+React Native Prose Editor contains native iOS and Android code built with Expo Modules. Use an Expo development build or a bare React Native app with Expo Modules configured. It does not run in Expo Go.
 
-The minimum tested Expo version is SDK 54. Earlier Expo versions may work, but they are not currently validated by this repository.
+## Published peer dependencies
 
-## Required Peer Dependencies
+- Expo 52 or later
+- `@expo/vector-icons` 14 or later
 
-The consuming app is expected to install:
+Your host app also supplies its React and React Native runtime. The checked-in v1 example is currently validated with Expo SDK 57, React Native 0.86, and React 19.2.3; these are example/validation versions, not published minimum versions. SDK 57 uses the New Architecture and requires iOS 16.4+ and Android 7+. `NativeProseViewer` is New Architecture-only.
 
-- `expo`
-- `react`
-- `react-native`
-- `@expo/vector-icons`
+## Android: React Native New Architecture required
 
-These are peer dependencies because the package integrates directly with the host app’s React Native and Expo runtime.
+This is a hard Android requirement for `ReactNativeProseEditor`: its Gradle build fails unless the host project enables the React Native New Architecture. Add this exact property to `android/gradle.properties`:
 
-## Expo Requirement
-
-This package is not a plain React Native native module. It is built on Expo Modules and currently expects an Expo-based native setup.
-
-Supported integration shapes today:
-
-- Expo app with a development build
-- bare React Native app with Expo Modules configured
-
-Unsupported shape:
-
-- Expo Go
-
-## Local Repository Setup
-
-From the repository root:
-
-```sh
-npm install
-npm --prefix example install
+```properties
+newArchEnabled=true
 ```
 
-## Example App Setup
+The Expo config plugin does not enable the New Architecture. It only adds the JNA packaging exclusions described below.
 
-The repository includes an Expo SDK 54 example app under [`example`](https://github.com/apollohg/react-native-prose-editor/tree/main/example).
+## Expo app
 
-Prebuild the native projects (required after a fresh clone or any native dependency change):
-
-```sh
-npm run example:prebuild
-```
-
-This runs `expo prebuild --clean` inside the example app, generating the `ios/` and `android/` directories with all native module wiring in place.
-
-Start Metro:
-
-```sh
-npm run example:start
-```
-
-Run iOS:
-
-```sh
-npm run example:ios
-```
-
-Run Android:
-
-```sh
-npm run example:android
-```
-
-## iOS Notes
-
-Prebuild runs `pod install` automatically. You only need to run it manually if you modify the Podfile or add iOS-specific dependencies outside of prebuild.
-
-This package contains native code, so use a development build rather than Expo Go.
-
-## Consumer-App Shape
-
-The expected consumer setup looks like:
+Install the package and its icon peer:
 
 ```sh
 npm install @apollohg/react-native-prose-editor
-npx expo install expo react react-native @expo/vector-icons
-npx expo prebuild
+npx expo install @expo/vector-icons
 ```
 
-The `expo prebuild` step is required because this package includes native iOS and Android code. It generates the native projects with the correct module wiring.
+Add the config plugin to the Expo configuration:
 
-For in-repo development, the linked example app remains the fastest way to verify native changes locally.
+```ts
+export default {
+  expo: {
+    plugins: ['@apollohg/react-native-prose-editor'],
+  },
+};
+```
 
-## Common Setup Checks
+Regenerate native projects and build a development client:
 
-If the editor does not build correctly, check:
+```sh
+npx expo prebuild
+npx expo run:ios
+# or
+npx expo run:android
+```
 
-- you have run `expo prebuild` (or `npx expo prebuild`) to generate the native projects
-- the host app has the required peer dependencies installed directly
-- there is only one version of each native dependency in the app
-- iOS pods are installed (prebuild does this automatically)
-- you are not trying to run the native module inside Expo Go
+Run `expo prebuild` again after adding or upgrading this package, changing the plugin configuration, or changing native dependencies. Build the app on a simulator, device, or CI development/release build; Expo Go cannot load the module.
 
-## Related Docs
+## Existing bare React Native app
 
-- [Getting Started](Getting-Started)
-- [Development Workflow](Development-Workflow)
+First configure Expo Modules in the host application, then use the same package installation, Expo config plugin, native regeneration, and platform rebuild steps above. The package must share the app's Expo, React, React Native, and vector-icons installation rather than bundling another copy.
+
+For Android bare apps, enable the required architecture in `android/gradle.properties` before building:
+
+```properties
+newArchEnabled=true
+```
+
+The plugin adds Android packaging exclusions for obsolete JNA ABIs. If an existing generated/bare Android project cannot run the plugin, apply the equivalent setting yourself:
+
+```properties
+android.packagingOptions.excludes=**/armeabi/libjnidispatch.so,**/mips/libjnidispatch.so,**/mips64/libjnidispatch.so
+```
+
+## Setup checklist
+
+- Build a native development client; do not use Expo Go.
+- Keep one version of Expo, React, React Native, and `@expo/vector-icons` in the app.
+- Regenerate native projects after native configuration changes.
+- Let prebuild run CocoaPods installation, or install pods after changing iOS native dependencies.
+
+Next, create the shared document handle and mount your first editor in [Getting Started](Getting-Started).

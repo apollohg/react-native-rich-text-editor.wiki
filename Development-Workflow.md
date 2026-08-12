@@ -1,168 +1,124 @@
-## Install
+# Development Workflow
 
-```sh
+These commands are the package scripts in v1.0.0. Choose targeted commands for the layer you changed; native test and device commands require the generated Rust artifacts for their platform.
+
+## Install and inspect
+
+~~~~sh
 npm install
 npm --prefix example install
-```
-
-## TypeScript
-
-```sh
 npm run typecheck
 npm --prefix example run typecheck
-```
+~~~~
 
-## Run the Example App
+The example uses Expo. Start or run it with:
 
-```sh
+~~~~sh
 npm run example:start
 npm run example:ios
 npm run example:android
-```
+~~~~
 
-## Rebuild Rust Artifacts
+Regenerate example native projects only after Expo configuration/native dependency changes:
 
-Full rebuild (iOS + Android + bindings):
+~~~~sh
+npm run example:prebuild
+~~~~
 
-```sh
+## Build JavaScript and Rust artifacts
+
+~~~~sh
+npm run build
 npm run build:rust
-```
-
-Platform-specific:
-
-```sh
 npm run build:rust:ios
 npm run build:rust:android
-```
+~~~~
 
-## Prepare for Publish
+build:rust first regenerates UniFFI Swift/Kotlin bindings, then builds iOS and Android artifacts. The repository resolves Rust 1.95.0 through rust/toolchain.sh. The iOS build creates and copies ios/EditorCore.xcframework; Android builds arm64-v8a, armeabi-v7a, x86, and x86_64 shared libraries under rust/android.
 
-To sync versioned files, rebuild the packaged native artifacts, rebuild `dist`,
-and dry-run the npm tarball:
+The iOS flow needs the corresponding Rust iOS targets and Xcode command-line tools. The Android flow needs cargo-ndk, the corresponding Rust Android targets, and an Android NDK available to cargo-ndk. Native test wrappers stop early with a build:rust:ios or build:rust:android instruction when their required artifacts are missing.
 
-```sh
+## Package preparation
+
+~~~~sh
+npm run sync:version
+npm run security:validate
+npm run package:validate
 npm run publish:prepare
-```
+~~~~
 
-## Tests
+publish:prepare runs version synchronization, source security validation, full Rust/binding build, TypeScript build, and packed-package/CocoaPods validation. Use it when preparing a release candidate; it is more than a JavaScript build.
 
-### TypeScript Unit Tests
+## TypeScript and static package checks
 
-```sh
+~~~~sh
 npm test
-```
+npm run security:validate
+npm run package:validate
+~~~~
 
-### Rust Core Tests
+npm test runs Jest in-band with Watchman disabled. security:validate executes the security-contract validator. package:validate checks the viewer cutover, release security behavior, generated bindings, XCFramework contents, packed package, and publish lifecycle.
 
-```sh
-cargo test --manifest-path rust/editor-core/Cargo.toml
-```
+## Rust benchmarks
 
-## Performance Benchmarks
-
-Run the dedicated Rust-core benchmark suite in release mode:
-
-```sh
-npm run bench:rust -- --quick
-```
-
-Useful options:
-
-```sh
-npm run bench:rust -- --filter collaboration
-npm run bench:rust -- --json > perf-results.json
+~~~~sh
+npm run bench:rust
 npm run bench:rust:quick
-```
+npm run bench:rust:yrs
+npm run bench:rust:yrs:quick
+npm run bench:rust:yrs:check
+npm run bench:rust:yrs:editing
+npm run bench:rust:yrs:editing:check
+~~~~
 
-The suite covers editor state/render generation, editing operations, position
-mapping sweeps, and collaboration update handling. Use `--quick` for fast local
-checks and omit it for a heavier run.
+The quick variants pass the benchmark harness quick flag. The two check commands run the selected benchmark and compare it with the checked-in baseline.
 
-### Android Unit Tests
+## Android commands
 
-```sh
+~~~~sh
+npm run android:compile
 npm run android:test
 npm run android:test:perf
-npm run android:test:perf:device
-```
-
-This runs the Robolectric-based unit tests for the Android native module. You can also compile-check Android Kotlin without running tests:
-
-```sh
-npm run android:compile
-```
-
-For physical-device or emulator instrumentation runs, set `ANDROID_DEVICE_ID`
-or `ANDROID_SERIAL`, or create `example/android/.device-test.env`, then run:
-
-```sh
+npm run android:assemble
 npm run android:test:device
+npm run android:test:ime:device
 npm run android:test:perf:device
-```
+~~~~
 
-### iOS XCTest
+android:compile compiles the library Kotlin target. android:test and android:test:perf run the example Android Gradle unit-test task. android:assemble builds the example debug APK. The device commands run connected instrumentation tests; set ANDROID_DEVICE_ID or ANDROID_SERIAL, or use example/android/.device-test.env. The IME and performance device variants select their corresponding test classes.
 
-```sh
+## iOS commands
+
+~~~~sh
 npm run ios:test
-```
-
-This wrapper always runs the workspace, not the raw `.xcodeproj`, so CocoaPods
-targets like `ExpoModulesCore` stay in the build graph.
-
-Pass through any extra `xcodebuild` flags after `--`:
-
-```sh
-npm run ios:test -- -only-testing:NativeEditorTests/RenderBridgeTests
 npm run ios:test:perf
-```
-
-For physical-device runs, set `IOS_DEVICE_ID` and `IOS_DEVELOPMENT_TEAM`, or
-create `ios-tests/.device-test.env`, then run:
-
-```sh
 npm run ios:test:device
 npm run ios:test:perf:device
-```
+~~~~
 
-Override the auto-selected simulator if needed:
+The iOS wrapper runs the CocoaPods workspace, not a raw Xcode project, so ExpoModulesCore stays in the build graph. It can select a booted simulator, a named simulator via IOS_SIMULATOR_NAME, an exact IOS_DESTINATION, or a physical IOS_DEVICE_ID. Physical runs also need IOS_DEVELOPMENT_TEAM. Pass a focused XCTest selector after --.
 
-```sh
-IOS_SIMULATOR_NAME="iPhone 17" npm run ios:test
-IOS_DESTINATION="platform=iOS Simulator,id=<simulator-id>" npm run ios:test
-```
+~~~~sh
+npm run ios:test -- -only-testing:NativeEditorTests/RenderBridgeTests
+~~~~
 
-If you change [ios-tests/project.yml](https://github.com/apollohg/react-native-prose-editor/blob/main/ios-tests/project.yml), or add, remove, or rename files under [ios](https://github.com/apollohg/react-native-prose-editor/tree/main/ios) or [ios/Tests](https://github.com/apollohg/react-native-prose-editor/tree/main/ios/Tests), regenerate the Xcode project before running CocoaPods or tests. The test harness pulls source files from both trees.
+If ios-tests project inputs change, regenerate and install its workspace before running:
 
-```sh
+~~~~sh
 cd ios-tests
 xcodegen generate
 pod install
-```
+~~~~
 
-## Prebuild the Example App
+## Change-to-command guide
 
-If you need to regenerate the native projects (e.g. after changing Expo config or adding native dependencies):
+| Changed area | Useful follow-up |
+| --- | --- |
+| src public API, types, component binding | npm run typecheck; relevant Jest test. |
+| rust/editor-core semantics or FFI | npm run build:rust, then relevant native/package validation. |
+| Generated bindings / native ABI | npm run build:rust and npm run package:validate. |
+| Android editor or viewer implementation | npm run android:compile, then unit/device coverage appropriate to the change. |
+| iOS editor or viewer implementation | npm run ios:test with a focused selector where possible. |
+| Example configuration/native dependencies | npm run example:prebuild, then run the required platform. |
 
-```sh
-npm run example:prebuild
-```
-
-## When to Rebuild
-
-Rebuild Rust outputs when you change:
-
-- Rust core logic
-- the UniFFI UDL surface
-- generated Swift or Kotlin bindings
-
-Rebuild native apps when you change:
-
-- iOS native editor code
-- Android native editor code
-- Expo module wiring
-
-## Tips
-
-- The example app is the fastest way to validate focus, keyboard, toolbar, and theming behavior.
-- The iOS XCTest target is useful for native regressions that are too specific for the example app alone.
-- Android unit tests run under Robolectric and do not require a device or emulator.
+For public-API behavior see [Document API Reference](Document-API-Reference); for platform boundaries see [Architecture](Architecture).

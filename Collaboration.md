@@ -1,401 +1,196 @@
-## Overview
+# Collaboration
 
-`useYjsCollaboration()` is the intended integration path for realtime collaboration.
+Collaboration attaches a native-owned WebSocket transport and Rust-owned Yjs runtime to one room-backed `NativeEditorDocumentHandle`. The editor, controller, awareness state, retry logic, and outbound document updates all use that same handle. Do not mirror the document into a second JavaScript collaboration store.
 
-The collaboration controller owns the live shared document state, awareness state, and transport lifecycle. The editor should be bound to that controller, not to a separate app-managed JSON document state.
+The package provides the client side only. Your server must implement the Yjs sync and awareness protocol, seed new rooms during the normal Yjs handshake, and own authentication, authorization, and durable server persistence.
 
-## Correct Wiring
+## Smallest correct hook wiring
 
-Use the `editorBindings` returned by `useYjsCollaboration()` directly:
+Create a room handle once per room identity, pass it to `useYjsCollaboration`, and spread the returned bindings onto the editor.
 
 ```tsx
+import { useEffect, useMemo } from 'react';
 import {
+  createNativeEditorDocumentHandle,
   NativeRichTextEditor,
   useYjsCollaboration,
 } from '@apollohg/react-native-prose-editor';
 
-export function CollaborativeEditor() {
+export function CollaborativeEditor({ documentId }: { documentId: string }) {
+  const documentHandle = useMemo(
+    () =>
+      createNativeEditorDocumentHandle({
+        initialization: {
+          type: 'room',
+          documentId,
+          lineageId: `my-app|${documentId}`,
+        },
+      }),
+    [documentId]
+  );
+
   const collaboration = useYjsCollaboration({
-    documentId: 'case-123',
-    createWebSocket: () => new WebSocket('wss://example.com/yjs/case-123'),
+    documentId,
+    handle: documentHandle,
+    transport: {
+      url: `wss://example.com/yjs?documentId=${encodeURIComponent(documentId)}`,
+      connect: true,
+    },
     localAwareness: {
-      userId: 'u1',
-      name: 'Jayden',
+      userId: 'user-42',
+      name: 'Ada Lovelace',
       color: '#0A84FF',
     },
   });
 
-  return (
-    <NativeRichTextEditor
-      valueJSON={collaboration.editorBindings.valueJSON}
-      onContentChangeJSON={collaboration.editorBindings.onContentChangeJSON}
-      onSelectionChange={collaboration.editorBindings.onSelectionChange}
-      onFocus={collaboration.editorBindings.onFocus}
-      onBlur={collaboration.editorBindings.onBlur}
-      remoteSelections={collaboration.editorBindings.remoteSelections}
-    />
-  );
+  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+
+  return <NativeRichTextEditor {...collaboration.editorBindings} />;
 }
 ```
 
-## `YjsCollaborationOptions`
+`editorBindings` supplies the shared `documentHandle`, the current `documentRevision`, native-derived remote selection decorations, and focus/blur awareness handlers. It intentionally does not supply `valueJSON` or a JavaScript `onContentChangeJSON` loop: the native editor adapter publishes local document and caret changes directly to the same Rust session.
 
-```ts
-interface YjsCollaborationOptions {
-  documentId: string;
-  createWebSocket: () => WebSocket;
-  connect?: boolean;
-  retryIntervalMs?: YjsRetryInterval | false;
-  fragmentName?: string;
-  schema?: SchemaDefinition;
-  initialDocumentJson?: DocumentJSON;
-  initialEncodedState?: EncodedCollaborationStateInput;
-  localAwareness: LocalAwarenessUser;
-  onPeersChange?: (peers: CollaborationPeer[]) => void;
-  onStateChange?: (state: YjsCollaborationState) => void;
-  onError?: (error: Error) => void;
-}
-```
+Use a stable `lineageId` for the lifetime of a logical document history. It is part of the persisted snapshot identity, not a display label.
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `documentId` | `string` | — | Document identifier used to scope the collaboration session. |
-| `createWebSocket` | `() => WebSocket` | — | Factory that returns a new WebSocket connection to the Yjs sync server. Called on initial connect and on every reconnect. |
-| `connect` | `boolean` | `true` | Whether to connect automatically when the controller is created. Set to `false` to defer connection until `connect()` is called. |
-| `retryIntervalMs` | `YjsRetryInterval \| false` | exponential backoff | Retry interval configuration. Pass `false` to disable automatic retry entirely. See [Reconnect Behavior](#reconnect-behavior). |
-| `fragmentName` | `string` | `'default'` | Name of the Yjs XML fragment within the shared document. Only change this if your server uses a non-default fragment name. |
-| `schema` | `SchemaDefinition` | preset default | Optional schema passed to the native collaboration bridge. Also used to choose the local empty-document bootstrap block when there is no encoded state yet. |
-| `initialDocumentJson` | `DocumentJSON` | — | Local fallback document used when there is no encoded state yet. Not a durable collaboration restore format. See [Initial State Rules](#initial-state-rules). |
-| `initialEncodedState` | `EncodedCollaborationStateInput` | — | Previously persisted CRDT state to restore from. Accepts `Uint8Array`, `readonly number[]`, or a base64 `string`. |
-| `localAwareness` | `LocalAwarenessUser` | — | Local user identity and appearance. See [LocalAwarenessUser](#localawarenessuser). |
-| `onPeersChange` | `(peers: CollaborationPeer[]) => void` | — | Called when the set of connected peers changes. |
-| `onStateChange` | `(state: YjsCollaborationState) => void` | — | Called when the collaboration state changes (connection status, document content, errors). |
-| `onError` | `(error: Error) => void` | — | Called when a collaboration error occurs (transport failures, sync errors). |
+## Initial-state rules
 
-## `LocalAwarenessUser`
+A room handle has one of two valid starting paths:
 
-```ts
-interface LocalAwarenessUser {
-  userId: string;
-  name: string;
-  color: string;
-  avatarUrl?: string;
-  extra?: Record<string, unknown>;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `userId` | `string` | Unique identifier for the local user. |
-| `name` | `string` | Display name shown alongside the remote caret on other clients. |
-| `color` | `string` | Color used for this user's remote selection highlight on other clients. |
-| `avatarUrl` | `string \| undefined` | URL of the user's avatar image, broadcast to other peers via awareness. |
-| `extra` | `Record<string, unknown> \| undefined` | Arbitrary metadata broadcast to other peers via awareness. Use for roles, status, or any app-specific data. |
-
-## `LocalAwarenessState`
-
-The full awareness state broadcast to other peers, combining user identity with editor state.
-
-```ts
-interface LocalAwarenessState {
-  user: LocalAwarenessUser;
-  selection?: {
-    anchor: number;
-    head: number;
-  };
-  focused?: boolean;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `user` | `LocalAwarenessUser` | User identity and appearance. |
-| `selection` | `{ anchor: number; head: number } \| undefined` | Current editor selection range. |
-| `focused` | `boolean \| undefined` | Whether the user's editor is currently focused. |
-
-## `YjsCollaborationState`
-
-```ts
-type YjsTransportStatus = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error';
-
-interface YjsCollaborationState {
-  documentId: string;
-  status: YjsTransportStatus;
-  isConnected: boolean;
-  documentJson: DocumentJSON;
-  lastError?: Error;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `documentId` | `string` | The document identifier for this session. |
-| `status` | `YjsTransportStatus` | Current transport status. |
-| `isConnected` | `boolean` | Whether the transport is currently connected. |
-| `documentJson` | `DocumentJSON` | Current shared document content as JSON. This is the actual CRDT-backed state and may legitimately be an empty `doc`. |
-| `lastError` | `Error \| undefined` | Most recent error, if any. |
-
-## `CollaborationPeer`
-
-```ts
-interface CollaborationPeer {
-  clientId: number;
-  isLocal: boolean;
-  state: Record<string, unknown> | null;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `clientId` | `number` | Unique Yjs client identifier for this peer. |
-| `isLocal` | `boolean` | Whether this peer is the local user. |
-| `state` | `Record<string, unknown> \| null` | Raw awareness state broadcast by this peer, or `null` if not yet received. |
-
-## `EncodedCollaborationStateInput`
-
-```ts
-type EncodedCollaborationStateInput = Uint8Array | readonly number[] | string;
-```
-
-Accepted input formats for encoded CRDT state. When a `string` is provided it is treated as base64-encoded.
-
-## `useYjsCollaboration()` Hook
-
-```ts
-function useYjsCollaboration(options: YjsCollaborationOptions): UseYjsCollaborationResult;
-```
-
-### `UseYjsCollaborationResult`
-
-```ts
-interface UseYjsCollaborationResult {
-  state: YjsCollaborationState;
-  peers: CollaborationPeer[];
-  isConnected: boolean;
-  connect(): void;
-  disconnect(): void;
-  reconnect(): void;
-  getEncodedState(): Uint8Array;
-  getEncodedStateBase64(): string;
-  applyEncodedState(encodedState: EncodedCollaborationStateInput): void;
-  replaceEncodedState(encodedState: EncodedCollaborationStateInput): void;
-  updateLocalAwareness(partial: Partial<LocalAwarenessState>): void;
-  editorBindings: {
-    valueJSON: DocumentJSON;
-    remoteSelections: RemoteSelectionDecoration[];
-    onContentChangeJSON: (doc: DocumentJSON) => void;
-    onSelectionChange: (selection: Selection) => void;
-    onFocus: () => void;
-    onBlur: () => void;
-  };
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `state` | `YjsCollaborationState` | Current collaboration state including connection status and document content. |
-| `peers` | `CollaborationPeer[]` | All currently connected peers (including the local user). |
-| `isConnected` | `boolean` | Shorthand for `state.isConnected`. |
-| `connect()` | `() => void` | Open the WebSocket connection. Only needed if `connect: false` was passed. |
-| `disconnect()` | `() => void` | Close the WebSocket connection, clear the local awareness session from peers, and stop retrying. |
-| `reconnect()` | `() => void` | Disconnect and immediately reconnect. |
-| `getEncodedState()` | `() => Uint8Array` | Get the current encoded CRDT state as bytes. |
-| `getEncodedStateBase64()` | `() => string` | Get the current encoded CRDT state as a base64 string. |
-| `applyEncodedState(...)` | `(state) => void` | Merge an encoded CRDT state into the current document. |
-| `replaceEncodedState(...)` | `(state) => void` | Replace the entire CRDT state. Use with caution — this overwrites the local document. |
-| `updateLocalAwareness(...)` | `(partial) => void` | Update the local awareness state (selection, focus, user info) broadcast to other peers. |
-| `editorBindings` | object | Props to spread onto `NativeRichTextEditor`. See [Correct Wiring](#correct-wiring). |
-
-The hook does not expose a `destroy()` method. Lifecycle is managed automatically by the hook's `useEffect` cleanup when the component unmounts. Use `createYjsCollaborationController()` if you need manual lifecycle control.
-
-## `createYjsCollaborationController()`
-
-The imperative (non-hook) API for environments where React hooks are not available or when you need manual lifecycle control.
-
-```ts
-function createYjsCollaborationController(
-  options: YjsCollaborationOptions
-): YjsCollaborationController;
-```
-
-### `YjsCollaborationController`
-
-```ts
-interface YjsCollaborationController {
-  readonly state: YjsCollaborationState;
-  readonly peers: CollaborationPeer[];
-  connect(): void;
-  disconnect(): void;
-  reconnect(): void;
-  destroy(): void;
-  getEncodedState(): Uint8Array;
-  getEncodedStateBase64(): string;
-  applyEncodedState(encodedState: EncodedCollaborationStateInput): void;
-  replaceEncodedState(encodedState: EncodedCollaborationStateInput): void;
-  updateLocalAwareness(partial: Partial<LocalAwarenessState>): void;
-  handleLocalDocumentChange(doc: DocumentJSON): void;
-  handleSelectionChange(selection: Selection): void;
-  handleFocusChange(focused: boolean): void;
-}
-```
-
-| Method / Property | Type | Description |
-| --- | --- | --- |
-| `state` | `YjsCollaborationState` | Current collaboration state (read-only). |
-| `peers` | `CollaborationPeer[]` | Currently connected peers (read-only). |
-| `connect()` | `() => void` | Open the WebSocket connection. |
-| `disconnect()` | `() => void` | Close the WebSocket connection, clear the local awareness session from peers, and stop retrying. |
-| `reconnect()` | `() => void` | Disconnect and immediately reconnect. |
-| `destroy()` | `() => void` | Disconnect, clear the local awareness session from peers, and release all resources. The controller cannot be reused after this. |
-| `getEncodedState()` | `() => Uint8Array` | Get the current encoded CRDT state as bytes. |
-| `getEncodedStateBase64()` | `() => string` | Get the current encoded CRDT state as a base64 string. |
-| `applyEncodedState(...)` | `(state) => void` | Merge an encoded CRDT state into the current document. |
-| `replaceEncodedState(...)` | `(state) => void` | Replace the entire CRDT state. |
-| `updateLocalAwareness(...)` | `(partial) => void` | Update the local awareness state broadcast to other peers. |
-| `handleLocalDocumentChange(doc)` | `(doc) => void` | Feed a local document change into the collaboration session. Use this to wire the controller to `onContentChangeJSON`. |
-| `handleSelectionChange(selection)` | `(selection) => void` | Feed a local selection change into the collaboration session. Use this to wire the controller to `onSelectionChange`. |
-| `handleFocusChange(focused)` | `(focused) => void` | Feed a local focus change into the collaboration session. Use this to wire the controller to `onFocus`/`onBlur`. |
-
-## Utility Functions
-
-```ts
-function encodeCollaborationStateBase64(encodedState: EncodedCollaborationStateInput): string;
-function decodeCollaborationStateBase64(base64: string): Uint8Array;
-```
-
-| Function | Description |
+| Start | Result |
 | --- | --- |
-| `encodeCollaborationStateBase64(state)` | Convert an encoded CRDT state (bytes or number array) to a base64 string for storage or transport. |
-| `decodeCollaborationStateBase64(base64)` | Decode a base64 string back to a `Uint8Array` for use with `applyEncodedState` or `replaceEncodedState`. |
+| No snapshot | The handle is `AwaitRemote`; `state.documentJson` and `documentRevision` are `null`, and `NativeRichTextEditor` waits to render until the server's accepted Step 2 initializes the room. There is no local HTML/JSON fallback. |
+| Valid room snapshot | The saved CRDT state renders while disconnected, then the normal Yjs handshake reconciles it with the room. |
 
-## `YjsRetryInterval`
+Do not create a `localHtml` or `localJson` handle and then attach collaboration to it. Collaboration transport configuration is accepted only for a room handle. The room's server state, plus a compatible optional room snapshot, is the document source of truth.
+
+`state.status` maps native transport state to `"idle"`, `"disconnected"`, `"connecting"`, `"handshaking"`, `"synchronized"`, `"incompatible"`, or `"destroyed"`. `isConnected` is true only for `"synchronized"`; an open socket that is still handshaking is not ready for editing a remote-initialized room.
+
+## Persist room snapshots, not rendered JSON
+
+The library does not persist documents automatically. Persist an exported snapshot as its metadata JSON plus its original `Uint8Array` bytes. The metadata contains the snapshot format version, document ID, lineage ID, fragment name, and schema fingerprint; keep it with the byte payload.
+
+`saveRoomSnapshot` and `loadRoomSnapshot` below are app-owned async persistence helpers. Implement them against your durable storage; they are not package APIs.
 
 ```ts
-interface YjsRetryContext {
-  attempt: number;
-  documentId: string;
-  lastError?: Error;
-}
+type StoredRoomSnapshot = {
+  metadataJson: string;
+  encodedState: Uint8Array;
+};
 
-type YjsRetryInterval = number | ((context: YjsRetryContext) => number | null | false);
+// App-owned persistence boundary; implement these for your storage layer.
+declare function saveRoomSnapshot(snapshot: StoredRoomSnapshot): Promise<void>;
+declare function loadRoomSnapshot(documentId: string): Promise<StoredRoomSnapshot | null>;
+
+const exported = documentHandle.bridge.snapshotExport();
+
+await saveRoomSnapshot({
+  metadataJson: exported.metadataJson,
+  encodedState: exported.encodedState,
+});
 ```
 
-When `retryIntervalMs` is a `number`, that fixed interval is used between every retry. When it is a function, it receives the retry context and should return the delay in milliseconds, or `null`/`false` to stop retrying.
+On a later app start, decode your stored metadata and pass both pieces into the new room handle. Do not turn the binary state into a JSON number array, and do not substitute `collaboration.state.documentJson` for a CRDT snapshot.
 
-## Reconnect Behavior
+```ts
+const stored = await loadRoomSnapshot(documentId);
 
-The collaboration transport retries automatically by default with exponential backoff after unexpected disconnects.
-
-- attempt 1: `500ms`
-- attempt 2: `1000ms`
-- attempt 3: `2000ms`
-- then doubling up to a `30000ms` cap
-
-You can override that with `retryIntervalMs`:
-
-```tsx
-const collaboration = useYjsCollaboration({
-  documentId: 'case-123',
-  createWebSocket: () => new WebSocket('wss://example.com/yjs/case-123'),
-  retryIntervalMs: ({ attempt, lastError }) => {
-    if (lastError?.message.includes('auth')) {
-      return false;
-    }
-    return Math.min(1000 * 2 ** (attempt - 1), 15000);
-  },
-  localAwareness: {
-    userId: 'u1',
-    name: 'Jayden',
-    color: '#0A84FF',
+const documentHandle = createNativeEditorDocumentHandle({
+  initialization: {
+    type: 'room',
+    documentId,
+    lineageId: `my-app|${documentId}`,
+    ...(stored
+      ? {
+          snapshot: {
+            metadata: JSON.parse(stored.metadataJson),
+            encodedState: stored.encodedState,
+          },
+        }
+      : {}),
   },
 });
 ```
 
-Use `retryIntervalMs: false` to disable automatic retry entirely.
+Snapshot export is read-only and is allowed while connected. A snapshot is accepted only when its format version, document ID, lineage ID, fragment name, and schema fingerprint match the receiving room handle. That makes a schema or fragment migration a deliberate data migration, not a transparent client update.
 
-## Source Of Truth
+`documentHandle.bridge.snapshotRestore()` is an exceptional recovery operation, not a normal sync mechanism. It is allowed only while the transport is detached or disconnected and there are no pending local document updates; connected, connecting, handshaking, synchronized, and incompatible sessions refuse it. Prefer reconstructing the handle with the stored snapshot at startup.
 
-In collaboration mode:
+## Presence and remote selections
 
-- the collaboration session is the document source of truth
-- `valueJSON` should come from `useYjsCollaboration().editorBindings.valueJSON`
-- `onContentChangeJSON` should go back to `useYjsCollaboration().editorBindings.onContentChangeJSON`
+`localAwareness` is optional. When present it publishes the user's identity (`userId`, `name`, `color`) and optional `avatarUrl` or `extra` data. It is ambient presence, not durable document data.
 
-Do not keep a second app-owned JSON document state and feed that back into `valueJSON` on every render. That creates competing sources of truth and can cause selection churn, stale restores, or remote updates being replayed incorrectly.
-
-## What To Persist
-
-For durable offline recovery or delayed sync, persist the encoded CRDT state, not just the visible JSON document.
-
-Available controller methods:
-
-- `getEncodedState()`
-- `getEncodedStateBase64()`
-- `applyEncodedState(...)`
-- `replaceEncodedState(...)`
-
-Use encoded state when you need to restore the actual Yjs/CRDT state later. JSON is only a content snapshot.
-
-For storage and transport, the `encodeCollaborationStateBase64` and `decodeCollaborationStateBase64` utility functions convert between binary state and base64 strings.
-
-## Initial State Rules
-
-Prefer these inputs in this order:
-
-1. `initialEncodedState` when you have previously persisted collaboration state
-2. backend sync over WebSocket when the room loads
-3. `initialDocumentJson` only as a local fallback when there is no encoded state yet
-
-`initialDocumentJson` is not a durable collaboration restore format.
-
-If neither `initialEncodedState` nor `initialDocumentJson` is provided, the controller may synthesize a schema-aware empty text block locally so the native editor has an editable bootstrap document.
-
-That bootstrap fallback is not the shared collaboration state. After the session starts, `state.documentJson` and `editorBindings.valueJSON` reflect the actual CRDT document, including a legitimately empty `{ type: 'doc', content: [] }` when collaborators delete all content or a backend restores an empty state.
-
-## Awareness And Remote Cursors
-
-Remote cursors should be passed through `remoteSelections` from `editorBindings`. Do not map remote awareness peers onto the local editor selection yourself.
-
-The package renders remote selections as native overlays. They are not meant to become the local user selection or move the active caret.
-
-## Lifecycle And Awareness Cleanup
-
-When the hook unmounts, it disconnects automatically and clears the local awareness session before releasing the native controller.
-
-If you use the imperative controller directly, call `disconnect()` when the editor should leave the room, or `destroy()` when the controller will never be reused. Both paths clear the local awareness session so remote clients can remove the departing cursor instead of showing duplicate stale peers after a remount.
-
-## Web Compatibility Notes
-
-The collaboration transport is intended for standard Yjs sync + awareness peers such as:
-
-- web clients using `y-websocket`-style providers
-- backends that speak the standard Yjs sync and awareness protocol
-
-The package adapts between:
-
-- native editor numeric document selections
-- standard Yjs awareness cursor payloads
-
-## Common Mistake
-
-This is the incorrect pattern:
-
-```tsx
-const [doc, setDoc] = useState(...)
-const collaboration = useYjsCollaboration(...)
-
-<NativeRichTextEditor
-  valueJSON={doc}
-  onContentChangeJSON={setDoc}
-  remoteSelections={collaboration.editorBindings.remoteSelections}
-/>
+```ts
+collaboration.updateLocalAwareness({
+  user: { userId: 'user-42', name: 'Ada Lovelace', color: '#5E5CE6' },
+  focused: true,
+});
 ```
 
-That makes your app state and the collaboration session compete.
+The hook's editor bindings publish focus and blur automatically. Native code holds the local caret as a document-aware cursor, so do not create a second JavaScript selection mirror merely to update awareness. `peers` exposes the native peer projection, and `editorBindings.remoteSelections` contains only remote peers with a native cursor; spread it on the editor rather than constructing decorations from arbitrary peer state.
 
-Use the collaboration bindings as the editor bindings instead.
+## Connection control and transport events
 
-## Related Docs
+`transport` is either `null` (no transport, leaving the handle detached) or:
 
-- [NativeRichTextEditor Reference](NativeRichTextEditor-Reference)
-- [Editor State Reference](Editor-State-Reference)
+```ts
+{
+  url: 'wss://example.com/yjs?documentId=case-123',
+  connect: true,
+}
+```
+
+The URL must be a native-valid `ws:` or `wss:` endpoint. Change `connect` to `false` or call `disconnect()` to disable connection intent; call `connect()` to enable it. `reconnect()` first retires the active intent, then declares a fresh connected intent.
+
+Use the hook callbacks to observe the projected state, peers, and errors:
+
+```ts
+useYjsCollaboration({
+  documentId,
+  handle: documentHandle,
+  transport,
+  onStateChange: (state) => console.info('Collaboration status', state.status),
+  onPeersChange: (peers) => console.info('Collaboration peer count', peers.length),
+  onError: (error) => console.error('Collaboration error', error),
+});
+```
+
+Native code owns physical sockets, while Rust owns Yjs frames, awareness clocks, the bounded outbox, close classification, and retry eligibility. Do not create a JavaScript `WebSocket`, provide a retry interval, or promise a fixed backoff schedule. Unexpected eligible disconnects are retried by the native/Rust transport; terminal conditions are surfaced through state and `onError`.
+
+### Authentication prelude
+
+Use a `protocolAdapter` only when your server requires an application-level handshake before Yjs frames. Native offers the listed subprotocols and blocks Yjs traffic until an adapter callback returns `{ action: 'ready' }`; that can be `onOpen` or `onMessage`.
+
+```ts
+transport: {
+  url: 'wss://example.com/yjs',
+  connect: true,
+  protocolAdapter: {
+    protocols: ['example-auth-v1'],
+    timeoutMillis: 10_000,
+    terminalCloseCodes: [4403],
+    onOpen: async () => ({
+      action: 'continue',
+      frames: [{ type: 'text', data: 'authenticate' }],
+    }),
+    onMessage: async (_context, frame) =>
+      frame.type === 'text' && frame.data === 'authenticated'
+        ? { action: 'ready' }
+        : { action: 'reject' },
+  },
+}
+```
+
+The adapter callbacks run for each physical reconnect, so they can read fresh credentials. `terminalCloseCodes` marks matching server closes as terminal: the transport parks rather than entering automatic retry. Never persist credentials, frames, or adapter return values in the document snapshot.
+
+## Imperative controller and cleanup
+
+Use `createYjsCollaborationController()` outside React or when an owner needs direct lifecycle methods. Bind its `documentHandle`, `state.documentRevision`, `peers`-derived remote selections, and `handleFocusChange()` / `handleSelectionChange()` to any custom editor integration. The standard hook is less error-prone because it owns this binding and destroys its controller on unmount.
+
+For a hook, destroy the document handle in the component owner as shown above. For an imperative controller, call `controller.destroy()` before `handle.destroy()`. `disconnect()` leaves a controller reusable; `destroy()` detaches its listener and transport and must be treated as final.
+
+## Platform limit
+
+Collaboration is an iOS/Android native integration. This package ships no web platform module and does not accept a browser `createWebSocket` factory. Provide an alternate editor/collaboration path for React Native Web.
+
+For exact public types, see [Types and Events Reference](Types-and-Events-Reference) and [Document API Reference](Document-API-Reference).

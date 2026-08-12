@@ -1,59 +1,76 @@
-## High-Level Model
+# Architecture
 
-The editor is split across four layers:
+React Native Prose Editor has one document-semantic core and two native UI implementations. The package-root API composes those layers; it does not expose native implementation symbols as application API.
 
-1. React Native public API in `src`
-2. Native iOS and Android editor views
-3. Native render and position bridges
-4. Rust document core
+## Boundary map
 
-The design goal is to keep document semantics in Rust and keep platform rendering and input behavior in native code.
+| Boundary | Responsibility | Main source area |
+| --- | --- | --- |
+| React Native package | Public components, document-handle creation, controlled binding, themes, toolbar configuration, schema/addon helpers, and typed boundary errors. | src |
+| Native module and editor view | Expo module methods, handle registry, platform text input, IME/composition, selection conversion, native toolbar, image loading, and applying engine render snapshots. | android/src/main/java/com/apollohg/editor and ios |
+| Rust core | Schema validation, document model, HTML/JSON conversion, transactions, history, selection normalization, render preparation, collaboration runtime, snapshots, and resource admission. | rust/editor-core/src |
+| Native viewer | Fabric view manager/component, prepared-layout cache and measurement, drawing, image loading, accessibility, and link/mention interactions. | android/.../viewer, ios/Viewer, common/cpp/.../PreparedProseViewer |
 
-## React Native Layer
+## React Native and document sessions
 
-This layer is responsible for:
+createNativeEditorDocumentHandle serializes the creation config, creates one native session, and returns the nominal handle. NativeRichTextEditor, useNativeEditorDocument, and useYjsCollaboration all bind to that one session by editorId.
 
-- props and ref API
-- controlled and uncontrolled content flow
-- toolbar configuration
-- theme serialization
-- bridging editor updates back into React callbacks
+The React layer owns:
 
-## Native Layer
+- Component composition and React lifecycle.
+- Controlled HTML/JSON applies and callback delivery.
+- Ref-command routing for an interactive editor.
+- Serialization of schema, theme, toolbar, addon, image-policy, and remote-selection inputs.
+- Boundary normalization into typed errors with decimal-string revision fields.
 
-The native iOS and Android views are responsible for:
+The handle owns the engine session lifetime. A component does not set initialization or swap schemas; a viewer is separate and creates no editable session. The document flow and lifetime rules are in [Content and State](Content-and-State).
 
-- text input integration with the platform IME
-- focus and blur behavior
-- mapping native selection to Rust scalar positions
-- rendering styled content
-- dispatching commands to the Rust core
+## Native editor boundary
 
-The native layer should not own document truth. It should reflect and manipulate the Rust editor state.
+Both platform modules register NativeEditor and expose the v2 create, destroy, state/content, mutation, render-update, collaboration, and snapshot operations. The React bridge sends canonical JSON envelopes and native modules route them to generated UniFFI bindings for the Rust core.
 
-## Rust Core
+Native editor views own platform-specific interaction:
 
-The Rust core owns:
+- Android: an Expo view hosts RichTextEditorView, the native keyboard toolbar, selection/remote-selection overlays, and bounded image pipeline.
+- iOS: an Expo view hosts the rich text view, input accessory toolbar, position bridge, render bridge, and shared image pipeline.
+- Both platforms apply Rust-authorized render updates and keep native text/IME composition synchronized with the session. The native view is not a second document authority.
 
-- schema validation
-- document model
-- transforms and step application
-- selection normalization
-- history
-- active formatting state
-- HTML and JSON serialization
-- render tree generation
+Native interaction commits update the shared session. JavaScript-driven engine updates produce an immutable render snapshot for the bound view. A room in AwaitRemote remains loading rather than rendering unrelated local fallback content.
 
-This is the source of truth for editor semantics.
+## Rust core and bridge contract
 
-## Useful Boundary
+rust/editor-core is the semantic authority. Its schema, model, selection, serialization, transform, render, Yjs engine, collaboration runtime, document API, session registry, and ffi_v2 modules are compiled into the editor-core native library.
 
-When deciding where a fix belongs:
+The v2 FFI is the only shipped editor surface. Generated Swift and Kotlin bindings use the UniFFI library; the packaging scripts verify the expected editor_v2 symbols and reject legacy editor/collaboration symbols. Native modules normalize result envelopes before they reach React Native.
 
-| Problem Type | Likely Home |
+Keep a bug in the layer that owns its invariant:
+
+| Symptom | Owning area |
 | --- | --- |
-| document meaning, transforms, schema validity, history | Rust |
-| cursor geometry, platform layout, IME behavior, native rendering | iOS or Android native code |
-| public configuration, composition, app integration | React Native layer |
+| Invalid schema, document shape, transform, history, revision, snapshot lineage, or Yjs state | Rust core / v2 contract |
+| Keyboard, text composition, cursor geometry, font/layout, image decode, platform accessibility | iOS or Android implementation |
+| Public props, lifecycle composition, controlled React flow, serializable configuration | React Native package |
 
-For the rationale behind the less obvious API choices, see [Design Decisions](Design-Decisions).
+## Rendering and viewer boundary
+
+The editor asks Rust for prepared render blocks and state. Platform editor views turn those blocks into editable native content, selections, toolbar state, and image/mention presentation.
+
+NativeProseViewer takes a different path. Its Fabric component accepts one HTML or JSON source plus serialized schema/theme/configuration, compiles/prepares native layout, measures against its width, draws the result, and publishes native interactions. The viewer has its own prepared-layout registries and caches; it never binds an editable document handle.
+
+The C++ PreparedProseViewer shadow-node support participates in Fabric measurement, while Android and iOS retain platform-specific layout/drawing/accessibility code. This is why the viewer requires the New Architecture and a finite positive width. See [Viewer](Viewer).
+
+## Collaboration boundary
+
+For a room handle, Rust owns the Yjs document, awareness clocks, snapshot validation, bounded queues, and retry eligibility. The native layer owns physical WebSocket lifecycle and forwards transport events. JavaScript projects status/peers into useYjsCollaboration and may provide an attempt-scoped protocol adapter for app-specific authentication.
+
+The server is outside this repository's package boundary. It must implement the Yjs sync and awareness protocol, authentication/authorization, and durable persistence. Application code must not create a competing JavaScript WebSocket, retry loop, or second document store. See [Collaboration](Collaboration).
+
+## Development artifacts
+
+Rust source produces generated Swift/Kotlin bindings, iOS XCFramework slices, and Android shared libraries. The package's build and publish scripts treat these as generated outputs and validate their ABI/package inclusion. Native source changes need platform build validation; Rust interface changes require regenerating bindings and both platform artifacts. See [Development Workflow](Development-Workflow).
+
+## Related pages
+
+- [Design Decisions](Design-Decisions)
+- [Document API Reference](Document-API-Reference)
+- [Development Workflow](Development-Workflow)

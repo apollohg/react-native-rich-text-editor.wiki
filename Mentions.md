@@ -1,313 +1,171 @@
-The editor includes an optional mentions addon that provides a native `@`-mention flow with native suggestion UI shown in the editor toolbar area.
+# Mentions
 
-## Basic Setup
+The mentions addon provides a native, fixed-list `@` flow. It detects a trigger while the user types, filters the configured suggestions, and shows them in the native toolbar area. A selected suggestion becomes a void `mention` node in the shared document handle.
 
-Pass an `addons` prop with a `mentions` configuration:
+For v1, build a schema that contains the mention node before creating the handle. The addon configures the UI; it does not change a handle's schema after creation.
+
+## Set up a fixed suggestion list
 
 ```tsx
+import { useEffect, useMemo, useRef } from 'react';
+import { Button } from 'react-native';
 import {
+  buildMentionFragmentJson,
+  createNativeEditorDocumentHandle,
   NativeRichTextEditor,
+  resolveDocumentDescriptor,
+  tiptapSchema,
+  withMentionsSchema,
   type MentionSuggestion,
+  type NativeRichTextEditorRef,
 } from '@apollohg/react-native-prose-editor';
 
-const suggestions: MentionSuggestion[] = [
-  { key: 'alice', title: 'Alice Chen', label: '@alice', attrs: { id: 'user_1' } },
-  { key: 'ben', title: 'Ben Ortiz', label: '@ben', attrs: { id: 'user_2' } },
+const schema = withMentionsSchema(tiptapSchema);
+const descriptor = resolveDocumentDescriptor(schema);
+
+const suggestions: readonly MentionSuggestion[] = [
+  {
+    key: 'ada',
+    title: 'Ada Lovelace',
+    label: '@ada',
+    attrs: { userId: 'user_42', kind: 'person' },
+  },
+  {
+    key: 'support',
+    title: 'Support team',
+    subtitle: 'Routes to the on-call queue',
+    attrs: { teamId: 'support', kind: 'team' },
+  },
 ];
 
-<NativeRichTextEditor
-  initialContent="<p>Hello</p>"
-  addons={{
-    mentions: {
-      trigger: '@',
-      suggestions,
-    },
-  }}
-/>;
-```
-
-When the user types `@` (or your chosen trigger) at a valid position, the native toolbar switches into mention-suggestion mode with the configured suggestions.
-
-Inserted mention attrs always include:
-
-- `label`
-- `mentionSuggestionChar`
-
-`mentionSuggestionChar` defaults to the configured `trigger` so mention nodes round-trip cleanly with Tiptap and other ProseMirror editors. If a suggestion sets `attrs.mentionSuggestionChar` explicitly, that value is preserved.
-
-## Mention Suggestions
-
-```ts
-interface MentionSuggestion {
-  key: string;
-  title: string;
-  subtitle?: string;
-  label?: string;
-  attrs?: Record<string, unknown>;
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `key` | `string` | Unique identifier for the suggestion. |
-| `title` | `string` | Primary display text in the suggestion UI. |
-| `subtitle` | `string` | Optional secondary text shown below the title. |
-| `label` | `string` | Text displayed in the inline mention chip after insertion. Defaults to `trigger + title` if omitted. |
-| `attrs` | `Record<string, unknown>` | Arbitrary attributes stored on the inserted mention node. Use this for IDs, entity types, or any metadata your app needs. The final node attrs also include `label` and `mentionSuggestionChar`. |
-
-## Listening to Events
-
-### Query Changes
-
-Fires as the user types after the trigger character. Use this to filter suggestions or fetch results from an API.
-
-```tsx
-<NativeRichTextEditor
-  addons={{
-    mentions: {
-      trigger: '@',
-      suggestions,
-      onQueryChange: (event) => {
-        console.log(event.query);    // what the user typed after @
-        console.log(event.isActive); // false when mention suggestion mode closes
-      },
-    },
-  }}
-/>;
-```
-
-```ts
-interface MentionQueryChangeEvent {
-  query: string;
-  trigger: string;
-  range: { anchor: number; head: number };
-  isActive: boolean;
-}
-```
-
-### Selection
-
-Fires when the user picks a suggestion from the native mention suggestions.
-
-```tsx
-<NativeRichTextEditor
-  addons={{
-    mentions: {
-      trigger: '@',
-      suggestions,
-      onSelect: (event) => {
-        console.log(event.suggestion.key); // which suggestion was picked
-        console.log(event.attrs);          // attrs stored on the node
-      },
-    },
-  }}
-/>;
-```
-
-```ts
-interface MentionSelectEvent {
-  trigger: string;
-  suggestion: MentionSuggestion;
-  attrs: Record<string, unknown>;
-}
-```
-
-`event.attrs` contains the final attrs written to the mention node, including normalized `label`, `mentionSuggestionChar`, and any attrs added by `resolveSelectionAttrs`.
-
-### Adding Custom Attrs at Selection Time
-
-Use `resolveSelectionAttrs` to add or override mention attrs at the moment the user picks a suggestion.
-
-```tsx
-<NativeRichTextEditor
-  addons={{
-    mentions: {
-      trigger: '@',
-      suggestions,
-      resolveSelectionAttrs: ({ suggestion, attrs, range }) => ({
-        ...attrs,
-        entityType: 'user',
-        externalId: suggestion.key,
-        selectedRange: `${range.anchor}-${range.head}`,
+export function MentionEditor() {
+  const editorRef = useRef<NativeRichTextEditorRef>(null);
+  const documentHandle = useMemo(
+    () =>
+      createNativeEditorDocumentHandle({
+        initialization: { type: 'localEmpty' },
+        schema,
       }),
-      onSelect: (event) => {
-        console.log(event.attrs.entityType); // 'user'
-      },
-    },
-  }}
-/>;
-```
+    []
+  );
 
-```ts
-interface MentionSelectionAttrsEvent {
-  trigger: string;
-  suggestion: MentionSuggestion;
-  attrs: Record<string, unknown>;
-  range: { anchor: number; head: number };
+  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+
+  function insertAda() {
+    editorRef.current?.insertContentJson(
+      buildMentionFragmentJson(
+        {
+          label: '@ada',
+          mentionSuggestionChar: '@',
+          userId: 'user_42',
+          kind: 'person',
+        },
+        descriptor
+      )
+    );
+  }
+
+  return (
+    <>
+      <NativeRichTextEditor
+        ref={editorRef}
+        documentHandle={documentHandle}
+        addons={{
+          mentions: {
+            trigger: '@',
+            suggestions,
+          },
+        }}
+      />
+      <Button title="Mention Ada" onPress={insertAda} />
+    </>
+  );
 }
 ```
 
-`resolveSelectionAttrs` runs synchronously. Return an object to merge extra attrs into the inserted mention node, or `null`/`undefined` to keep the defaults.
+`trigger` is trimmed and defaults to `"@"`. Each suggestion needs a stable `key` and a non-empty `title`; `subtitle` is secondary native UI text. A missing or blank `label` becomes the suggestion's `title`.
 
-### Per-Mention Theme at Insertion Time
+The addon first supplies `label` and `mentionSuggestionChar: trigger`, then merges `suggestion.attrs`. That means `attrs` deliberately wins if it supplies either key. Use `attrs` for durable application metadata such as an ID, entity kind, or tenant; those values are written into the mention node.
 
-Use `resolveTheme` to set a per-mention theme when the user picks a suggestion. The resolved theme is stored as a `mentionTheme` attribute on the mention node and used when rendering.
+## How insertion and rendering fit together
 
-```tsx
-<NativeRichTextEditor
-  addons={{
-    mentions: {
-      trigger: '@',
-      suggestions,
-      resolveTheme: ({ suggestion, attrs }) =>
-        attrs.role === 'admin'
-          ? { textColor: '#fff', backgroundColor: '#c2410c', fontWeight: '700' }
-          : undefined,
-    },
-  }}
-/>;
-```
+`withMentionsSchema()` appends the standard `mention` node unless a node of that name already exists. Its `allowUndeclaredAttrs: true` setting is intentional: it preserves application-defined metadata and mention fields such as `mentionSuggestionChar` and `mentionTheme` through JSON ingestion.
 
-```ts
-type MentionThemeResolveEvent = MentionSelectionAttrsEvent;
-```
+Use `mentionNodeSpec()` only when you need to inspect or extend the standard node definition. If you declare a `mention` node yourself, preserve its inline, void semantics and its undeclared-attribute policy; a narrow `attrs` map otherwise drops metadata that your app expects to round-trip. [Schema Customization](Schema-Customization) explains the common schema constraints.
 
-`resolveTheme` receives the same event as `resolveSelectionAttrs` (trigger, suggestion, attrs, range). Return an `EditorMentionTheme` to style this specific mention, or `null`/`undefined` to use the base `theme.mentions` tokens. The resolved theme merges over the base theme at render time.
+`buildMentionFragmentJson(attrs, descriptor)` is the matching helper for an editor ref's `insertContentJson()`. Pass the descriptor resolved from the same schema as the handle when the document-role node is not named `doc`; this keeps the fragment root compatible with the active schema.
 
-## Styling Mentions
+## Theme the editor flow
 
-Style both the inline mention chip and the native mention suggestions through `theme.mentions`:
+Use `theme.mentions` for the inline chip and native suggestion controls. The addon-level `theme` is a fallback; a value in `theme.mentions` takes precedence on both native implementations.
 
 ```tsx
 <NativeRichTextEditor
+  documentHandle={documentHandle}
   theme={{
     mentions: {
-      textColor: '#1a5c4f',
-      backgroundColor: '#daf0eb',
-      borderColor: '#a8d5cb',
+      textColor: '#124e78',
+      backgroundColor: '#dcefff',
+      borderColor: '#9bc8e8',
       borderWidth: 1,
       borderRadius: 8,
       fontWeight: '700',
-      optionTextColor: '#24292f',
-      optionHighlightedBackgroundColor: '#daf0eb',
-      optionHighlightedTextColor: '#1a5c4f',
+      optionTextColor: '#152536',
+      optionHighlightedBackgroundColor: '#c8e5fa',
+      optionHighlightedTextColor: '#124e78',
     },
   }}
+  addons={{ mentions: { suggestions } }}
+/>
+```
+
+`mentionTheme` stored on an individual mention is also understood by the viewer. In v1, create that per-mention attribute in persisted JSON or a programmatic fragment; do not rely on `resolveTheme` for it (see the limitation below).
+
+## v1 callback and query limitation
+
+`MentionsAddonConfig` still exposes `onQueryChange`, `onSelect`, `resolveSelectionAttrs`, and `resolveTheme`, and `EditorAddonEvent` still describes the native payloads. The v1 `NativeRichTextEditor` document-handle binding does **not** forward `onAddonEvent` into those callbacks. Do not use these fields for server search, analytics, selection-time attributes, or dynamic per-mention themes in v1; keep suggestions and attributes fixed in the rendered config, or update the entire `addons` value from ordinary React state.
+
+The exported event shapes are useful for understanding the native lifecycle, but they are not a delivered editor-prop callback in v1:
+
+| Native event | Fields |
+| --- | --- |
+| `mentionsQueryChange` | `query`, `trigger`, `range: { anchor, head }`, `isActive`, optional `documentVersion` |
+| `mentionsSelectRequest` | `trigger`, `suggestionKey`, `attrs`, `range`, optional `documentVersion` and `updateJson` |
+| `mentionsSelect` | `trigger`, `suggestionKey`, `attrs`, optional `documentVersion` |
+
+The corresponding public callback types would receive the full `MentionSuggestion`; `MentionSelectionAttrsEvent` additionally contains `range`. This distinction is why those types must not be treated as a working asynchronous-query API for the v1 handle binding.
+
+## Render mentions in a viewer
+
+`NativeProseViewer` automatically composes its schema with the standard mention node. Give its mention addon a display prefix and an `onPress` handler for application navigation.
+
+```tsx
+import { NativeProseViewer } from '@apollohg/react-native-prose-editor';
+
+<NativeProseViewer
+  contentJSON={savedDocument}
   addons={{
     mentions: {
-      trigger: '@',
-      suggestions,
+      prefix: '@',
+      theme: { textColor: '#124e78', backgroundColor: '#dcefff' },
+      onPress: ({ docPos, label, attrs }) => {
+        openProfile({ docPos, label, userId: String(attrs.userId) });
+      },
     },
   }}
 />;
 ```
 
-The `popover*` tokens are kept as legacy aliases. The current mention UI renders in the toolbar area, not a floating popover.
+The press event contains the document position, the displayed label, and parsed node attributes. If the native attribute payload is not a JSON object, the viewer calls `onError` with `code: "INVALID_MENTION_ATTRIBUTES"` and does not call `onPress`. See [Viewer](Viewer) for sizing and viewer error handling.
 
-See [EditorMentionTheme](EditorTheme-Reference#editormentiontheme) for the full list of tokens.
+## Configuration checklist
 
-## Schema Integration
+| Field | Use in v1 |
+| --- | --- |
+| `trigger?: string` | Trigger character or token; defaults to `"@"` after trimming. |
+| `suggestions?: readonly MentionSuggestion[]` | Fixed list rendered and filtered natively. |
+| `theme?: EditorMentionTheme` | Fallback editor suggestion/chip theme; `theme.mentions` wins. |
+| `resolveSelectionAttrs` / `resolveTheme` | Exported but not forwarded by the v1 document-handle editor binding. Do not configure a workflow that depends on them. |
+| `onQueryChange` / `onSelect` | Exported but not invoked by that binding. Use normal editor content callbacks if you only need persisted-document observation. |
 
-The mentions addon automatically adds a `mention` node to your schema. If you need to add it manually (for example, to customize its attributes), use the provided helpers:
-
-```tsx
-import {
-  tiptapSchema,
-  withMentionsSchema,
-  mentionNodeSpec,
-  MENTION_NODE_NAME,
-} from '@apollohg/react-native-prose-editor';
-
-// Automatic — adds the default mention node if not already present
-const schema = withMentionsSchema(tiptapSchema);
-
-// Manual — use mentionNodeSpec() to get the default spec and customize it
-const customSpec = {
-  ...mentionNodeSpec(),
-  attrs: {
-    label: { default: null },
-    mentionSuggestionChar: { default: null },
-    id: { default: null },
-  },
-};
-```
-
-If your schema tightens mention attrs, include `mentionSuggestionChar` so the trigger character has a schema-level default.
-
-### Schema Helpers
-
-| Export | Type | Description |
-| --- | --- | --- |
-| `MENTION_NODE_NAME` | `string` | The node name used for mentions (`'mention'`). |
-| `mentionNodeSpec()` | `() => NodeSpec` | Returns the default mention `NodeSpec` (inline, void, with a `label` attribute). |
-| `withMentionsSchema(schema)` | `(schema: SchemaDefinition) => SchemaDefinition` | Returns a new schema with the mention node added. No-op if a node named `mention` already exists. |
-| `buildMentionFragmentJson(attrs)` | `(attrs: Record<string, unknown>) => DocumentJSON` | Builds a `DocumentJSON` fragment containing a single mention node with the given attributes. Useful for programmatic mention insertion via `insertContentJson`. |
-
-## Full Configuration
-
-```ts
-interface MentionsAddonConfig {
-  trigger?: string;
-  suggestions?: readonly MentionSuggestion[];
-  theme?: EditorMentionTheme;
-  resolveSelectionAttrs?: (
-    event: MentionSelectionAttrsEvent
-  ) => Record<string, unknown> | null | undefined;
-  resolveTheme?: (
-    event: MentionThemeResolveEvent
-  ) => EditorMentionTheme | null | undefined;
-  onQueryChange?: (event: MentionQueryChangeEvent) => void;
-  onSelect?: (event: MentionSelectEvent) => void;
-}
-
-interface EditorAddons {
-  mentions?: MentionsAddonConfig;
-}
-```
-
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `trigger` | `string` | `'@'` | Character that activates mention suggestion mode. |
-| `suggestions` | `readonly MentionSuggestion[]` | `[]` | List of available suggestions shown in the native mention suggestions. |
-| `theme` | `EditorMentionTheme` | — | Mention styling. Can also be set via `theme.mentions` on the editor. |
-| `resolveSelectionAttrs` | `(event) => Record<string, unknown> \| null \| undefined` | — | Synchronously merges extra attrs into the mention node when a suggestion is picked. |
-| `resolveTheme` | `(event) => EditorMentionTheme \| null \| undefined` | — | Per-mention theme override stored as a `mentionTheme` attr on the node. |
-| `onQueryChange` | `(event) => void` | — | Fires as the user types after the trigger character. |
-| `onSelect` | `(event) => void` | — | Fires after a suggestion is inserted. When `resolveSelectionAttrs` is set, the event carries the final merged attrs. |
-
-## `EditorAddonEvent`
-
-Internal event type emitted by the native bridge. Prefer the addon config callbacks (`onQueryChange`, `onSelect`) — this type is exported only for advanced integrations that handle raw bridge events.
-
-```ts
-type EditorAddonEvent =
-  | {
-      type: 'mentionsQueryChange';
-      query: string;
-      trigger: string;
-      range: { anchor: number; head: number };
-      isActive: boolean;
-    }
-  | {
-      type: 'mentionsSelectRequest';
-      trigger: string;
-      suggestionKey: string;
-      attrs: Record<string, unknown>;
-      range: { anchor: number; head: number };
-    }
-  | {
-      type: 'mentionsSelect';
-      trigger: string;
-      suggestionKey: string;
-      attrs: Record<string, unknown>;
-    };
-```
-
-`mentionsSelectRequest` is emitted internally when `resolveSelectionAttrs` is configured, letting the JS side resolve the final attrs before the mention node is inserted.
-
-## Related Docs
-
-- [Getting Started](Getting-Started)
-- [Styling Guide](Styling)
-- [EditorTheme Reference](EditorTheme-Reference)
-- [NativeRichTextEditor Reference](NativeRichTextEditor-Reference)
+For the type-level field definitions, see [Types and Events Reference](Types-and-Events-Reference).

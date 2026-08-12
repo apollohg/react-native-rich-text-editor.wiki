@@ -1,24 +1,35 @@
-### Guides
+### Start
+
+- [Home](Home)
 - [Installation](Installation)
 - [Getting Started](Getting-Started)
-- [Toolbar Setup](Toolbar-Setup)
+
+### Core Guides
+
+- [Content and State](Content-and-State)
 - [Styling](Styling)
-
-### Modules
+- [Toolbar Setup](Toolbar-Setup)
+- [Links and Images](Links-and-Images)
 - [Mentions](Mentions)
-- [Collaboration](Collaboration)
 
-### Reference
+### Advanced Guides
+
+- [Collaboration](Collaboration)
+- [Schema Customization](Schema-Customization)
+- [Viewer](Viewer)
+- [Production Limits and Errors](Production-Limits-and-Errors)
+
+### API Reference
+
 - [NativeRichTextEditor Reference](NativeRichTextEditor-Reference)
 - [NativeProseViewer Reference](NativeProseViewer-Reference)
 - [EditorToolbar Reference](EditorToolbar-Reference)
 - [EditorTheme Reference](EditorTheme-Reference)
-- [Editor State Reference](Editor-State-Reference)
-- [Schema Reference](Schema-Reference)
+- [Document API Reference](Document-API-Reference)
+- [Types and Events Reference](Types-and-Events-Reference)
 
-### Explanations
+### Project Internals
+
 - [Architecture](Architecture)
 - [Design Decisions](Design-Decisions)
-
-### Development
 - [Development Workflow](Development-Workflow)

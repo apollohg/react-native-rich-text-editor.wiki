@@ -1,215 +1,78 @@
-## Overview
+# NativeProseViewer Reference
 
-`NativeProseViewer` renders read-only native rich text from either ProseMirror document JSON or HTML. It uses the same rendering stack as the editor, minus selection, text input, and toolbar state.
+NativeProseViewer is the read-only Fabric renderer for one HTML or ProseMirror JSON source. It prepares native layout directly and does not create or use NativeEditorDocumentHandle.
 
-```tsx
-import { NativeProseViewer } from '@apollohg/react-native-prose-editor';
+The viewer is New Architecture-only. Give it a finite positive layout width; see [Viewer](Viewer) for list sizing and error handling.
 
-<NativeProseViewer contentJSON={documentJson} />;
-<NativeProseViewer contentHTML="<p>Hello from HTML</p>" />;
-```
+## Source contract
 
-Unlike `NativeRichTextEditor`, the viewer is read-only. Pass exactly one of `contentJSON` or `contentHTML` — the props are mutually exclusive.
+NativeProseViewerProps is an exclusive union:
+
+| Source prop | Type | Requirement |
+| --- | --- | --- |
+| contentJSON | DocumentJSON \| string | Supply this or contentHTML, but not both. A string must be serialized ProseMirror JSON, not HTML. |
+| contentHTML | string | Supply this or contentJSON, but not both. |
+
+NativeProseViewerBaseProps extends React Native ViewProps, so it forwards ordinary view props such as style and accessibility props to its Fabric view. The named props below are the package-specific contract.
 
 ## Props
 
-```ts
-interface NativeProseViewerProps {
-  contentJSON?: DocumentJSON | string;
-  contentHTML?: string;
-  contentRevision?: string | number;
-  contentJSONRevision?: string | number;
-  schema?: SchemaDefinition;
-  theme?: EditorTheme;
-  style?: StyleProp<ViewStyle>;
-  allowBase64Images?: boolean;
-  collapseTrailingEmptyParagraphs?: boolean;
-  enableLinkTaps?: boolean;
-  contentId?: string;
-  containerWidth?: number;
-  mentionPrefix?:
-    | string
-    | ((mention: NativeProseViewerMentionRenderContext) => string | null | undefined);
-  resolveMentionTheme?: (
-    mention: NativeProseViewerMentionRenderContext
-  ) => EditorMentionTheme | null | undefined;
-  onPressLink?: (event: NativeProseViewerLinkPressEvent) => void;
-  onPressMention?: (event: NativeProseViewerMentionPressEvent) => void;
-}
-```
-
-## Prop Table
-
-| Prop | Type | Default | Description |
+| Prop | Type | Status / default | Behavior |
 | --- | --- | --- | --- |
-| `contentJSON` | `DocumentJSON \| string` | — | Document JSON to render. A string value must be serialized ProseMirror JSON, not HTML. Mutually exclusive with `contentHTML`. |
-| `contentHTML` | `string` | — | HTML rendered through the editor's native HTML parser. Mutually exclusive with `contentJSON`. |
-| `contentRevision` | `string \| number` | — | Revision hint paired with `contentJSON` or `contentHTML`. Bump it to force a fresh render cycle even when the input value reference hasn't changed. |
-| `contentJSONRevision` | `string \| number` | — | Deprecated alias for `contentRevision`. If both are set, `contentRevision` wins. |
-| `schema` | `SchemaDefinition` | `tiptapSchema` | Schema used to normalize and render the document. |
-| `theme` | `EditorTheme` | — | Theme object for text, lists, mentions, and other rendering tokens. See [EditorTheme Reference](EditorTheme-Reference). |
-| `style` | `StyleProp<ViewStyle>` | — | Style applied to the native viewer surface (width, margin, border, background, etc.). |
-| `allowBase64Images` | `boolean` | `false` | Opt-in support for `data:image/...` sources. Mirrors the editor's image behavior. |
-| `collapseTrailingEmptyParagraphs` | `boolean` | `true` | Drops trailing top-level empty paragraphs from the render output. The source `contentJSON` is not modified. |
-| `enableLinkTaps` | `boolean` | `true` | Makes rendered link text tappable. With no `onPressLink`, taps open the URL through the platform default handler. |
-| `contentId` | `string` | — | Stable identifier for this content (e.g. message ID). Paired with `containerWidth`, the viewer pre-measures and caches its height so it doesn't flash at zero height on mount. See [Eliminating Height Flash in Lists](#eliminating-height-flash-in-lists). |
-| `containerWidth` | `number` | — | Container width in points. Used with `contentId` for height pre-measurement. |
-| `mentionPrefix` | `string \| ((mention) => string \| null \| undefined)` | — | Prefix prepended to the rendered mention label. Skipped when the label already starts with it. |
-| `resolveMentionTheme` | `(mention) => EditorMentionTheme \| null \| undefined` | — | Per-mention theme override, resolved from the mention node's attrs and document position. |
-| `onPressLink` | `(event: NativeProseViewerLinkPressEvent) => void` | — | Called when the user taps a rendered link. Providing this handler suppresses the platform default open behavior — the callback owns the tap. |
-| `onPressMention` | `(event: NativeProseViewerMentionPressEvent) => void` | — | Called when the user taps a rendered mention node. |
+| schema | SchemaDefinition | Optional; tiptapSchema plus mention node | Schema used to parse and render. Give the same custom schema that produced the content. The viewer composes the standard mention node automatically. |
+| theme | EditorTheme | Optional | Native document theme. The viewer merges addons.mentions.theme over theme.mentions. |
+| style and other ViewProps | ViewProps | Optional | Layout, background, accessibility, and other ordinary Fabric-view props forwarded through NativeProseViewerBaseProps. |
+| allowBase64Images | boolean | false | Enables the viewer configuration's data-image policy for supported HTML paths. |
+| imageLoadingPolicy | EditorImageLoadingPolicy | Optional | Native image fetch/decode budget. |
+| resourceLimits | EditorResourceLimits | Optional | Resource budget resolved before the viewer configuration is sent to native. Invalid values throw NativeEditorBoundaryError. |
+| collapseTrailingEmptyParagraphs | boolean | true | Removes every trailing empty paragraph and collapses an all-empty document to zero height. |
+| enableLinkTaps | boolean | true | Enables native link interaction and accessibility activation. |
+| renderImages | boolean | true | false preserves document layout while preventing native image resource requests. |
+| fontEnvironmentRevision | number | 0 | Increase when the surrounding native font environment changes and layout should be rebuilt. |
+| addons | NativeProseViewerAddons | Optional | Currently supports mentions configuration. |
+| onPressLink | (event: NativeProseViewerLinkPressEvent) => void | Optional | Receives href and rendered text after a link activation. |
+| onError | (event: NativeProseViewerErrorEvent) => void | Optional | Receives viewer failures; these are callback events, not typed document-handle exceptions. |
 
-## Input Behavior
+There is no contentRevision, contentJSONRevision, contentId, containerWidth, mentionPrefix, or resolveMentionTheme prop in v1.
 
-- Pass exactly one of `contentJSON` or `contentHTML`.
-- `contentJSON` accepts a `DocumentJSON` object or a serialized JSON string. Whole-document inputs normalize `{ type: 'doc', content: [] }` to a schema-valid empty document for the active schema.
-- `contentHTML` accepts an HTML string parsed by the native HTML parser before rendering.
-- Pair the input with `contentRevision` to force a re-render without changing the value reference.
-- Trailing empty paragraphs are dropped from the render output by default. Set `collapseTrailingEmptyParagraphs={false}` to keep them.
-- Link taps are on by default. `enableLinkTaps={false}` disables them entirely (no platform open, no `onPressLink`).
-- Mention support is merged into the render schema, so mention nodes render and `onPressMention` fires for taps.
-- `mentionPrefix`, `resolveMentionTheme`, and the `attrs` on `onPressMention` resolve from the source JSON. With `contentHTML`, mention taps still fire but `attrs` is empty — there is no source JSON to enrich from.
-- `onPressMention` receives the label after any `mentionPrefix` has been applied.
-- Malformed JSON strings fall back to an empty render and log an error.
+## Events and mentions
 
-## HTML Input Example
+| Export | Shape / behavior |
+| --- | --- |
+| NativeProseViewerLinkPressEvent | href: string; text: string. Delivered only when onPressLink is supplied. |
+| NativeProseViewerMentionPressEvent | docPos: number; label: string; attrs: Record<string, unknown>. Delivered to addons.mentions.onPress. |
+| NativeProseViewerErrorEvent | domain: string; code: string; message: string; fatal: boolean. Fatal means the source/configuration/layout generation cannot render; non-fatal failures may leave text usable. |
+| NativeProseViewerMentionsConfig | trigger?, prefix?, theme?, onPress?. trigger participates in mention parsing; prefix changes the displayed prefix; theme merges over the base mention theme. |
+| NativeProseViewerAddons | mentions?: NativeProseViewerMentionsConfig. |
 
-```tsx
+If native mention attrs cannot be decoded as a JSON object, the viewer calls onError with viewer / INVALID_MENTION_ATTRIBUTES and does not call the mention onPress handler.
+
+~~~~tsx
 <NativeProseViewer
-  contentHTML={`
-    <p>Hello <strong>world</strong></p>
-    <p><a href="https://example.com">Example link</a></p>
-  `}
-/>
-```
-
-## Sizing Behavior
-
-The viewer measures its rendered native content and grows to match that height. There is no internal scrolling mode.
-
-If the viewer mounts before its final width is known, it discards the stale measurement and remeasures once the layout width changes. This matters for message previews, modals, and other containers that settle their width late.
-
-Wrap the viewer in your screen's `ScrollView`, `FlatList`, or other container when the document should scroll as part of a larger layout.
-
-### Eliminating Height Flash in Lists
-
-In a `FlatList`, each viewer briefly renders at zero height before native measurement finishes. With many items (e.g. a chat screen) this collapses and re-expands the whole list. Pass `contentId` and `containerWidth` to fix this:
-
-```tsx
-const [containerWidth, setContainerWidth] = useState<number | null>(null);
-
-<FlatList
-  onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
-  data={messages}
-  renderItem={({ item }) => (
-    <NativeProseViewer
-      contentJSON={item.content}
-      contentId={item.id}
-      containerWidth={containerWidth ?? undefined}
-    />
-  )}
-/>;
-```
-
-With both props set, the viewer measures content height synchronously via native text layout before rendering, and caches the result. Recycled items reuse the cached height on remount.
-
-Call `clearHeightCache()` when leaving the screen to free cached heights:
-
-```tsx
-import { clearHeightCache } from '@apollohg/react-native-prose-editor';
-
-useEffect(() => {
-  return () => clearHeightCache();
-}, []);
-```
-
-## `NativeProseViewerLinkPressEvent`
-
-```ts
-interface NativeProseViewerLinkPressEvent {
-  href: string;
-  text: string;
-}
-```
-
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `href` | `string` | URL carried by the tapped rendered link mark. |
-| `text` | `string` | Visible text the user tapped on. |
-
-## Link Tap Example
-
-```tsx
-<NativeProseViewer
-  contentJSON={documentJson}
-  onPressLink={({ href, text }) => {
-    analytics.track('viewer_link_tap', { href, text });
-    openInAppBrowser(href);
+  contentJSON={article}
+  addons={{
+    mentions: {
+      prefix: '@',
+      onPress: ({ attrs }) => openProfile(String(attrs.userId)),
+    },
   }}
+  onPressLink={({ href }) => openExternalLink(href)}
+  onError={(error) => reportViewerFailure(error)}
 />
-```
+~~~~
 
-## `NativeProseViewerMentionPressEvent`
+## Rendering notes
 
-```ts
-interface NativeProseViewerMentionPressEvent {
-  docPos: number;
-  label: string;
-  attrs: Record<string, unknown>;
-}
-```
+- Object JSON is serialized by the component; preserve a stable object identity when possible.
+- HTML and JSON are parsed using the selected schema. Unknown custom content needs its custom schema on the viewer too.
+- imageLoadingPolicy, renderImages, and allowBase64Images govern different parts of image work. See [Production Limits and Errors](Production-Limits-and-Errors).
+- The final rendered element does not add trailing block or list spacing to the measured height.
+- The viewer has no editable ref, selection callbacks, toolbar, document revision, or collaboration transport.
 
-```ts
-interface NativeProseViewerMentionRenderContext {
-  docPos: number;
-  label: string;
-  attrs: Record<string, unknown>;
-}
-```
+## Related pages
 
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `docPos` | `number` | Document position of the pressed mention node. |
-| `label` | `string` | Mention label resolved for the pressed node. |
-| `attrs` | `Record<string, unknown>` | Mention attrs from the original document JSON — IDs, user metadata, or any custom payload you stored on the node. |
-
-## Mention Press Example
-
-```tsx
-<NativeProseViewer
-  contentJSON={documentJson}
-  onPressMention={({ attrs, label }) => {
-    openProfile({
-      id: String(attrs.id ?? ''),
-      label,
-    });
-  }}
-/>;
-```
-
-## Mention Rendering Overrides
-
-```tsx
-<NativeProseViewer
-  contentJSON={documentJson}
-  mentionPrefix={({ attrs }) => (attrs.kind === 'user' ? '@' : '#')}
-  resolveMentionTheme={({ attrs }) =>
-    attrs.id === 'vip-1'
-      ? {
-          textColor: '#fff7ed',
-          backgroundColor: '#c2410c',
-          fontWeight: '700',
-        }
-      : undefined
-  }
-/>
-```
-
-Per-mention overrides merge over the base `theme.mentions` tokens, so you can style specific nodes without duplicating the shared tokens.
-
-## Related Docs
-
-- [NativeRichTextEditor Reference](NativeRichTextEditor-Reference)
-- [Mentions Guide](Mentions)
+- [Viewer](Viewer)
+- [Schema Customization](Schema-Customization)
+- [Mentions](Mentions)
 - [EditorTheme Reference](EditorTheme-Reference)
-- [Schema Reference](Schema-Reference)
+- [Types and Events Reference](Types-and-Events-Reference)
