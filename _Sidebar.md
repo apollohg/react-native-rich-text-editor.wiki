@@ -1,3 +1,5 @@
+## v1 (Current)
+
 ### Start
 
 - [Home](Home)
@@ -33,3 +35,39 @@
 - [Architecture](Architecture)
 - [Design Decisions](Design-Decisions)
 - [Development Workflow](Development-Workflow)
+
+## v0.x (Legacy)
+
+### Start
+
+- [Home](v0.x-Home)
+
+### Guides
+
+- [Installation](v0.x-Installation)
+- [Getting Started](v0.x-Getting-Started)
+- [Toolbar Setup](v0.x-Toolbar-Setup)
+- [Styling](v0.x-Styling)
+
+### Modules
+
+- [Mentions](v0.x-Mentions)
+- [Collaboration](v0.x-Collaboration)
+
+### Reference
+
+- [NativeRichTextEditor Reference](v0.x-NativeRichTextEditor-Reference)
+- [NativeProseViewer Reference](v0.x-NativeProseViewer-Reference)
+- [EditorToolbar Reference](v0.x-EditorToolbar-Reference)
+- [EditorTheme Reference](v0.x-EditorTheme-Reference)
+- [Editor State Reference](v0.x-Editor-State-Reference)
+- [Schema Reference](v0.x-Schema-Reference)
+
+### Explanations
+
+- [Architecture](v0.x-Architecture)
+- [Design Decisions](v0.x-Design-Decisions)
+
+### Development
+
+- [Development Workflow](v0.x-Development-Workflow)
