@@ -18,6 +18,19 @@ This is the lookup page for package-root shared state, collaboration, and addon 
 
 Render blocks are native implementation payloads carried by the root-exported snapshot and patch types. They are not a React component tree or a second document format. Use DocumentJSON for persistence and editor/viewer content.
 
+## External text composition
+
+These types are exported from the package root:
+
+| Export | Contract |
+| --- | --- |
+| ExternalTextCompositionOptions | Optional `onEnd` callback for the terminal session event. |
+| ExternalTextCompositionSession | Provisional `update(text)` plus terminal `commit(finalText)` and `cancel()` methods. |
+| ExternalTextCompositionEndEvent | Terminal `outcome`, `cause`, resulting `text`, and optional typed `error`. |
+| ExternalTextCompositionEndCause | `consumer`, `interaction`, `documentChange`, or `lifecycle`. |
+
+See [External Text Composition](External-Text-Composition) for availability, lifecycle, and document behavior.
+
 ## Local awareness
 
 createNativeEditorLocalAwarenessSelection(anchor, head) creates the opaque, runtime-verified NativeEditorLocalAwarenessSelection used by NativeEditorLocalAwarenessIntent.
@@ -107,11 +120,12 @@ The v1 document-handle editor binding does not forward onQueryChange, onSelect, 
 | EditorToolbar, items, groups, icons, default values | [EditorToolbar Reference](EditorToolbar-Reference) |
 | EditorTheme and all exported theme tokens | [EditorTheme Reference](EditorTheme-Reference) |
 | Document handle, hook, schemas, policies, limits, errors | [Document API Reference](Document-API-Reference) |
-| Shared document state, awareness, Yjs controller, transport, mentions | This page |
+| Shared document state, external text composition, awareness, Yjs controller, transport, mentions | This page |
 
 ## Related pages
 
 - [Collaboration](Collaboration)
+- [External Text Composition](External-Text-Composition)
 - [Mentions](Mentions)
 - [Content and State](Content-and-State)
 - [Production Limits and Errors](Production-Limits-and-Errors)

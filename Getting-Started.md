@@ -83,4 +83,5 @@ The default `toolbarPlacement="keyboard"` uses an iOS keyboard accessory or an A
 - [Toolbar Setup](Toolbar-Setup) configures built-in, inline, grouped, and standalone toolbars.
 - [Styling](Styling) separates React Native layout from native document theme tokens.
 - [Links and Images](Links-and-Images) adds host-driven URL and image-picker flows.
+- [External Text Composition](External-Text-Composition) integrates a consumer-owned provisional text source with the editor.
 - [Schema Customization](Schema-Customization) covers custom content models and extensions.

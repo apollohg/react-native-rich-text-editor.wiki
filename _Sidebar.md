@@ -17,6 +17,7 @@
 ### Advanced Guides
 
 - [Collaboration](Collaboration)
+- [External Text Composition](External-Text-Composition)
 - [Schema Customization](Schema-Customization)
 - [Viewer](Viewer)
 - [Production Limits and Errors](Production-Limits-and-Errors)

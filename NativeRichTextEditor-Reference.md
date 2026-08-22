@@ -74,6 +74,8 @@ Pass a React ref typed as NativeRichTextEditorRef. Ref methods target the mounte
 | Method | Result | Behavior |
 | --- | --- | --- |
 | focus(), blur() | void | Move native focus. |
+| supportsExternalTextComposition() | boolean | Whether the mounted and bound native editor supports external text composition. |
+| beginExternalTextComposition(options?) | Promise<ExternalTextCompositionSession> | Begin provisional text composition at the current text selection. |
 | toggleMark(markType) | void | Toggle a schema mark, such as bold. |
 | setLink(href), unsetLink() | void | Apply or remove the link mark on the current selection. |
 | toggleBlockquote() | void | Toggle a blockquote wrapper. |
@@ -92,6 +94,8 @@ Pass a React ref typed as NativeRichTextEditorRef. Ref methods target the mounte
 | canUndo(), canRedo() | boolean | Read the current ready history capability. |
 
 NativeEditorDocumentHandle policy can still reject an otherwise valid ref mutation, for example when readOnly is set. See [Production Limits and Errors](Production-Limits-and-Errors).
+
+External composition updates are provisional and do not mutate the document until commit. The session can also end because of editor interaction, a document change, or native lifecycle. See [External Text Composition](External-Text-Composition) for the complete contract.
 
 ## Request and awareness contexts
 
@@ -139,4 +143,5 @@ Link is disabled without a permitted link mark and onRequestLink. Image is disab
 - [Toolbar Setup](Toolbar-Setup)
 - [Links and Images](Links-and-Images)
 - [Collaboration](Collaboration)
+- [External Text Composition](External-Text-Composition)
 - [Types and Events Reference](Types-and-Events-Reference)

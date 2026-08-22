@@ -26,11 +26,13 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 | Change typography, document spacing, or toolbar chrome | [Styling](Styling) |
 | Add formatting controls or place a toolbar inline | [Toolbar Setup](Toolbar-Setup) |
 | Prompt for a URL or pick, upload, and insert an image | [Links and Images](Links-and-Images) |
+| Display and revise provisional text inside the editor | [External Text Composition](External-Text-Composition) |
 
 ## Advanced integrations
 
 - [Mentions](Mentions)
 - [Collaboration](Collaboration)
+- [External Text Composition](External-Text-Composition)
 - [Schema Customization](Schema-Customization)
 - [Viewer](Viewer)
 - [Production Limits and Errors](Production-Limits-and-Errors)

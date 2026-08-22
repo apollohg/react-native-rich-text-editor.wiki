@@ -164,6 +164,19 @@ try {
 
 Do not treat every typed v2 exception as transient. `REVISION_MISMATCH` means an operation was built for an older revision; refresh state and decide whether the user's intended operation is still valid before issuing a new one. Document validation, snapshot-scope, policy, and configuration errors need an input or migration fix, not a looped retry. Collaboration transport eligibility is separately owned by the native/Rust transport; surface status and errors to the user instead of starting a competing JavaScript retry loop.
 
+## Handle external composition failures
+
+External text composition keeps provisional updates outside the authoritative document. A commit still passes through normal policy and position reconciliation.
+
+- `beginExternalTextComposition()` can reject when the editor is unavailable, unsupported, not editable, or does not have a text selection.
+- `commit()` can reject for policy or reconciliation failures.
+- A failed commit removes provisional presentation, restores the latest authorized render, and ends with a cancelled `onEnd` event.
+- The terminal session error can be `EXTERNAL_COMPOSITION_COMMIT_FAILED` while an underlying error such as `POSITION_EPOCH_INVALID` is also delivered through `documentHandle.addErrorListener(...)`.
+- Provisional updates do not create content callbacks, undo entries, or collaboration updates.
+- A changed commit creates one typed transaction; an unchanged or fully filtered commit creates no local content update.
+
+Wait for `onEnd` before discarding consumer state or beginning a replacement session. See [External Text Composition](External-Text-Composition) for the session contract.
+
 ## Operational checklist
 
 - Keep source documents, schemas, room lineage, resource limits, and snapshot storage compatible for a document family.
