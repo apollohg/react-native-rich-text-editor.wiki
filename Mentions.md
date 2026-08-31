@@ -12,15 +12,15 @@ import { Button } from 'react-native';
 import {
   buildMentionFragmentJson,
   createNativeEditorDocumentHandle,
+  defaultSchema,
   NativeRichTextEditor,
   resolveDocumentDescriptor,
-  tiptapSchema,
   withMentionsSchema,
   type MentionSuggestion,
   type NativeRichTextEditorRef,
 } from '@apollohg/react-native-prose-editor';
 
-const schema = withMentionsSchema(tiptapSchema);
+const schema = withMentionsSchema(defaultSchema);
 const descriptor = resolveDocumentDescriptor(schema);
 
 const suggestions: readonly MentionSuggestion[] = [
@@ -97,43 +97,48 @@ Use `mentionNodeSpec()` only when you need to inspect or extend the standard nod
 
 ## Theme the editor flow
 
-Use `theme.mentions` for the inline chip and native suggestion controls. The addon-level `theme` is a fallback; a value in `theme.mentions` takes precedence on both native implementations.
+Use `addons.mentions.theme` for the inline node and suggestion controls. The theme separates the persisted node presentation from the suggestion container and rows.
 
 ```tsx
 <NativeRichTextEditor
   documentHandle={documentHandle}
-  theme={{
+  addons={{
     mentions: {
-      textColor: '#124e78',
-      backgroundColor: '#dcefff',
-      borderColor: '#9bc8e8',
-      borderWidth: 1,
-      borderRadius: 8,
-      fontWeight: '700',
-      optionTextColor: '#152536',
-      optionHighlightedBackgroundColor: '#c8e5fa',
-      optionHighlightedTextColor: '#124e78',
+      suggestions,
+      theme: {
+        node: {
+          textColor: '#124e78',
+          backgroundColor: '#dcefff',
+          fontWeight: '700',
+        },
+        suggestions: {
+          backgroundColor: '#ffffff',
+          option: {
+            textColor: '#152536',
+            highlightedBackgroundColor: '#c8e5fa',
+            highlightedTextColor: '#124e78',
+          },
+        },
+      },
     },
   }}
-  addons={{ mentions: { suggestions } }}
 />
 ```
 
-`mentionTheme` stored on an individual mention is also understood by the viewer. In v1, create that per-mention attribute in persisted JSON or a programmatic fragment; do not rely on `resolveTheme` for it (see the limitation below).
+`EditorMentionTheme.node` has text color, background, font weight, and border fields. The editor's text-span node ignores borders; `NativeProseViewer` draws them. `suggestions` styles the container, and `suggestions.option` styles each normal or highlighted row.
 
-## v1 callback and query limitation
+## Query and insertion callbacks
 
-`MentionsAddonConfig` still exposes `onQueryChange`, `onSelect`, `resolveSelectionAttrs`, and `resolveTheme`, and `EditorAddonEvent` still describes the native payloads. The v1 `NativeRichTextEditor` document-handle binding does **not** forward `onAddonEvent` into those callbacks. Do not use these fields for server search, analytics, selection-time attributes, or dynamic per-mention themes in v1; keep suggestions and attributes fixed in the rendered config, or update the entire `addons` value from ordinary React state.
+`onQueryChange` receives the current query, trigger, active range, and optional document version. Filter or fetch in application code and pass the current results back through `suggestions`. `onSelect` runs after a suggestion is inserted.
 
-The exported event shapes are useful for understanding the native lifecycle, but they are not a delivered editor-prop callback in v1:
+`resolveSelectionAttrs` runs immediately before insertion and may merge additional durable attributes over the suggestion attrs. `resolveTheme` runs after that merge; a valid returned `EditorMentionTheme` is stored as the node's `mentionTheme` attribute. A thrown callback or null result keeps the existing values, and an invalid theme is dropped instead of writing unrenderable content.
 
-| Native event | Fields |
+| Callback | Event / result |
 | --- | --- |
-| `mentionsQueryChange` | `query`, `trigger`, `range: { anchor, head }`, `isActive`, optional `documentVersion` |
-| `mentionsSelectRequest` | `trigger`, `suggestionKey`, `attrs`, `range`, optional `documentVersion` and `updateJson` |
-| `mentionsSelect` | `trigger`, `suggestionKey`, `attrs`, optional `documentVersion` |
-
-The corresponding public callback types would receive the full `MentionSuggestion`; `MentionSelectionAttrsEvent` additionally contains `range`. This distinction is why those types must not be treated as a working asynchronous-query API for the v1 handle binding.
+| `onQueryChange` | `query`, `trigger`, `range`, `isActive`, optional `documentVersion`. |
+| `resolveSelectionAttrs` | `trigger`, full `suggestion`, current `attrs`, active `markAttrs`, `range`, optional `documentVersion`; returns extra attrs or null. |
+| `resolveTheme` | The resolved-selection event; returns an `EditorMentionTheme` or null. |
+| `onSelect` | `trigger`, full `suggestion`, final persisted `attrs`, optional `documentVersion`. |
 
 ## Render mentions in a viewer
 
@@ -147,7 +152,9 @@ import { NativeProseViewer } from '@apollohg/react-native-prose-editor';
   addons={{
     mentions: {
       prefix: '@',
-      theme: { textColor: '#124e78', backgroundColor: '#dcefff' },
+      theme: {
+        node: { textColor: '#124e78', backgroundColor: '#dcefff' },
+      },
       onPress: ({ docPos, label, attrs }) => {
         openProfile({ docPos, label, userId: String(attrs.userId) });
       },
@@ -163,9 +170,9 @@ The press event contains the document position, the displayed label, and parsed 
 | Field | Use in v1 |
 | --- | --- |
 | `trigger?: string` | Trigger character or token; defaults to `"@"` after trimming. |
-| `suggestions?: readonly MentionSuggestion[]` | Fixed list rendered and filtered natively. |
-| `theme?: EditorMentionTheme` | Fallback editor suggestion/chip theme; `theme.mentions` wins. |
-| `resolveSelectionAttrs` / `resolveTheme` | Exported but not forwarded by the v1 document-handle editor binding. Do not configure a workflow that depends on them. |
-| `onQueryChange` / `onSelect` | Exported but not invoked by that binding. Use normal editor content callbacks if you only need persisted-document observation. |
+| `suggestions?: readonly MentionSuggestion[]` | Current list rendered and filtered natively; replace it from React state for dynamic results. |
+| `theme?: EditorMentionTheme` | Base node and suggestion-list presentation. |
+| `resolveSelectionAttrs` / `resolveTheme` | Synchronous selection-time attribute and per-mention theme resolvers. |
+| `onQueryChange` / `onSelect` | Query lifecycle and post-insertion callbacks. |
 
 For the type-level field definitions, see [Types and Events Reference](Types-and-Events-Reference).

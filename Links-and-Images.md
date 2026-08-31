@@ -4,7 +4,7 @@ Link and image buttons deliberately request host UI rather than presenting a pac
 
 ## Schema requirements
 
-The exported `tiptapSchema` and `prosemirrorSchema` include the standard `link` mark and block `image` node. A custom schema must retain those exact names for the built-in link/image toolbar items and ref helpers to work. Add the standard image node with `withImagesSchema(schema)` or `imageNodeSpec()`; define a `link` mark with an `href` attribute for links.
+The exported `defaultSchema`, `prosemirrorSchema`, and `tiptapCompatibleSchema` include the standard `link` mark and block `image` node. A custom schema must retain those exact names for the built-in link/image toolbar items and ref helpers to work. Add the standard image node with `withImagesSchema(schema)` or `imageNodeSpec()`; define a `link` mark with an `href` attribute for links.
 
 The standard image attributes are `src`, `alt`, `title`, `width`, and `height`. A custom schema must accept the attributes it needs. See [Schema Customization](Schema-Customization) for the schema types and composition helpers.
 
@@ -129,7 +129,7 @@ const documentHandle = createNativeEditorDocumentHandle({
 
 This policy applies when supported HTML paths parse or replace content, including `localHtml` initialization, controlled `value`, and `setContent(html)`. It does **not** gate JSON ingestion (`localJson`, `valueJSON`, or `setContentJson`) or `insertImage`, which inserts a JSON command. Treat JSON and insertion sources as application-controlled input; do not infer that a data URL is rejected there because `allowBase64Images` is `false`. The policy also does not replace the rendering loader's resource limits.
 
-`imageLoadingPolicy` is an editor prop that bounds native image work. Its defaults are 10 MiB source bytes, 10-second connect timeout, 20-second read timeout, 60-second request timeout, 2 concurrent requests, 64 pending requests, and a 2048-pixel decode dimension. You can lower or raise a value only within the exported hard limits.
+`imageLoadingPolicy` is an editor prop that bounds native image work. Its defaults are 10 MiB source bytes, 10-second connect timeout, 20-second read timeout, 60-second request timeout, 2 concurrent requests, 64 pending requests, a 2048-pixel decode dimension, and 32 MiB of retained decoded pixels per editor or viewer. You can lower or raise a value only within the exported hard limits.
 
 ```tsx
 <NativeRichTextEditor
@@ -138,6 +138,7 @@ This policy applies when supported HTML paths parse or replace content, includin
     maxSourceBytes: 2 * 1024 * 1024,
     maxConcurrentRequests: 1,
     maxDecodeDimensionPx: 1280,
+    maxDecodedBytes: 16 * 1024 * 1024,
   }}
 />;
 ```

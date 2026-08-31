@@ -6,7 +6,7 @@ React Native Prose Editor has one document-semantic core and two native UI imple
 
 | Boundary | Responsibility | Main source area |
 | --- | --- | --- |
-| React Native package | Public components, document-handle creation, controlled binding, themes, toolbar configuration, schema/addon helpers, and typed boundary errors. | src |
+| React Native package | Public components, document-handle creation, controlled binding, themes, toolbar configuration, schema/addon/atom helpers, mounted atom components, and typed boundary errors. | src |
 | Native module and editor view | Expo module methods, handle registry, platform text input, IME/composition, selection conversion, native toolbar, image loading, and applying engine render snapshots. | android/src/main/java/com/apollohg/editor and ios |
 | Rust core | Schema validation, document model, HTML/JSON conversion, transactions, history, selection normalization, render preparation, collaboration runtime, snapshots, and resource admission. | rust/editor-core/src |
 | Native viewer | Fabric view manager/component, prepared-layout cache and measurement, drawing, image loading, accessibility, and link/mention interactions. | android/.../viewer, ios/Viewer, common/cpp/.../PreparedProseViewer |
@@ -21,6 +21,7 @@ The React layer owns:
 - Controlled HTML/JSON applies and callback delivery.
 - Ref-command routing for an interactive editor.
 - Serialization of schema, theme, toolbar, addon, image-policy, and remote-selection inputs.
+- Collection and placement of consumer React atom components from authoritative render blocks.
 - Boundary normalization into typed errors with decimal-string revision fields.
 
 The handle owns the engine session lifetime. A component does not set initialization or swap schemas; a viewer is separate and creates no editable session. The document flow and lifetime rules are in [Content and State](Content-and-State).
@@ -36,6 +37,8 @@ Native editor views own platform-specific interaction:
 - Both platforms apply Rust-authorized render updates and keep native text/IME composition synchronized with the session. The native view is not a second document authority.
 
 Native interaction commits update the shared session. JavaScript-driven engine updates produce an immutable render snapshot for the bound view. A room in AwaitRemote remains loading rather than rendering unrelated local fallback content.
+
+Custom atoms cross this boundary as block void nodes. Rust owns their schema, positions, declared attributes, HTML/JSON conversion, transactions, history, and collaboration state. The native editor reserves measured positions in its text layout, while React mounts the registered component as a native child at each position. `updateAttrs()` routes back through a revision-guarded engine command; the component is presentation, not a second document authority. See [Custom Atom Nodes](Custom-Atom-Nodes).
 
 ## Rust core and bridge contract
 
@@ -56,6 +59,8 @@ Keep a bug in the layer that owns its invariant:
 The editor asks Rust for prepared render blocks and state. Platform editor views turn those blocks into editable native content, selections, toolbar state, and image/mention presentation.
 
 NativeProseViewer takes a different path. Its Fabric component accepts one HTML or JSON source plus serialized schema/theme/configuration, compiles/prepares native layout, measures against its width, draws the result, and publishes native interactions. The viewer has its own prepared-layout registries and caches; it never binds an editable document handle.
+
+The viewer does not mount consumer atom components. A custom void node is drawn through the viewer's native fallback, while the editor uses either the registered component or a built-in chip when no matching renderer is supplied.
 
 The C++ PreparedProseViewer shadow-node support participates in Fabric measurement, while Android and iOS retain platform-specific layout/drawing/accessibility code. This is why the viewer requires the New Architecture and a finite positive width. See [Viewer](Viewer).
 

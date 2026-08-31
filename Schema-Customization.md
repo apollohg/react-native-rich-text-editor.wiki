@@ -1,208 +1,178 @@
 # Schema Customization
 
-A schema is the document contract for a handle: it determines valid JSON and HTML, empty-document construction, commands, serialized output, viewer rendering, and collaboration snapshot compatibility. Choose it before creating a `NativeEditorDocumentHandle`; it cannot be changed for that handle later.
+A schema is the document contract for a handle. It determines valid JSON and HTML, empty-document construction, commands, serialized output, viewer rendering, and collaboration snapshot compatibility. Choose it before creating a `NativeEditorDocumentHandle`; it cannot be changed for that handle later.
 
-## Choose a starting schema
+## Built-in schemas and migration
 
-Use `tiptapSchema` for the built-in camelCase convention (`bulletList`, `listItem`, `hardBreak`, `horizontalRule`). Use `prosemirrorSchema` when existing data uses snake_case list and void-node names (`bullet_list`, `list_item`, `hard_break`, `horizontal_rule`). Both presets include the standard document, paragraph, headings, blockquote, lists, text, marks, and block `image` node.
+`defaultSchema` is the default for handles and viewers. It is the same object as `prosemirrorSchema` and uses canonical ProseMirror `snake_case` node names. `tiptapCompatibleSchema` preserves the former camelCase list and void-node names for existing stored content.
 
-Do not rename one preset in stored JSON and call it equivalent: node and mark names are part of the schema contract. Pass the same schema definition to every handle, viewer, persisted-document parser, and participant in one collaboration room.
+| Preset | Lists | Void nodes |
+| --- | --- | --- |
+| `defaultSchema` / `prosemirrorSchema` | `bullet_list`, `ordered_list`, `list_item` | `hard_break`, `horizontal_rule`, `image` |
+| `tiptapCompatibleSchema` | `bulletList`, `orderedList`, `listItem` | `hardBreak`, `horizontalRule`, `image` |
 
-### Preset node and mark tables
+Both presets expose `doc`, `paragraph`, `heading`, `blockquote`, and `text`, plus the marks `bold`, `italic`, `underline`, `strike`, and `link`. A heading is represented publicly as `{ type: 'heading', attrs: { level: 1..6 } }`; the schema projection maps it to the native `h1` through `h6` variants.
 
-`tiptapSchema` uses these exact names:
+The old root export `tiptapSchema` was replaced by `tiptapCompatibleSchema`. Existing camelCase documents must pass that schema explicitly to every handle and viewer. New documents can omit `schema` or use `defaultSchema`.
 
-| Kind | Node names |
-| --- | --- |
-| Structural | `doc`, `paragraph`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `blockquote`, `text` |
-| Lists | `bulletList`, `orderedList`, `listItem` |
-| Void / block nodes | `hardBreak`, `horizontalRule`, `image` |
+Each compiled preset also has a keyed authoring form: `defaultSchemaSpec`, `prosemirrorSchemaSpec`, and `tiptapCompatibleSchemaSpec`.
 
-| Mark names |
-| --- |
-| `bold`, `italic`, `underline`, `strike`, `link` |
+Do not rename stored node types and assume the result is equivalent. Node names, mark names, projections, attributes, and HTML rules are part of schema identity and the collaboration fingerprint.
 
-`prosemirrorSchema` preserves the structural and mark names but uses these list and void-node names:
+## Author a keyed schema
 
-| Kind | Node names |
-| --- | --- |
-| Structural | `doc`, `paragraph`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `blockquote`, `text` |
-| Lists | `bullet_list`, `ordered_list`, `list_item` |
-| Void / block nodes | `hard_break`, `horizontal_rule`, `image` |
-
-| Mark names |
-| --- |
-| `bold`, `italic`, `underline`, `strike`, `link` |
-
-## Extend a schema safely
-
-Use these public schema definitions when extending a preset:
+`defineSchema()` accepts a ProseMirror-shaped `SchemaSpec` keyed by public JSON node and mark names and compiles it into the serializable `SchemaDefinition` used by native code.
 
 ```ts
-interface SchemaDefinition {
-  nodes: NodeSpec[];
-  marks: MarkSpec[];
-}
-
-interface NodeSpec {
-  name: string;
-  content: string;
-  group?: string;
-  attrs?: Record<string, AttrSpec>;
-  role: string;
-  htmlTag?: string;
-  isVoid?: boolean;
-  allowUndeclaredAttrs?: boolean;
-}
-
-interface MarkSpec {
-  name: string;
-  attrs?: Record<string, AttrSpec>;
-  excludes?: string;
-  htmlTag?: 'span' | 'strong' | 'em' | 'u' | 's' | 'code' | 'a' | 'sub' | 'sup' | 'mark';
-  allowUndeclaredAttrs?: boolean;
-}
-
-interface AttrSpec {
-  default?: unknown;
-}
-```
-
-| Spec | Field | Meaning |
-| --- | --- | --- |
-| `SchemaDefinition` | `nodes` / `marks` | The complete node and mark sets. |
-| `NodeSpec` | `name` / `content` / `group` | Persistent JSON name, content expression, and optional content-model group. |
-| `NodeSpec` | `role` / `htmlTag` / `isVoid` | Native semantic role, HTML mapping, and void-node behavior. |
-| `NodeSpec` / `MarkSpec` | `attrs` | Declared persisted attribute definitions. |
-| `MarkSpec` | `excludes` / `htmlTag` | Mark exclusion expression and one of the supported inert serializer tags. |
-| `NodeSpec` / `MarkSpec` | `allowUndeclaredAttrs` | Explicit pass-through opt-in for undeclared JSON metadata. |
-| `AttrSpec` | `default` | Value supplied when incoming JSON omits the attribute; without one the attribute is required. |
-
-`content` uses the supported ProseMirror-style content expression grammar: node or group symbols, sequence, alternatives, parentheses, and quantifiers such as `?`, `*`, `+`, `{n}`, and `{min,max}`. A `group` gives one node one or more symbols that another node can use in its `content` expression.
-
-Use exactly one node with `role: 'doc'` and exactly one with `role: 'text'`. The common rendering roles are `textBlock`, `list`, `listItem`, `hardBreak`, `inline`, and `block`. A valid schema must be able to construct a valid empty document: each node's required content must be satisfiable and its required attributes must have defaults.
-
-Public handle and viewer creation require that valid, constructible schema. Invalid or unconstructible custom schemas are rejected with schema errors; do not depend on the internal `resolveDocumentSchema()` fallback as an application recovery path or expect a public handle/viewer to silently switch to `tiptapSchema`. Use `resolveDocumentDescriptor()` only after supplying a valid schema, to obtain its root name and empty-document shape for fragment construction.
-
-## A complete custom-root schema
-
-This compact article schema changes the document root from `doc` to `article`, adds a typed callout block, and adds a serializable `highlight` mark. Its defaults make an empty document constructible.
-
-```tsx
-import { useEffect, useMemo } from 'react';
 import {
-  createNativeEditorDocumentHandle,
-  NativeProseViewer,
-  NativeRichTextEditor,
+  defineSchema,
   resolveDocumentDescriptor,
-  type DocumentJSON,
-  type SchemaDefinition,
 } from '@apollohg/react-native-prose-editor';
 
-const articleSchema: SchemaDefinition = {
-  nodes: [
-    { name: 'article', content: 'block+', role: 'doc' },
-    {
-      name: 'paragraph',
+const articleSchema = defineSchema({
+  nodes: {
+    article: { content: 'block+', role: 'doc' },
+    paragraph: {
       content: 'inline*',
       group: 'block',
-      role: 'textBlock',
-      htmlTag: 'p',
+      parseDOM: [{ tag: 'p' }],
+      toDOM: ['p', 0],
     },
-    {
-      name: 'callout',
+    callout: {
       content: 'inline*',
       group: 'block',
-      role: 'textBlock',
-      htmlTag: 'aside',
       attrs: { tone: { default: 'info' } },
+      parseDOM: [{ tag: 'aside' }],
+      toDOM: ['aside', 0],
     },
-    { name: 'text', content: '', group: 'inline', role: 'text' },
-  ],
-  marks: [{ name: 'highlight', htmlTag: 'mark' }],
-};
+    text: { group: 'inline' },
+  },
+  marks: {
+    highlight: {
+      parseDOM: [{ tag: 'mark' }],
+      toDOM: ['mark', 0],
+    },
+  },
+});
 
 const articleDescriptor = resolveDocumentDescriptor(articleSchema);
+```
 
-export function ArticleEditor() {
-  const documentHandle = useMemo(
-    () =>
-      createNativeEditorDocumentHandle({
-        initialization: { type: 'localEmpty' },
-        schema: articleSchema,
-      }),
-    []
-  );
+`articleDescriptor.documentNodeName` is `article`. Pass `articleSchema` to the handle and every `NativeProseViewer` that renders its content.
 
-  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+### `SchemaSpec`
 
-  return <NativeRichTextEditor documentHandle={documentHandle} />;
-}
+| Field | Contract |
+| --- | --- |
+| `nodes` | Required record keyed by the public JSON node type. |
+| `marks` | Optional record keyed by the public JSON mark type. |
+| `atoms` | Optional `AtomNodeDefinition[]` composed into the compiled schema. See [Custom Atom Nodes](Custom-Atom-Nodes). |
 
-export function ArticlePreview({ content }: { content: DocumentJSON }) {
-  return <NativeProseViewer contentJSON={content} schema={articleSchema} />;
+### `SchemaNodeSpec`
+
+| Field | Contract |
+| --- | --- |
+| `content` | ProseMirror-style content expression. Defaults to an empty leaf. |
+| `group` | Space-separated content groups such as `block` or `inline`. |
+| `attrs` | Declared persisted attributes. An `AttrSpec` without `default` is required. |
+| `role` | Optional native semantic role. Common `doc`, `paragraph`, and `text` shapes are inferred; use `heading` for an attribute-projected heading. |
+| `parseDOM` | Declarative input tag rules with optional fixed attrs. |
+| `toDOM` | One static `[tag]` or `[tag, 0]` output, or an attribute-driven output projection. |
+| `html` | `NodeHtmlRules` for lossless custom void-node attributes. |
+| `isVoid` | Marks a node with no editable content. |
+| `allowUndeclaredAttrs` | Explicit pass-through opt-in for undeclared JSON metadata. |
+
+`SchemaMarkSpec` supports `attrs`, `excludes`, `parseDOM`, `toDOM`, and `allowUndeclaredAttrs`. Custom mark HTML output is restricted to inert supported tags: `span`, `strong`, `em`, `u`, `s`, `code`, `a`, `sub`, `sup`, and `mark`.
+
+`content` supports node or group symbols, sequences, alternatives, parentheses, and `?`, `*`, `+`, `{n}`, and `{min,max}` quantifiers. A valid schema has exactly one document role and one text role and can construct a valid empty document.
+
+## Attribute-driven node projections
+
+Use an `AttributeDOMOutputSpec` when one public JSON node type maps to several native HTML variants. The built-in heading is the canonical example:
+
+```ts
+const heading = {
+  content: 'inline*',
+  group: 'block',
+  role: 'heading' as const,
+  attrs: { level: { default: 1 } },
+  parseDOM: [1, 2, 3, 4, 5, 6].map((level) => ({
+    tag: `h${level}`,
+    attrs: { level },
+  })),
+  toDOM: {
+    switchOn: 'level',
+    cases: {
+      1: ['h1', 0],
+      2: ['h2', 0],
+      3: ['h3', 0],
+      4: ['h4', 0],
+      5: ['h5', 0],
+      6: ['h6', 0],
+    },
+  },
+};
+```
+
+The switch attribute must be declared and use one consistent scalar type. When `parseDOM` is supplied, its rules must map one-to-one to the output cases. The compiled native variants retain a JSON projection back to the public type and discriminator attribute.
+
+The related public types are `ParseDOMRule`, `DOMOutputSpec`, `AttributeDOMOutputSpec`, and `NodeJSONProjection`.
+
+## Declarative HTML rules for void nodes
+
+`NodeHtmlRules` supports lossless attributes on custom void nodes:
+
+```ts
+interface NodeHtmlRules {
+  tag: string;
+  staticAttrs?: Record<string, string>;
+  attrMap?: Record<string, string>;
 }
 ```
 
-`articleDescriptor.documentNodeName` is `"article"`; check that result while developing a custom root. `NativeProseViewer` must receive `articleSchema` too, otherwise its default Tiptap schema does not know the custom root or callout node.
+`staticAttrs` must provide a discriminator that identifies the void node when parsing. `attrMap` maps every declared JSON attribute to a unique HTML attribute without colliding with the discriminator. Prefer `defineAtomNode()` for component-backed atoms because it validates safe tags, fills default `data-*` mappings, and rejects incomplete, ambiguous, or colliding rules. See [Custom Atom Nodes](Custom-Atom-Nodes).
 
-## Attributes and pass-through metadata
+## Compiled schema types
 
-Declare ordinary persisted attributes with defaults whenever the schema needs to make an empty node. For example, `attrs: { tone: { default: 'info' } }` guarantees that every callout has a value. An attribute declared as `src: {}` is required and must be present in incoming JSON.
+`SchemaDefinition`, `NodeSpec`, and `MarkSpec` are the lower-level serializable forms sent to the native engine. `defineSchema()` produces them and should be the ordinary authoring path.
 
-`allowUndeclaredAttrs` is an escape hatch, not a convenience setting. By default, JSON ingestion keeps only declared attributes. Set it to `true` only for a deliberately pass-through node or mark whose arbitrary metadata is part of your application contract. The standard mention node is the main example.
+| Type | Important fields |
+| --- | --- |
+| `SchemaDefinition` | `nodes: NodeSpec[]`, `marks: MarkSpec[]` |
+| `NodeSpec` | `name`, `content`, `role`, optional `group`, `attrs`, `htmlTag`, `html`, `json`, `isVoid`, `allowUndeclaredAttrs` |
+| `MarkSpec` | `name`, optional `attrs`, `excludes`, `htmlTag`, `allowUndeclaredAttrs` |
+| `NodeJSONProjection` | Public `type` and optional fixed `attrs` for a compiled native variant. |
+| `AttrSpec` | Optional `default`; omission makes the attribute required. |
 
-## Mention and image extensions
+`allowUndeclaredAttrs` is an escape hatch, not a convenience setting. Use it only when arbitrary persisted metadata is a deliberate part of the node or mark contract. Atom definitions do not allow it.
 
-Use the extension helpers instead of hand-copying their node specs:
+## Mention, image, and atom extensions
+
+Use extension helpers instead of copying shipped node specs:
 
 ```ts
 import {
-  tiptapSchema,
+  defaultSchema,
+  withAtomsSchema,
   withImagesSchema,
   withMentionsSchema,
 } from '@apollohg/react-native-prose-editor';
 
-const messageSchema = withMentionsSchema(withImagesSchema(tiptapSchema));
+const messageSchema = withAtomsSchema(
+  withMentionsSchema(withImagesSchema(defaultSchema)),
+  atomDefinitions
+);
 ```
 
-`withImagesSchema()` and `withMentionsSchema()` are no-ops when a node with the standard `image` or `mention` name already exists. The shipped presets already include `image`, so only add it when extending a schema that does not. `mentionNodeSpec()` intentionally supports undeclared metadata; do not replace it with a narrower custom node if you need mention IDs, trigger characters, or themes to survive round-trips.
+`withImagesSchema()` and `withMentionsSchema()` return the input unchanged when it already has the standard `image` or `mention` node. The presets already include `image`. `withAtomsSchema()` similarly adds each definition once but rejects a conflicting node with the same name or ambiguous atom HTML rules.
 
-The built-in `image` node is a void block node. Its helper contract is:
-
-```ts
-interface ImageNodeAttributes {
-  src: string;
-  alt?: string | null;
-  title?: string | null;
-  width?: number | null;
-  height?: number | null;
-}
-
-const IMAGE_NODE_NAME = 'image';
-
-function imageNodeSpec(name?: string): NodeSpec;
-function withImagesSchema(schema: SchemaDefinition): SchemaDefinition;
-function buildImageFragmentJson(
-  attrs: ImageNodeAttributes,
-  descriptor?: Pick<ResolvedDocumentSchema, 'documentNodeName'>
-): DocumentJSON;
-```
-
-`src` is required. `alt`, `title`, `width`, and `height` default to `null` in the shipped node spec. The fragment helper creates an `image` node; it does not fetch or validate the resource. Apply [Production Limits and Errors](Production-Limits-and-Errors) image policy and URL-trust guidance wherever that JSON may render.
+The image helpers remain `IMAGE_NODE_NAME`, `ImageNodeAttributes`, `imageNodeSpec()`, `withImagesSchema()`, and `buildImageFragmentJson()`. The standard image has required `src` and nullable `alt`, `title`, `width`, and `height` attributes.
 
 ## Build fragments against the active root
 
-`insertContentJson()` accepts a document fragment. For a default `doc` root, the helpers work without a descriptor. For a custom root, resolve one descriptor and reuse it:
+`insertContentJson()` accepts a document fragment. For a custom root, resolve its descriptor and reuse it:
 
 ```ts
-import {
-  buildDocumentFragmentJson,
-  buildImageFragmentJson,
-  buildMentionFragmentJson,
-  resolveDocumentDescriptor,
-} from '@apollohg/react-native-prose-editor';
-
 const descriptor = resolveDocumentDescriptor(articleSchema);
 
 const callout = buildDocumentFragmentJson(
@@ -210,7 +180,7 @@ const callout = buildDocumentFragmentJson(
     {
       type: 'callout',
       attrs: { tone: 'warning' },
-      content: [{ type: 'text', text: 'Check the laboratory result.' }],
+      content: [{ type: 'text', text: 'Check the result.' }],
     },
   ],
   descriptor
@@ -220,20 +190,16 @@ const image = buildImageFragmentJson(
   { src: 'https://cdn.example.com/report.png', alt: 'Report chart' },
   descriptor
 );
-
-const mention = buildMentionFragmentJson(
-  { label: '@ada', mentionSuggestionChar: '@', userId: 'user_42' },
-  descriptor
-);
 ```
 
-Use these fragment objects with an editor ref's `insertContentJson()`. They set the correct document-root type; they do not make a node valid in a schema that lacks it.
+The helpers set the document-root type; they do not make an undeclared node valid.
 
 ## Compatibility rules
 
-- Create the handle with the final schema, fragment name, policy, and resource limits. An editor prop cannot override them.
-- Store documents using the exact node names, mark names, attributes, and root name from that schema. A viewer needs the same schema for custom content.
-- A collaboration room's snapshot records a schema fingerprint and fragment name. Restoring it under a changed schema or fragment name is rejected; migrate the document and start a deliberate new compatible history instead.
-- Keep `resourceLimits.maxSchemaNodes` and `maxSchemaExpressionBytes` large enough for the schema you actually use, but never above the hard bounds documented in [Production Limits and Errors](Production-Limits-and-Errors).
+- Create a handle with the final schema, fragment name, policy, and resource limits. An editor prop cannot override them.
+- Use the same schema for stored content, viewers, and every participant in a collaboration room.
+- A room snapshot records the schema fingerprint and fragment name. A changed schema requires an explicit content migration and compatible history strategy.
+- Invalid or unconstructible schemas are rejected with schema errors; public handle or viewer creation does not silently substitute a fallback schema.
+- Keep `maxSchemaNodes` and `maxSchemaExpressionBytes` large enough for the schema while staying within the hard bounds in [Production Limits and Errors](Production-Limits-and-Errors).
 
-The tables above cover the schema and preset contract needed for customization. For adjacent handle and event types, see [Types and Events Reference](Types-and-Events-Reference).
+For handle construction and schema exports, see [Document API Reference](Document-API-Reference).

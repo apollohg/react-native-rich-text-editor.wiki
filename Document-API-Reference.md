@@ -19,7 +19,7 @@ const handle = createNativeEditorDocumentHandle({
 | Field | Type | Meaning |
 | --- | --- | --- |
 | initialization | NativeEditorV2Initialization | **Required.** Selects the first local document or a collaboration room. |
-| schema | SchemaDefinition | Optional; tiptapSchema is used when omitted. This is fixed for the handle lifetime. |
+| schema | SchemaDefinition | Optional; defaultSchema is used when omitted. This is fixed for the handle lifetime. |
 | fragmentName | string | Optional document-fragment identity. It participates in room snapshot compatibility. |
 | policy | object | Optional engine policy: maxLength?, readOnly?, inputFilter?, allowBase64Images?. |
 | limits | object | Optional creation-time limits: resource?, editing?, collaboration?. |
@@ -76,11 +76,18 @@ The hook returns empty getters and false history capability while a room is Awai
 
 | Export | Contract |
 | --- | --- |
-| tiptapSchema | Built-in camelCase schema. |
-| prosemirrorSchema | Built-in schema with snake_case list and void-node names. |
+| defaultSchema / defaultSchemaSpec | Default compiled and keyed schemas. They use canonical ProseMirror snake_case node names; defaultSchema is the same object as prosemirrorSchema. |
+| prosemirrorSchema / prosemirrorSchemaSpec | Compiled and keyed schemas with snake_case list and void-node names. |
+| tiptapCompatibleSchema / tiptapCompatibleSchemaSpec | Compiled and keyed compatibility schemas with camelCase list and void-node names. |
+| defineSchema(spec) | Compiles a keyed, ProseMirror-shaped SchemaSpec into a serializable SchemaDefinition, including attribute-driven node projections and optional atoms. |
+| SchemaSpec | Keyed nodes, optional keyed marks, and optional AtomNodeDefinition array. |
+| SchemaNodeSpec / SchemaMarkSpec | Public authoring specs with attrs, DOM rules, roles/content, and schema options. |
+| ParseDOMRule / DOMOutputSpec / AttributeDOMOutputSpec | Declarative HTML parsing, static output, and attribute-driven output types. |
 | SchemaDefinition | nodes: NodeSpec[]; marks: MarkSpec[]. |
-| NodeSpec | name, content, role; optional group, attrs, htmlTag, isVoid, allowUndeclaredAttrs. |
+| NodeSpec | Compiled name, content, role; optional group, attrs, htmlTag, html, json, isVoid, allowUndeclaredAttrs. |
 | MarkSpec | name; optional attrs, excludes, htmlTag, allowUndeclaredAttrs. |
+| NodeHtmlRules | Void-node HTML tag plus optional staticAttrs and attrMap. |
+| NodeJSONProjection | Public JSON type and optional fixed attrs for a compiled native node variant. |
 | AttrSpec | optional default value. An attribute without a default is required. |
 | ResolvedDocumentSchema | schema, documentNodeName, emptyDocument. Returned by resolveDocumentDescriptor. |
 | resolveDocumentDescriptor(schema?, limits?) | Validates a supplied schema and returns its root name and schema-valid empty document. |
@@ -91,16 +98,18 @@ The hook returns empty getters and false history capability while a room is Awai
 | buildDocumentFragmentJson(content, descriptor?) | Creates a fragment root using the resolved document node name, doc by default. |
 | buildImageFragmentJson(attrs, descriptor?) | Creates a one-image fragment for insertContentJson. |
 
-Schema identity is persistence and collaboration identity. Keep schema, fragmentName, and resource policy compatible for every writer, viewer, and saved room snapshot. See [Schema Customization](Schema-Customization).
+The previous `tiptapSchema` root export was replaced by `tiptapCompatibleSchema`. New handles use snake_case names by default; pass the compatibility schema explicitly when reading existing camelCase documents.
+
+Schema identity is persistence and collaboration identity. Keep schema, fragmentName, and resource policy compatible for every writer, viewer, and saved room snapshot. See [Schema Customization](Schema-Customization) and [Custom Atom Nodes](Custom-Atom-Nodes).
 
 ## Image policy and resource limits
 
-EditorImageLoadingPolicy has optional positive-safe-integer fields maxSourceBytes, connectTimeoutMs, readTimeoutMs, requestTimeoutMs, maxConcurrentRequests, maxPendingRequests, and maxDecodeDimensionPx.
+EditorImageLoadingPolicy has optional positive-safe-integer fields maxSourceBytes, connectTimeoutMs, readTimeoutMs, requestTimeoutMs, maxConcurrentRequests, maxPendingRequests, maxDecodeDimensionPx, and maxDecodedBytes.
 
 | Export | Purpose |
 | --- | --- |
-| DEFAULT_EDITOR_IMAGE_LOADING_POLICY | 10 MiB; 10s connect; 20s read; 60s request; 2 concurrent; 64 pending; 2048 px decode. |
-| HARD_EDITOR_IMAGE_LOADING_POLICY | 64 MiB; 10 min connect/read/request; 16 concurrent; 512 pending; 8192 px decode. |
+| DEFAULT_EDITOR_IMAGE_LOADING_POLICY | 10 MiB source; 10s connect; 20s read; 60s request; 2 concurrent; 64 pending; 2048 px decode; 32 MiB retained decoded pixels. |
+| HARD_EDITOR_IMAGE_LOADING_POLICY | 64 MiB source; 10 min connect/read/request; 16 concurrent; 512 pending; 8192 px decode; 256 MiB retained decoded pixels. |
 | resolveEditorImageLoadingPolicy(policy?) | Applies defaults or throws NativeEditorBoundaryError IMAGE_POLICY_INVALID for a non-positive, unsafe, or over-ceiling value. |
 | ResolvedEditorImageLoadingPolicy | The required, validated version of the image policy. |
 

@@ -51,7 +51,7 @@ The final rendered element does not add its trailing block or list spacing to th
 
 ## Interactions
 
-Link hit testing is on by default. Set `enableLinkTaps={false}` to remove link interaction and its accessibility targets. When link taps are enabled, use `onPressLink` to decide what the host should do with the URL:
+`enableLinkTaps` defaults to `true`, but a link becomes actionable only when `onPressLink` is supplied. Without that callback, link text remains readable static text and does not expose a tappable accessibility action. Set `enableLinkTaps={false}` to suppress interaction even when a callback exists:
 
 ```tsx
 <NativeProseViewer
@@ -64,7 +64,7 @@ Link hit testing is on by default. Set `enableLinkTaps={false}` to remove link i
 />
 ```
 
-For mentions, the viewer adds the standard mention schema node itself. `prefix` controls a rendered prefix override, while `trigger` is available when the document's mention convention needs to be declared. The press callback receives the native document position, label, and parsed node attributes.
+For mentions, the viewer adds the standard mention schema node itself. `prefix` controls a rendered prefix override, while `trigger` is available when the document's mention convention needs to be declared. A mention becomes actionable only when `addons.mentions.onPress` is supplied. The callback receives the native document position, label, and parsed node attributes.
 
 ```tsx
 <NativeProseViewer
@@ -81,7 +81,7 @@ For mentions, the viewer adds the standard mention schema node itself. `prefix` 
 />
 ```
 
-The addon theme merges over `theme.mentions` for the viewer. A `mentionTheme` attribute already stored on an individual mention then overrides the base mention appearance for that mention. If native data sends malformed mention attributes, `onPress` is skipped and `onError` receives non-fatal `INVALID_MENTION_ATTRIBUTES`.
+`addons.mentions.theme` supplies the viewer's base mention style. A `mentionTheme` attribute already stored on an individual mention overrides that base appearance for the mention. If native data sends malformed mention attributes, `onPress` is skipped and `onError` receives non-fatal `INVALID_MENTION_ATTRIBUTES`.
 
 ## Images, fonts, and errors
 
@@ -96,6 +96,7 @@ The addon theme merges over `theme.mentions` for the viewer. A `mentionTheme` at
     maxSourceBytes: 4 * 1024 * 1024,
     maxConcurrentRequests: 2,
     maxPendingRequests: 16,
+    maxDecodedBytes: 16 * 1024 * 1024,
   }}
   onError={(error) => {
     if (error.fatal) showDocumentFallback(error.message);
@@ -106,16 +107,20 @@ The addon theme merges over `theme.mentions` for the viewer. A `mentionTheme` at
 
 Increment `fontEnvironmentRevision` when the app changes an external font environment that the viewer cannot observe itself. A new revision invalidates prepared layout using the same content and width.
 
+Prepared layouts are also separated by effective light/dark appearance and accessibility contrast. On iOS, remote image pixels are retained for the visible viewport and refreshed as a direct UIKit or Fabric viewer moves through an ancestor scroll view.
+
+The native accessibility tree follows document and inline order. Headings expose heading traits, images expose their `alt` text, and actionable links and mentions use their shaped local geometry. A replacement layout cannot activate stale interaction targets.
+
 `onError` receives `{ domain, code, message, fatal }`. Fatal errors describe a source/configuration/layout generation that cannot render; replace or correct that input. Non-fatal resource-load errors leave the textual document usable and are appropriate for logging, placeholder UI, or a later rerender. Viewer error events are not imperative v2 exceptions; handle them through this callback.
 
 ## Viewer-only configuration
 
 | Prop | Default | Use |
 | --- | --- | --- |
-| `schema` | `tiptapSchema`, with mention support composed | Provide the schema for custom roots, nodes, and marks. |
+| `schema` | `defaultSchema`, with mention support composed | Provide the schema for custom roots, nodes, marks, and atoms. Custom atom React components are editor-only; the viewer uses its native void-node fallback. |
 | `theme` | native defaults | Read-only document appearance. |
 | `collapseTrailingEmptyParagraphs` | `true` | Remove trailing empty paragraphs and collapse an all-empty document. |
-| `enableLinkTaps` | `true` | Enable link interaction and related accessibility nodes. |
+| `enableLinkTaps` | `true` | Permit link interaction when `onPressLink` is also supplied. |
 | `renderImages` | `true` | Enable image resource loading and rendering. |
 | `fontEnvironmentRevision` | `0` | Bump to invalidate layout after an external font-environment change. |
 | `addons.mentions` | none | Viewer mention prefix, theme, and press handling. |

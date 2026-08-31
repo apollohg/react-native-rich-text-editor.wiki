@@ -52,11 +52,11 @@ createNativeEditorDocumentHandle({
 });
 ```
 
-There are no `initialContent`, `initialJSON`, `schema`, or `allowBase64Images` editor props in v1. Put initialization, schema, and engine-enforced policy on the handle configuration. The default schema is `tiptapSchema`.
+There are no `initialContent`, `initialJSON`, `schema`, or `allowBase64Images` editor props in v1. Put initialization, schema, and engine-enforced policy on the handle configuration. The default is `defaultSchema`, which uses canonical ProseMirror `snake_case` names such as `bullet_list`, `list_item`, `hard_break`, and `horizontal_rule`. Use `tiptapCompatibleSchema` explicitly for existing camelCase content.
 
 ## Editor size and scrolling
 
-`heightBehavior` defaults to `"autoGrow"`, which expands the editor to fit its content. This works well when the parent screen owns scrolling.
+`heightBehavior` defaults to `"autoGrow"`, which publishes the native content height into layout as content changes and expands the editor to fit it. This works well when the parent screen owns scrolling.
 
 ```tsx
 <NativeRichTextEditor
@@ -84,4 +84,5 @@ The default `toolbarPlacement="keyboard"` uses an iOS keyboard accessory or an A
 - [Styling](Styling) separates React Native layout from native document theme tokens.
 - [Links and Images](Links-and-Images) adds host-driven URL and image-picker flows.
 - [External Text Composition](External-Text-Composition) integrates a consumer-owned provisional text source with the editor.
+- [Custom Atom Nodes](Custom-Atom-Nodes) renders interactive React components as persisted block nodes.
 - [Schema Customization](Schema-Customization) covers custom content models and extensions.

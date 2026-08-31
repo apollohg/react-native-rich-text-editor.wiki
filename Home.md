@@ -1,10 +1,10 @@
-# React Native Prose Editor v1.0.0
+# React Native Prose Editor v1
 
 > **v1 documentation**
 >
 > For releases before v1, see [v0.x documentation](v0.x-Home).
 
-`@apollohg/react-native-prose-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, configurable schemas, themes, toolbars, a Fabric viewer, and Yjs collaboration.
+`@apollohg/react-native-prose-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, and Yjs collaboration.
 
 Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once, choose its initial document and engine policy there, mount `NativeRichTextEditor` with it, and destroy it when its owner unmounts.
 
@@ -26,6 +26,7 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 | Change typography, document spacing, or toolbar chrome | [Styling](Styling) |
 | Add formatting controls or place a toolbar inline | [Toolbar Setup](Toolbar-Setup) |
 | Prompt for a URL or pick, upload, and insert an image | [Links and Images](Links-and-Images) |
+| Render an interactive application component as a document node | [Custom Atom Nodes](Custom-Atom-Nodes) |
 | Display and revise provisional text inside the editor | [External Text Composition](External-Text-Composition) |
 
 ## Advanced integrations
@@ -33,6 +34,7 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 - [Mentions](Mentions)
 - [Collaboration](Collaboration)
 - [External Text Composition](External-Text-Composition)
+- [Custom Atom Nodes](Custom-Atom-Nodes)
 - [Schema Customization](Schema-Customization)
 - [Viewer](Viewer)
 - [Production Limits and Errors](Production-Limits-and-Errors)

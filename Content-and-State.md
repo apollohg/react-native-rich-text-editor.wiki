@@ -60,7 +60,9 @@ The handle initialization establishes the first local document. It is not an edi
 | 2 | `valueJSON` (controlled ProseMirror JSON, only when `value` is absent) |
 | 3 | The handle's `localEmpty`, `localHtml`, or `localJson` initialization |
 
-Use `localEmpty` rather than `{ type: 'doc', content: [] }` for empty initialization: the default `tiptapSchema` requires one or more blocks, so that empty root is not valid `localJson`. An empty root supplied through controlled `valueJSON` is normalized to the handle schema's valid empty document. `localJson`, imperative `setContentJson`, and `insertContentJson` pass their JSON through; provide a schema-valid document or fragment for those paths.
+Use `localEmpty` rather than `{ type: 'doc', content: [] }` for empty initialization: `defaultSchema` requires one or more blocks, so that empty root is not valid `localJson`. An empty root supplied through controlled `valueJSON` is normalized to the handle schema's valid empty document. `localJson`, imperative `setContentJson`, and `insertContentJson` pass their JSON through; provide a schema-valid document or fragment for those paths.
+
+Custom atom attributes are ordinary document state. Calling an atom component's `updateAttrs()` creates a revision-guarded document transaction, so the new attributes flow through JSON/HTML output, change callbacks, undo, persistence, and Yjs collaboration. See [Custom Atom Nodes](Custom-Atom-Nodes).
 
 ## Uncontrolled content
 
@@ -143,6 +145,8 @@ For JSON, add `valueJSONRevision` when a parent may recreate equivalent object g
 
 Use `replace` for app-driven edits that should remain undoable. Use `reset` for authoritative loads such as switching records or restoring a draft where prior undo history is no longer meaningful. The mode applies to controlled `valueJSON`; imperative whole-document setters preserve history, while `clearContent()` is a reset-style clear.
 
+The binding recognizes a delayed controlled HTML or JSON echo of an earlier native callback. If the native document has already advanced, that stale echo is ignored instead of rolling back the newer edit or moving the caret.
+
 ## Change and state callbacks
 
 `onContentChange` and `onContentChangeJSON` emit the current engine snapshot after a document change. The editor also exposes focused state callbacks for UI outside the native view:
@@ -195,6 +199,12 @@ export function DocumentStatus() {
 ```
 
 A room-backed handle can remain not ready while it awaits the server document. Its getters return empty values until the room is accepted and promoted. This is intentional; do not substitute an unrelated local document while waiting.
+
+## Rebind a mounted editor
+
+Changing `documentHandle` from one ready handle to another keeps the native editor mounted and replaces its document without a loading frame. If the editor was focused, it preserves the keyboard and clamps the existing caret or selection into the replacement document. This is suitable for switching ready drafts in one editing surface.
+
+An AwaitRemote room is different: it remains loading until accepted room content arrives and does not inherit focus from the prior handle.
 
 ## Imperative editor ref
 

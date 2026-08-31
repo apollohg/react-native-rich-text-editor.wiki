@@ -38,14 +38,14 @@ EditorToolbarItem is a leaf item, a group, or a separator. A leaf and a group ca
 | image | label, icon | Opens onRequestImage when image insertion is allowed. |
 | heading | level, label, icon | Toggle h1 through h6. |
 | blockquote | label, icon | Toggle blockquote. |
-| list | listType, label, icon | Toggle bulletList or orderedList. |
+| list | listType, label, icon | Toggle a snake_case or legacy camelCase bullet/ordered list. |
 | command | command, label, icon | Run indentList, outdentList, undo, or redo. |
 | node | nodeType, label, icon | Insert a schema node. |
 | action | key, label, icon | Invoke application onToolbarAction. Optional isActive and isDisabled control presentation. |
 
-Every leaf may also have key and placement. EditorToolbarGroupChildItem is exactly EditorToolbarLeafItem: groups cannot nest groups or separators.
+Every leaf may also have `key`, `placement`, and `buttonStyle`. `EditorToolbarGroupChildItem` is exactly `EditorToolbarLeafItem`: groups cannot nest groups or separators.
 
-EditorToolbarGroupItem has type group, a required key, label, icon, items, and optional presentation and placement.
+`EditorToolbarGroupItem` has type `group`, a required key, label, icon, items, and optional presentation, placement, and `buttonStyle` for the group button.
 
 | EditorToolbarGroupPresentation | Behavior |
 | --- | --- |
@@ -60,12 +60,29 @@ On iOS, menu groups use a vertical menu anchored to the group button. Pressing t
 
 | Export | Values |
 | --- | --- |
-| EditorToolbarListType | bulletList, orderedList |
+| EditorToolbarListType | bullet_list, ordered_list, bulletList, orderedList |
 | EditorToolbarHeadingLevel | 1, 2, 3, 4, 5, 6 |
 | EditorToolbarCommand | indentList, outdentList, undo, redo |
-| DEFAULT_EDITOR_TOOLBAR_ITEMS | bold, italic, underline, strike, blockquote; separator; bulletList, orderedList, indentList, outdentList, hardBreak, horizontalRule; separator; undo, redo |
+| DEFAULT_EDITOR_TOOLBAR_ITEMS | bold, italic, underline, strike, blockquote; separator; bullet_list, ordered_list, indentList, outdentList, hard_break, horizontal_rule; separator; undo, redo |
 
-DEFAULT_EDITOR_TOOLBAR_ITEMS is readonly and contains no link, image, or heading items.
+`DEFAULT_EDITOR_TOOLBAR_ITEMS` is readonly, targets `defaultSchema`'s snake_case node names, and contains no link, image, or heading items. The camelCase list union values remain available with `tiptapCompatibleSchema`; custom node items always use the exact schema node name.
+
+## Per-button style
+
+`EditorToolbarButtonStyle` can be set on every leaf and group. Its fields override `EditorToolbarTheme` for that button on the standalone React toolbar and native iOS/Android keyboard toolbars.
+
+| Field | State / use |
+| --- | --- |
+| `iconSize` | Icon size in layout units. |
+| `color` | Idle icon color. |
+| `backgroundColor` | Idle fill. |
+| `activeColor` | Active icon color. |
+| `disabledColor` | Disabled icon color. |
+| `activeBackgroundColor` | Active fill. |
+| `disabledBackgroundColor` | Disabled fill. |
+| `borderRadius` | Button corner radius. |
+
+Omitted per-button fields fall back independently to `theme`, then to the platform or React toolbar defaults. If no disabled background is supplied, a disabled active button retains its active fill and a disabled idle button retains its idle fill; the disabled icon color still applies.
 
 ## Icons
 

@@ -19,14 +19,14 @@ NativeProseViewerBaseProps extends React Native ViewProps, so it forwards ordina
 
 | Prop | Type | Status / default | Behavior |
 | --- | --- | --- | --- |
-| schema | SchemaDefinition | Optional; tiptapSchema plus mention node | Schema used to parse and render. Give the same custom schema that produced the content. The viewer composes the standard mention node automatically. |
-| theme | EditorTheme | Optional | Native document theme. The viewer merges addons.mentions.theme over theme.mentions. |
+| schema | SchemaDefinition | Optional; defaultSchema plus mention node | Schema used to parse and render. Give the same custom schema that produced the content. The viewer composes the standard mention node automatically. |
+| theme | EditorTheme | Optional | Native document theme. Mention styling is configured separately with addons.mentions.theme. |
 | style and other ViewProps | ViewProps | Optional | Layout, background, accessibility, and other ordinary Fabric-view props forwarded through NativeProseViewerBaseProps. |
 | allowBase64Images | boolean | false | Enables the viewer configuration's data-image policy for supported HTML paths. |
 | imageLoadingPolicy | EditorImageLoadingPolicy | Optional | Native image fetch/decode budget. |
 | resourceLimits | EditorResourceLimits | Optional | Resource budget resolved before the viewer configuration is sent to native. Invalid values throw NativeEditorBoundaryError. |
 | collapseTrailingEmptyParagraphs | boolean | true | Removes every trailing empty paragraph and collapses an all-empty document to zero height. |
-| enableLinkTaps | boolean | true | Enables native link interaction and accessibility activation. |
+| enableLinkTaps | boolean | true | Permits native link interaction when onPressLink is also supplied. Without a handler, links remain static readable text. |
 | renderImages | boolean | true | false preserves document layout while preventing native image resource requests. |
 | fontEnvironmentRevision | number | 0 | Increase when the surrounding native font environment changes and layout should be rebuilt. |
 | addons | NativeProseViewerAddons | Optional | Currently supports mentions configuration. |
@@ -39,8 +39,8 @@ There is no contentRevision, contentJSONRevision, contentId, containerWidth, men
 
 | Export | Shape / behavior |
 | --- | --- |
-| NativeProseViewerLinkPressEvent | href: string; text: string. Delivered only when onPressLink is supplied. |
-| NativeProseViewerMentionPressEvent | docPos: number; label: string; attrs: Record<string, unknown>. Delivered to addons.mentions.onPress. |
+| NativeProseViewerLinkPressEvent | href: string; text: string. Delivered only when enableLinkTaps is true and onPressLink is supplied; only then is the link actionable to accessibility. |
+| NativeProseViewerMentionPressEvent | docPos: number; label: string; attrs: Record<string, unknown>. Delivered, and exposed as actionable, only when addons.mentions.onPress is supplied. |
 | NativeProseViewerErrorEvent | domain: string; code: string; message: string; fatal: boolean. Fatal means the source/configuration/layout generation cannot render; non-fatal failures may leave text usable. |
 | NativeProseViewerMentionsConfig | trigger?, prefix?, theme?, onPress?. trigger participates in mention parsing; prefix changes the displayed prefix; theme merges over the base mention theme. |
 | NativeProseViewerAddons | mentions?: NativeProseViewerMentionsConfig. |
@@ -66,6 +66,9 @@ If native mention attrs cannot be decoded as a JSON object, the viewer calls onE
 - Object JSON is serialized by the component; preserve a stable object identity when possible.
 - HTML and JSON are parsed using the selected schema. Unknown custom content needs its custom schema on the viewer too.
 - imageLoadingPolicy, renderImages, and allowBase64Images govern different parts of image work. See [Production Limits and Errors](Production-Limits-and-Errors).
+- Prepared layouts are keyed by effective appearance and accessibility contrast; `fontEnvironmentRevision` covers font changes the view cannot observe itself.
+- Accessibility nodes preserve document/inline order, heading traits, image alt text, and actionable link/mention geometry. Static links and mentions remain readable without handlers.
+- Custom atom React components are not mounted by the viewer; custom void nodes use native fallback rendering.
 - The final rendered element does not add trailing block or list spacing to the measured height.
 - The viewer has no editable ref, selection callbacks, toolbar, document revision, or collaboration transport.
 

@@ -71,15 +71,35 @@ import {
 const toolbarItems: readonly EditorToolbarItem[] = [
   { type: 'mark', mark: 'bold', label: 'Bold', icon: { type: 'default', id: 'bold' } },
   { type: 'heading', level: 2, label: 'Heading 2', icon: { type: 'default', id: 'h2' } },
-  { type: 'list', listType: 'bulletList', label: 'Bullets', icon: { type: 'default', id: 'bulletList' } },
+  { type: 'list', listType: 'bullet_list', label: 'Bullets', icon: { type: 'default', id: 'bulletList' } },
   { type: 'separator' },
-  { type: 'node', nodeType: 'horizontalRule', label: 'Rule', icon: { type: 'default', id: 'horizontalRule' } },
+  { type: 'node', nodeType: 'horizontal_rule', label: 'Rule', icon: { type: 'default', id: 'horizontalRule' } },
 ];
 
 <NativeRichTextEditor documentHandle={documentHandle} toolbarItems={toolbarItems} />;
 ```
 
 Use `placement: "start" | "scroll" | "end"` on an actionable item, group, or separator to control where it sits in the toolbar. An `action` item routes to `onToolbarAction(key)` and is for application behavior rather than a document command.
+
+Every leaf item and group can set `buttonStyle` to override its icon size, colors, state backgrounds, or corner radius. Per-item fields override `theme.toolbar` for that button on the React, Android, and iOS toolbars:
+
+```ts
+const toolbarItems: readonly EditorToolbarItem[] = [
+  {
+    type: 'action',
+    key: 'publish',
+    label: 'Publish',
+    icon: { type: 'glyph', text: '✓' },
+    buttonStyle: {
+      iconSize: 22,
+      color: '#ffffff',
+      backgroundColor: '#2563eb',
+      disabledBackgroundColor: '#94a3b8',
+      borderRadius: 10,
+    },
+  },
+];
+```
 
 ## Grouped controls
 

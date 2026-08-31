@@ -57,7 +57,7 @@ const theme: EditorTheme = {
 
 All theme fields are optional. Omitted content tokens retain native defaults. `contentInsets` defines the text edge; on iOS, setting explicit insets also removes the built-in `UITextView` horizontal gutter, so zero left/right insets are genuinely flush.
 
-`theme.text` is the base text style. `paragraph`, `headings`, `blockquote`, `codeBlock`, `list`, `horizontalRule`, `links`, and `mentions` target their matching native document elements. The active schema must contain the matching node or mark for its token to have an effect.
+`theme.text` is the base text style. `paragraph`, `headings`, `blockquote`, `codeBlock`, `list`, `horizontalRule`, and `links` target their matching native document elements. The active schema must contain the matching node or mark for its token to have an effect. Mention styling lives on `addons.mentions.theme`, not `EditorTheme`.
 
 ## List spacing and numbering
 
@@ -91,22 +91,25 @@ const theme: EditorTheme = {
     keyboardOffset: 8,
     horizontalInset: 12,
     separatorColor: '#cbd5e1',
+    buttonIconSize: 20,
     buttonColor: '#334155',
+    buttonBackgroundColor: 'transparent',
     buttonActiveColor: '#0f172a',
     buttonDisabledColor: '#94a3b8',
     buttonActiveBackgroundColor: '#e2e8f0',
+    buttonDisabledBackgroundColor: '#f1f5f9',
     buttonBorderRadius: 10,
   },
 };
 ```
 
-The same toolbar theme is used by the built-in toolbar and `EditorToolbar`. Toolbar `height`, `marginTop`, and `showTopBorder` are useful when the toolbar is rendered inline or standalone.
+The same toolbar theme is used by the built-in toolbar and `EditorToolbar`. Toolbar `height`, `marginTop`, and `showTopBorder` are useful when the toolbar is rendered inline or standalone. Any leaf item or group can set `buttonStyle` with the same icon size, idle/active/disabled colors and backgrounds, and border radius to override the theme for that one button.
 
 ## Useful theme details
 
 - Set `list.baseIndentMultiplier: 0` to keep top-level lists at the content edge while each nested level still adds `list.indent`.
 - `placeholderColor` controls placeholder color; its typeface inherits the resolved paragraph styling.
 - `allowImageResizing` is an editor prop, not a theme token. See [Links and Images](Links-and-Images).
-- Mention inline chips and suggestion UI use `theme.mentions`; configure the addon in [Mentions](Mentions).
+- Mention inline chips and suggestion UI use `addons.mentions.theme`; configure them in [Mentions](Mentions).
 
 For every available token and its type, see [EditorTheme Reference](EditorTheme-Reference). For button placement and behavior, see [Toolbar Setup](Toolbar-Setup).

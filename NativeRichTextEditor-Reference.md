@@ -24,6 +24,7 @@ All props below are declared by NativeRichTextEditorProps. The component also ac
 | autoCapitalize | none \| sentences \| words \| characters | native editor default (sentences) | Native keyboard capitalization mode. |
 | autoCorrect | boolean | platform editor default | Native keyboard autocorrection setting. |
 | keyboardType | NativeRichTextEditorKeyboardType | platform default | Native keyboard layout. See the input values below. |
+| androidInputOptions | NativeRichTextEditorAndroidInputOptions | Optional | Android-only input-method options. `privateImeOptions` is passed to the focused IME and ignored on other platforms. |
 | heightBehavior | fixed \| autoGrow | autoGrow | fixed scrolls inside the editor; autoGrow changes the view height to fit content. |
 | showToolbar | boolean | true | Shows the configured formatting toolbar while editing. |
 | toolbarPlacement | keyboard \| inline | keyboard | keyboard uses the platform native toolbar above the keyboard. inline uses the React EditorToolbar below the editor view. |
@@ -45,7 +46,8 @@ All props below are declared by NativeRichTextEditorProps. The component also ac
 | style | StyleProp<ViewStyle> | Optional | Style for the native editor view. It does not style document internals. |
 | containerStyle | StyleProp<ViewStyle> | Optional | Style for the React wrapper around the native view and any inline toolbar. |
 | theme | EditorTheme | Optional | Native document and toolbar theme. See [EditorTheme Reference](EditorTheme-Reference). |
-| addons | EditorAddons | Optional | Addon configuration. In v1, mentions are a fixed native suggestion list; see [Mentions](Mentions). |
+| addons | EditorAddons | Optional | Addon configuration, including mention suggestions, callbacks, and theme. See [Mentions](Mentions). |
+| atoms | readonly AtomNodeDefinition[] | Optional | Custom React renderers for block atom types in the handle schema. See [Custom Atom Nodes](Custom-Atom-Nodes). |
 | remoteSelections | readonly RemoteSelectionDecoration[] | Optional | Awareness decorations for other participants. The collaboration hook creates these for you. |
 
 ### Controlled-content rules
@@ -54,6 +56,7 @@ All props below are declared by NativeRichTextEditorProps. The component also ac
 - A controlled JSON apply is an engine mutation, not a replacement of the handle. Do not use it as a second source of truth for a room handle; spread collaboration.editorBindings instead.
 - valueJSONUpdateMode only affects controlled JSON applies. Ref setContent and setContentJson preserve undo history; clearContent resets it.
 - A room handle in AwaitRemote is intentionally not rendered until an accepted room document is available. It never falls back to a local paragraph.
+- Rebinding a mounted editor from one ready handle to another preserves the native view, focus, keyboard, and a clamped caret selection without showing a loading frame. Rebinding to an AwaitRemote room still shows loading and does not inherit focus.
 
 ### Input value unions
 
@@ -64,6 +67,7 @@ All props below are declared by NativeRichTextEditorProps. The component also ac
 | NativeRichTextEditorValueJSONUpdateMode | replace, reset |
 | NativeRichTextEditorAutoCapitalize | none, sentences, words, characters |
 | NativeRichTextEditorKeyboardType | default, email-address, numeric, phone-pad, ascii-capable, numbers-and-punctuation, url, number-pad, name-phone-pad, decimal-pad, twitter, web-search, visible-password, ascii-capable-number-pad |
+| NativeRichTextEditorAndroidInputOptions | `privateImeOptions?: string` |
 
 `NativeRichTextEditorFocusPreservingRefs` accepts one `NativeRichTextEditorFocusPreservingRef` or a readonly array. Each ref must resolve to a native element with `measureInWindow`, such as a React Native `View` or `Pressable`. See [Toolbar Setup](Toolbar-Setup#external-focus-preserving-controls) for an example.
 
@@ -82,7 +86,7 @@ Pass a React ref typed as NativeRichTextEditorRef. Ref methods target the mounte
 | toggleHeading(level) | void | Toggle heading level 1 through 6. |
 | toggleList(listType) | void | Toggle a list whose schema name is supplied by the caller. |
 | indentListItem(), outdentListItem() | void | Change the current list-item nesting. |
-| insertNode(nodeType) | void | Insert a void node, such as horizontalRule. |
+| insertNode(nodeType) | void | Insert a void node with its schema defaults, such as `horizontal_rule` or a custom atom. |
 | insertImage(src, attrs?) | void | Insert the standard block image with optional alt, title, width, and height. |
 | insertText(text) | void | Insert text at the current cursor. |
 | insertContentHtml(html), insertContentJson(doc) | void | Insert an HTML or JSON fragment at the current selection. |
@@ -133,7 +137,7 @@ Use the remoteSelections from useYjsCollaboration rather than recreating it from
 
 ## Toolbar behavior
 
-DEFAULT_EDITOR_TOOLBAR_ITEMS is: bold, italic, underline, strike, blockquote; a separator; bullet and ordered lists, indent and outdent, hardBreak, horizontalRule; a separator; undo and redo. It contains no default link or image button.
+DEFAULT_EDITOR_TOOLBAR_ITEMS is: bold, italic, underline, strike, blockquote; a separator; `bullet_list` and `ordered_list`, indent and outdent, `hard_break`, `horizontal_rule`; a separator; undo and redo. It contains no default link or image button.
 
 Link is disabled without a permitted link mark and onRequestLink. Image is disabled without an insertable image node and onRequestImage. For groups, each child's enabled state is calculated independently; an expand group reveals its action-resolvable children inline and a menu group presents them in a menu. See [Toolbar Setup](Toolbar-Setup) and [EditorToolbar Reference](EditorToolbar-Reference).
 
@@ -144,4 +148,5 @@ Link is disabled without a permitted link mark and onRequestLink. Image is disab
 - [Links and Images](Links-and-Images)
 - [Collaboration](Collaboration)
 - [External Text Composition](External-Text-Composition)
+- [Custom Atom Nodes](Custom-Atom-Nodes)
 - [Types and Events Reference](Types-and-Events-Reference)

@@ -5,9 +5,11 @@ React Native Prose Editor contains native iOS and Android code built with Expo M
 ## Published peer dependencies
 
 - Expo 52 or later
+- React Native 0.76 or later
+- React 18 or later
 - `@expo/vector-icons` 14 or later
 
-Your host app also supplies its React and React Native runtime. The checked-in v1 example is currently validated with Expo SDK 57, React Native 0.86, and React 19.2.3; these are example/validation versions, not published minimum versions. SDK 57 uses the New Architecture and requires iOS 16.4+ and Android 7+. `NativeProseViewer` is New Architecture-only.
+The checked-in v1 example is currently validated with Expo SDK 57, React Native 0.86, and React 19.2.3; these are example/validation versions, not published minimum versions. The package supports iOS 16.4+ and Android 7+ (API 24). `NativeProseViewer` is New Architecture-only.
 
 ## Android: React Native New Architecture required
 

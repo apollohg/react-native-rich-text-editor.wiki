@@ -61,6 +61,7 @@ const imageLoadingPolicy = {
   maxConcurrentRequests: 2,
   maxPendingRequests: 16,
   maxDecodeDimensionPx: 2_048,
+  maxDecodedBytes: 16 * 1024 * 1024,
 };
 
 <NativeRichTextEditor
@@ -78,10 +79,13 @@ const imageLoadingPolicy = {
 | `maxConcurrentRequests` | 2 | 16 |
 | `maxPendingRequests` | 64 | 512 |
 | `maxDecodeDimensionPx` | 2,048 px | 8,192 px |
+| `maxDecodedBytes` | 32 MiB | 256 MiB |
 
 Every image-policy value follows the same positive-safe-integer rule. An invalid policy throws `NativeEditorBoundaryError` code `"IMAGE_POLICY_INVALID"`. For a text-first preview, set `renderImages={false}` on the viewer: image blocks remain in layout but native code makes no image resource requests. `allowBase64Images` is separately opt-in and defaults to `false`; enable it only when your input and size policy explicitly permit data URLs.
 
-Treat timeouts, bytes, decode bounds, queue capacity, and URL trust as separate controls. Increasing only a timeout does not raise the source-size ceiling; increasing concurrency does not make oversized images valid.
+`maxDecodedBytes` bounds the decoded pixel memory retained by one editor or viewer, independently of compressed `maxSourceBytes` and pixel dimensions. Android also coordinates process and request ownership around this per-view budget.
+
+Treat timeouts, source bytes, decoded bytes, dimensions, queue capacity, and URL trust as separate controls. Increasing only a timeout does not raise the source-size ceiling; increasing concurrency does not make oversized images valid.
 
 ## Parse legacy boundary envelopes
 

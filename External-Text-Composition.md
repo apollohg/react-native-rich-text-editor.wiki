@@ -95,7 +95,7 @@ The editor captures its current text selection when composition begins:
 - A text range is replaced by the committed text.
 - A node or all-document selection cannot begin an external composition.
 
-Provisional `update()` calls affect only the native presentation. They do not mutate the document, create undo entries, publish collaboration updates, or invoke content callbacks.
+Provisional `update()` calls affect only the native presentation. They do not mutate the document, create undo entries, publish collaboration updates, or invoke content callbacks. The empty-editor placeholder stays hidden while provisional text is visible.
 
 A changed `commit()` produces one normal typed transaction and one undo boundary. An unchanged or fully filtered commit succeeds without a local content update. Normal document policy—including `readOnly`, `maxLength`, `inputFilter`, schema validation, and resource limits—still applies.
 

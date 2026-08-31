@@ -1,6 +1,6 @@
 # Types and Events Reference
 
-This is the lookup page for package-root shared state, collaboration, and addon exports. The component-specific props and events are on [NativeRichTextEditor Reference](NativeRichTextEditor-Reference), [NativeProseViewer Reference](NativeProseViewer-Reference), and [EditorToolbar Reference](EditorToolbar-Reference).
+This is the lookup page for package-root shared state, custom atom, collaboration, and addon exports. The component-specific props and events are on [NativeRichTextEditor Reference](NativeRichTextEditor-Reference), [NativeProseViewer Reference](NativeProseViewer-Reference), and [EditorToolbar Reference](EditorToolbar-Reference).
 
 ## Document state and rendering
 
@@ -12,11 +12,30 @@ This is the lookup page for package-root shared state, collaboration, and addon 
 | ReadonlyActiveState | Recursively immutable ActiveState supplied by atomic render snapshots and editor callbacks. |
 | HistoryState | canUndo and canRedo booleans. |
 | EditorUpdate | renderElements; optional renderBlocks and renderPatch; selection, activeState, historyState; optional documentVersion. |
+| RenderElement | Prepared native render element. Void blocks may carry optional `atomId` identity in addition to node type, attrs, and document position. |
 | RenderBlocksPatch | startIndex, deleteCount, renderBlocks. It replaces a contiguous range of prepared render blocks. |
 | NativeEditorV2AtomicRenderSnapshot | Immutable union containing either renderBlocks with renderPatch null, or renderBlocks null with a RenderBlocksPatch. It also contains selection, activeState, historyState, documentVersion, stateRevision, scalarLength, and documentIsEmpty. |
 | CollaborationPeer | clientId string, isLocal boolean, state record or null. |
 
 Render blocks are native implementation payloads carried by the root-exported snapshot and patch types. They are not a React component tree or a second document format. Use DocumentJSON for persistence and editor/viewer content.
+
+## Custom atoms
+
+| Export | Contract |
+| --- | --- |
+| AtomComponent / AtomComponentProps | React component receiving attrs, selected, nodeType, and asynchronous updateAttrs(partial). |
+| AtomNodeConfig / AtomNodeDefinition | Definition input and compiled block-atom result from defineAtomNode(). |
+| SerializedEditorAtoms / serializeEditorAtoms() | Native-boundary registration payload containing node types and estimated heights. |
+| AtomUpdateAttrsErrorCode | not-applicable, stale-revision, not-ready, or engine-error. |
+| AtomUpdateAttrsError | Typed updateAttrs rejection with one AtomUpdateAttrsErrorCode. |
+| AtomInstance | Mounted identity, nodeType, attrs, and docPos derived from render blocks. |
+| collectAtomInstances() | Collects registered custom void blocks from prepared render blocks. |
+| applyRenderPatch() | Applies one RenderBlocksPatch to previous blocks. |
+| atomSelected() | Tests whether a Selection covers an atom document position. |
+| DEFAULT_ATOM_CHIP_HEIGHT | Fallback chip height, 32. |
+| NATIVE_VOID_BLOCK_TYPES | Built-in native void-block names skipped unless explicitly registered. |
+
+Most applications use only `defineAtomNode`, `withAtomsSchema`, `AtomComponentProps`, `AtomUpdateAttrsError`, and `NativeRichTextEditor.atoms`. See [Custom Atom Nodes](Custom-Atom-Nodes) for the complete lifecycle and persistence contract.
 
 ## External text composition
 
@@ -101,7 +120,7 @@ The hook intentionally does not return a controlled valueJSON or a JavaScript se
 | withMentionsSchema(schema) | Adds that node unless a node named mention already exists. |
 | buildMentionFragmentJson(attrs, descriptor?) | Builds a one-mention JSON fragment using the active document-root name. |
 | EditorAddons | mentions?: MentionsAddonConfig. |
-| MentionsAddonConfig | trigger?, fixed suggestions?, theme?, resolveSelectionAttrs?, resolveTheme?, onQueryChange?, onSelect?. |
+| MentionsAddonConfig | trigger?, suggestions?, theme?, resolveSelectionAttrs?, resolveTheme?, onQueryChange?, onSelect?. |
 | MentionSuggestion | key, title, optional subtitle, label, attrs. |
 | MentionQueryChangeEvent | query, trigger, anchor/head range, isActive, optional documentVersion. |
 | MentionSelectionAttrsEvent | trigger, suggestion, attrs, anchor/head range, optional documentVersion. |
@@ -109,7 +128,7 @@ The hook intentionally does not return a controlled valueJSON or a JavaScript se
 | MentionSelectEvent | trigger, suggestion, attrs, optional documentVersion. |
 | EditorAddonEvent | Native event union: mentionsQueryChange, mentionsSelectRequest, or mentionsSelect. |
 
-The v1 document-handle editor binding does not forward onQueryChange, onSelect, resolveSelectionAttrs, or resolveTheme. The types describe event/configuration shapes, not a delivered asynchronous-query workflow. Keep editor suggestions fixed or replace the addons object from normal React state; see [Mentions](Mentions).
+The editor forwards `onQueryChange` and `onSelect`. It calls `resolveSelectionAttrs` immediately before insertion and validates/persists the value from `resolveTheme` as `mentionTheme`. Update `addons.mentions.suggestions` from normal React state when a query needs a new result set; see [Mentions](Mentions).
 
 ## Where each root export lives
 
@@ -120,6 +139,7 @@ The v1 document-handle editor binding does not forward onQueryChange, onSelect, 
 | EditorToolbar, items, groups, icons, default values | [EditorToolbar Reference](EditorToolbar-Reference) |
 | EditorTheme and all exported theme tokens | [EditorTheme Reference](EditorTheme-Reference) |
 | Document handle, hook, schemas, policies, limits, errors | [Document API Reference](Document-API-Reference) |
+| Custom atom definitions, components, updates, and render helpers | [Custom Atom Nodes](Custom-Atom-Nodes) |
 | Shared document state, external text composition, awareness, Yjs controller, transport, mentions | This page |
 
 ## Related pages
