@@ -6,7 +6,7 @@
 
 `react-native-rich-text-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, and Yjs collaboration.
 
-Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once, choose its initial document and engine policy there, mount `NativeRichTextEditor` with it, and destroy it when its owner unmounts.
+Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once, choose its initial document and engine policy there, mount `RichTextEditor` with it, and destroy it when its owner unmounts.
 
 ## Start here
 
@@ -41,8 +41,8 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 
 ## API reference
 
-- [NativeRichTextEditor Reference](NativeRichTextEditor-Reference)
-- [NativeProseViewer Reference](NativeProseViewer-Reference)
+- [RichTextEditor Reference](RichTextEditor-Reference)
+- [RichTextViewer Reference](RichTextViewer-Reference)
 - [EditorToolbar Reference](EditorToolbar-Reference)
 - [EditorTheme Reference](EditorTheme-Reference)
 - [Document API Reference](Document-API-Reference)

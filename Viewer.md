@@ -1,13 +1,13 @@
 # Viewer
 
-`NativeProseViewer` is the read-only Fabric renderer for HTML and ProseMirror JSON. It prepares and measures native layout directly; it does not create an editable document handle. The viewer is New Architecture-only and requires a host with a finite positive width.
+`RichTextViewer` is the read-only Fabric renderer for HTML and ProseMirror JSON. It prepares and measures native layout directly; it does not create an editable document handle. The viewer is New Architecture-only and requires a host with a finite positive width.
 
 ## Render one source
 
 Supply exactly one of `contentJSON` or `contentHTML`. JSON may be a `DocumentJSON` object or an already serialized JSON string. Use the same schema that produced custom content.
 
 ```tsx
-import { NativeProseViewer, type DocumentJSON } from 'react-native-rich-text-editor';
+import { RichTextViewer, type DocumentJSON } from 'react-native-rich-text-editor';
 
 const content: DocumentJSON = {
   type: 'doc',
@@ -21,7 +21,7 @@ const content: DocumentJSON = {
 
 export function NotePreview() {
   return (
-    <NativeProseViewer
+    <RichTextViewer
       contentJSON={content}
       style={{ width: '100%' }}
       onPressLink={({ href }) => openTrustedLink(href)}
@@ -34,7 +34,7 @@ export function NotePreview() {
 Use `contentHTML` for an HTML source instead:
 
 ```tsx
-<NativeProseViewer contentHTML='<p>Read-only <strong>HTML</strong>.</p>' />
+<RichTextViewer contentHTML='<p>Read-only <strong>HTML</strong>.</p>' />
 ```
 
 The TypeScript props deliberately make the two source choices exclusive. Keep the JSON object identity stable when its content has not changed so the wrapper can reuse its serialized representation.
@@ -54,7 +54,7 @@ The final rendered element does not add its trailing block or list spacing to th
 `enableLinkTaps` defaults to `true`, but a link becomes actionable only when `onPressLink` is supplied. Without that callback, link text remains readable static text and does not expose a tappable accessibility action. Set `enableLinkTaps={false}` to suppress interaction even when a callback exists:
 
 ```tsx
-<NativeProseViewer
+<RichTextViewer
   contentJSON={content}
   enableLinkTaps
   onPressLink={({ href, text }) => {
@@ -67,7 +67,7 @@ The final rendered element does not add its trailing block or list spacing to th
 For mentions, the viewer adds the standard mention schema node itself. `prefix` controls a rendered prefix override, while `trigger` is available when the document's mention convention needs to be declared. A mention becomes actionable only when `addons.mentions.onPress` is supplied. The callback receives the native document position, label, and parsed node attributes.
 
 ```tsx
-<NativeProseViewer
+<RichTextViewer
   contentJSON={content}
   addons={{
     mentions: {
@@ -88,7 +88,7 @@ For mentions, the viewer adds the standard mention schema node itself. `prefix` 
 `renderImages` defaults to `true`. Set it to `false` for text-only or low-bandwidth views; image blocks remain part of layout but no image resources are requested. `allowBase64Images` defaults to `false` and controls whether base64 image input is permitted for this viewer. `imageLoadingPolicy` applies bounded fetch, queue, timeout, byte, decode-size, and concurrency rules; [Production Limits and Errors](Production-Limits-and-Errors) lists its defaults and hard ceilings.
 
 ```tsx
-<NativeProseViewer
+<RichTextViewer
   contentJSON={content}
   renderImages={false}
   fontEnvironmentRevision={fontRevision}
@@ -125,4 +125,4 @@ The native accessibility tree follows document and inline order. Headings expose
 | `fontEnvironmentRevision` | `0` | Bump to invalidate layout after an external font-environment change. |
 | `addons.mentions` | none | Viewer mention prefix, theme, and press handling. |
 
-For the full prop and event type signatures, see [NativeProseViewer Reference](NativeProseViewer-Reference).
+For the full prop and event type signatures, see [RichTextViewer Reference](RichTextViewer-Reference).

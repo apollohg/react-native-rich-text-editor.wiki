@@ -1,12 +1,12 @@
 # External Text Composition
 
-External text composition lets a consumer display provisional text directly inside `NativeRichTextEditor`, revise it in place, and either commit or cancel it.
+External text composition lets a consumer display provisional text directly inside `RichTextEditor`, revise it in place, and either commit or cancel it.
 
 The package does not provide the external text source. It provides the editor integration needed to present provisional text without treating each revision as a document edit.
 
 ## Availability
 
-The API is available through `NativeRichTextEditorRef` on iOS and Android:
+The API is available through `RichTextEditorRef` on iOS and Android:
 
 ```ts
 supportsExternalTextComposition(): boolean;
@@ -118,7 +118,7 @@ See [Production Limits and Errors](Production-Limits-and-Errors) for typed error
 
 ## Related pages
 
-- [NativeRichTextEditor Reference](NativeRichTextEditor-Reference)
+- [RichTextEditor Reference](RichTextEditor-Reference)
 - [Types and Events Reference](Types-and-Events-Reference)
 - [Content and State](Content-and-State)
 - [Collaboration](Collaboration)

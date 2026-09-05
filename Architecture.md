@@ -13,7 +13,7 @@ React Native Prose Editor has one document-semantic core and two native UI imple
 
 ## React Native and document sessions
 
-createNativeEditorDocumentHandle serializes the creation config, creates one native session, and returns the nominal handle. NativeRichTextEditor, useNativeEditorDocument, and useYjsCollaboration all bind to that one session by editorId.
+createNativeEditorDocumentHandle serializes the creation config, creates one native session, and returns the nominal handle. RichTextEditor, useNativeEditorDocument, and useYjsCollaboration all bind to that one session by editorId.
 
 The React layer owns:
 
@@ -58,7 +58,7 @@ Keep a bug in the layer that owns its invariant:
 
 The editor asks Rust for prepared render blocks and state. Platform editor views turn those blocks into editable native content, selections, toolbar state, and image/mention presentation.
 
-NativeProseViewer takes a different path. Its Fabric component accepts one HTML or JSON source plus serialized schema/theme/configuration, compiles/prepares native layout, measures against its width, draws the result, and publishes native interactions. The viewer has its own prepared-layout registries and caches; it never binds an editable document handle.
+RichTextViewer takes a different path. Its Fabric component accepts one HTML or JSON source plus serialized schema/theme/configuration, compiles/prepares native layout, measures against its width, draws the result, and publishes native interactions. The viewer has its own prepared-layout registries and caches; it never binds an editable document handle.
 
 The viewer does not mount consumer atom components. A custom void node is drawn through the viewer's native fallback, while the editor uses either the registered component or a built-in chip when no matching renderer is supplied.
 

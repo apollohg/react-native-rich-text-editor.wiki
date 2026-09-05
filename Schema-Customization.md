@@ -58,7 +58,7 @@ const articleSchema = defineSchema({
 const articleDescriptor = resolveDocumentDescriptor(articleSchema);
 ```
 
-`articleDescriptor.documentNodeName` is `article`. Pass `articleSchema` to the handle and every `NativeProseViewer` that renders its content.
+`articleDescriptor.documentNodeName` is `article`. Pass `articleSchema` to the handle and every `RichTextViewer` that renders its content.
 
 ### `SchemaSpec`
 

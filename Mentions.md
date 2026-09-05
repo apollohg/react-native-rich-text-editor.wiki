@@ -13,11 +13,11 @@ import {
   buildMentionFragmentJson,
   createNativeEditorDocumentHandle,
   defaultSchema,
-  NativeRichTextEditor,
+  RichTextEditor,
   resolveDocumentDescriptor,
   withMentionsSchema,
   type MentionSuggestion,
-  type NativeRichTextEditorRef,
+  type RichTextEditorRef,
 } from 'react-native-rich-text-editor';
 
 const schema = withMentionsSchema(defaultSchema);
@@ -39,7 +39,7 @@ const suggestions: readonly MentionSuggestion[] = [
 ];
 
 export function MentionEditor() {
-  const editorRef = useRef<NativeRichTextEditorRef>(null);
+  const editorRef = useRef<RichTextEditorRef>(null);
   const documentHandle = useMemo(
     () =>
       createNativeEditorDocumentHandle({
@@ -67,7 +67,7 @@ export function MentionEditor() {
 
   return (
     <>
-      <NativeRichTextEditor
+      <RichTextEditor
         ref={editorRef}
         documentHandle={documentHandle}
         addons={{
@@ -100,7 +100,7 @@ Use `mentionNodeSpec()` only when you need to inspect or extend the standard nod
 Use `addons.mentions.theme` for the inline node and suggestion controls. The theme separates the persisted node presentation from the suggestion container and rows.
 
 ```tsx
-<NativeRichTextEditor
+<RichTextEditor
   documentHandle={documentHandle}
   addons={{
     mentions: {
@@ -125,7 +125,7 @@ Use `addons.mentions.theme` for the inline node and suggestion controls. The the
 />
 ```
 
-`EditorMentionTheme.node` has text color, background, font weight, and border fields. The editor's text-span node ignores borders; `NativeProseViewer` draws them. `suggestions` styles the container, and `suggestions.option` styles each normal or highlighted row.
+`EditorMentionTheme.node` has text color, background, font weight, and border fields. The editor's text-span node ignores borders; `RichTextViewer` draws them. `suggestions` styles the container, and `suggestions.option` styles each normal or highlighted row.
 
 ## Query and insertion callbacks
 
@@ -142,12 +142,12 @@ Use `addons.mentions.theme` for the inline node and suggestion controls. The the
 
 ## Render mentions in a viewer
 
-`NativeProseViewer` automatically composes its schema with the standard mention node. Give its mention addon a display prefix and an `onPress` handler for application navigation.
+`RichTextViewer` automatically composes its schema with the standard mention node. Give its mention addon a display prefix and an `onPress` handler for application navigation.
 
 ```tsx
-import { NativeProseViewer } from 'react-native-rich-text-editor';
+import { RichTextViewer } from 'react-native-rich-text-editor';
 
-<NativeProseViewer
+<RichTextViewer
   contentJSON={savedDocument}
   addons={{
     mentions: {

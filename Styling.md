@@ -15,7 +15,7 @@ The examples below assume `documentHandle` is the long-lived handle created in [
 
 ```tsx
 import {
-  NativeRichTextEditor,
+  RichTextEditor,
   type EditorTheme,
 } from 'react-native-rich-text-editor';
 
@@ -47,7 +47,7 @@ const theme: EditorTheme = {
   links: { color: '#0369a1', underline: true },
 };
 
-<NativeRichTextEditor
+<RichTextEditor
   documentHandle={documentHandle}
   style={{ minHeight: 240, borderWidth: 1, borderColor: '#d1d5db' }}
   containerStyle={{ marginHorizontal: 16 }}

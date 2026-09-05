@@ -2,7 +2,7 @@
 
 Custom atoms are schema-declared block void nodes whose editable presentation is a React component supplied by the application. Use them for persisted, interactive document objects such as counters, status cards, embeds, or structured controls that do not contain editable prose.
 
-The schema owns the node and its attributes. `NativeRichTextEditor` owns mounting the component into the native text layout. The component can update declared attributes through a revision-guarded document transaction, so its state survives JSON or HTML persistence, undo, collaboration, and a later editing session.
+The schema owns the node and its attributes. `RichTextEditor` owns mounting the component into the native text layout. The component can update declared attributes through a revision-guarded document transaction, so its state survives JSON or HTML persistence, undo, collaboration, and a later editing session.
 
 ## Define and mount an atom
 
@@ -17,10 +17,10 @@ import {
   defaultSchema,
   defineAtomNode,
   defineSchema,
-  NativeRichTextEditor,
+  RichTextEditor,
   withAtomsSchema,
   type AtomComponentProps,
-  type NativeRichTextEditorRef,
+  type RichTextEditorRef,
 } from 'react-native-rich-text-editor';
 
 function CounterCard({ attrs, selected, updateAttrs }: AtomComponentProps) {
@@ -65,7 +65,7 @@ const counterCard = defineAtomNode({
 const schema = withAtomsSchema(defaultSchema, [counterCard]);
 
 export function CounterEditor() {
-  const editorRef = useRef<NativeRichTextEditorRef>(null);
+  const editorRef = useRef<RichTextEditorRef>(null);
   const documentHandle = useMemo(
     () =>
       createNativeEditorDocumentHandle({
@@ -78,7 +78,7 @@ export function CounterEditor() {
   useEffect(() => () => documentHandle.destroy(), [documentHandle]);
 
   return (
-    <NativeRichTextEditor
+    <RichTextEditor
       ref={editorRef}
       documentHandle={documentHandle}
       atoms={[counterCard]}
@@ -207,7 +207,7 @@ Every declared attribute must have a mapping. Mapping targets must be unique and
 ## Current limits
 
 - Atoms are block-level and editor-only in this version.
-- `NativeProseViewer` renders its native void-node fallback; it does not mount the consumer React component.
+- `RichTextViewer` renders its native void-node fallback; it does not mount the consumer React component.
 - Atom components are not virtualized. Avoid mounting an unbounded number of expensive components in one editor.
 - The React component controls its own visual accessibility and interactive children. Use ordinary React Native controls such as `Pressable`; the document engine still owns node selection, deletion, attributes, undo, and collaboration.
 

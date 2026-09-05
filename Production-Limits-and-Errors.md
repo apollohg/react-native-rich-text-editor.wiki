@@ -39,10 +39,10 @@ Each supplied value must be a positive safe integer no larger than its hard ceil
 
 Use limits appropriate to the product rather than copying the hard ceilings. For example, an issue-comment editor can cap documents far below a long-form publishing editor; a collaboration room also needs an encoded-state budget that accommodates its expected history. A lower cap can reject formerly accepted documents, so keep limits stable for a persisted document family and communicate migrations explicitly.
 
-`NativeProseViewer` has no editable handle, but it accepts the same `resourceLimits` object directly. Give a viewer rendering untrusted content the same deliberate resource budget as the source that produces it. Its prop resolver is a separate JavaScript path and can throw the legacy `NativeEditorBoundaryError`; do not use that class to catch invalid handle-create limits.
+`RichTextViewer` has no editable handle, but it accepts the same `resourceLimits` object directly. Give a viewer rendering untrusted content the same deliberate resource budget as the source that produces it. Its prop resolver is a separate JavaScript path and can throw the legacy `NativeEditorBoundaryError`; do not use that class to catch invalid handle-create limits.
 
 ```tsx
-<NativeProseViewer
+<RichTextViewer
   contentJSON={document}
   resourceLimits={{ maxInputBytes: 8 * 1024 * 1024, maxDocumentNodes: 25_000 }}
 />
@@ -50,7 +50,7 @@ Use limits appropriate to the product rather than copying the hard ceilings. For
 
 ## Bound remote image work
 
-`imageLoadingPolicy` is a per-view loading budget for both `NativeRichTextEditor` and `NativeProseViewer`. It constrains remote image source size, time spent connecting and reading, total request lifetime, queued work, concurrent work, and decode dimensions. It does not turn an untrusted host into a trusted one: use your own URL allowlist or proxy when the product requires it.
+`imageLoadingPolicy` is a per-view loading budget for both `RichTextEditor` and `RichTextViewer`. It constrains remote image source size, time spent connecting and reading, total request lifetime, queued work, concurrent work, and decode dimensions. It does not turn an untrusted host into a trusted one: use your own URL allowlist or proxy when the product requires it.
 
 ```tsx
 const imageLoadingPolicy = {
@@ -64,7 +64,7 @@ const imageLoadingPolicy = {
   maxDecodedBytes: 16 * 1024 * 1024,
 };
 
-<NativeRichTextEditor
+<RichTextEditor
   documentHandle={documentHandle}
   imageLoadingPolicy={imageLoadingPolicy}
 />
@@ -121,7 +121,7 @@ Useful boundary codes include `INPUT_LIMIT_EXCEEDED`, `DOCUMENT_PARSE_FAILED`, `
 
 Do not use `parseNativeBoundaryError()` around document-handle creation or other v2 bridge calls. They throw typed `NativeEditorV2ErrorBase` subclasses instead. In particular, invalid `limits.resource` at creation is `NativeEditorV2BoundaryError`, while an invalid `imageLoadingPolicy` resolved by an editor/viewer prop is a legacy `NativeEditorBoundaryError` with code `"IMAGE_POLICY_INVALID"`.
 
-Viewer errors are different: `NativeProseViewer` sends `{ domain, code, message, fatal }` to its `onError` callback. They are rendering events, not thrown v2 exceptions. A fatal viewer error needs corrected/replaced content or configuration; a non-fatal resource failure can be logged while the text remains usable.
+Viewer errors are different: `RichTextViewer` sends `{ domain, code, message, fatal }` to its `onError` callback. They are rendering events, not thrown v2 exceptions. A fatal viewer error needs corrected/replaced content or configuration; a non-fatal resource failure can be logged while the text remains usable.
 
 ## Handle typed v2 errors by domain
 

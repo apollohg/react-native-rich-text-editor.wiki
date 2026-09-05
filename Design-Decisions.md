@@ -38,7 +38,7 @@ Native appearance is not a portable caller-controlled geometry mode. On iOS it n
 
 ## The viewer is a dedicated Fabric renderer
 
-Read-only rendering does not reuse an editable document handle. NativeProseViewer compiles/prepares native layout from an HTML/JSON source and integrates with Fabric measurement, prepared-layout caching, drawing, and native accessibility/interaction.
+Read-only rendering does not reuse an editable document handle. RichTextViewer compiles/prepares native layout from an HTML/JSON source and integrates with Fabric measurement, prepared-layout caching, drawing, and native accessibility/interaction.
 
 This keeps list measurement and rendering independent of an editor session, but requires New Architecture and a finite width.
 

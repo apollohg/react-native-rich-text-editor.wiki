@@ -1,6 +1,6 @@
 # Getting Started
 
-`NativeRichTextEditor` renders and edits a `NativeEditorDocumentHandle`. The handle is the document session: it owns initial content, schema, engine policy, and resource limits. Create it once for the screen or document, then destroy it when that owner unmounts.
+`RichTextEditor` renders and edits a `NativeEditorDocumentHandle`. The handle is the document session: it owns initial content, schema, engine policy, and resource limits. Create it once for the screen or document, then destroy it when that owner unmounts.
 
 ## Smallest editor
 
@@ -10,7 +10,7 @@ This complete component creates a local HTML document and uses the built-in keyb
 import { useEffect, useMemo } from 'react';
 import {
   createNativeEditorDocumentHandle,
-  NativeRichTextEditor,
+  RichTextEditor,
 } from 'react-native-rich-text-editor';
 
 export function NoteEditor() {
@@ -28,7 +28,7 @@ export function NoteEditor() {
   useEffect(() => () => documentHandle.destroy(), [documentHandle]);
 
   return (
-    <NativeRichTextEditor
+    <RichTextEditor
       documentHandle={documentHandle}
       placeholder="Write something…"
       style={{ minHeight: 180 }}
@@ -59,7 +59,7 @@ There are no `initialContent`, `initialJSON`, `schema`, or `allowBase64Images` e
 `heightBehavior` defaults to `"autoGrow"`, which publishes the native content height into layout as content changes and expands the editor to fit it. This works well when the parent screen owns scrolling.
 
 ```tsx
-<NativeRichTextEditor
+<RichTextEditor
   documentHandle={documentHandle}
   heightBehavior="autoGrow"
 />
@@ -68,7 +68,7 @@ There are no `initialContent`, `initialJSON`, `schema`, or `allowBase64Images` e
 Use `heightBehavior="fixed"` with an explicit React Native height when the editor should scroll inside its own frame:
 
 ```tsx
-<NativeRichTextEditor
+<RichTextEditor
   documentHandle={documentHandle}
   heightBehavior="fixed"
   style={{ height: 280 }}

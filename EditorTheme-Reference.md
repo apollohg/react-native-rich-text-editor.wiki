@@ -59,7 +59,7 @@ Mention styling is not an `EditorTheme` field. Configure `EditorMentionTheme` th
 | EditorMentionSuggestionsTheme | backgroundColor, borderColor, borderWidth, borderRadius, shadowColor, option |
 | EditorMentionSuggestionOptionTheme | textColor, secondaryTextColor, backgroundColor, borderColor, borderWidth, borderRadius, fontWeight, highlightedBackgroundColor, highlightedTextColor |
 
-The editor renders mention nodes with text spans, so node border fields apply to `NativeProseViewer` but not the editor. `resolveTheme` can persist an individual `mentionTheme` attribute that overrides the addon base style for that mention. See [Mentions](Mentions).
+The editor renders mention nodes with text spans, so node border fields apply to `RichTextViewer` but not the editor. `resolveTheme` can persist an individual `mentionTheme` attribute that overrides the addon base style for that mention. See [Mentions](Mentions).
 
 ## Toolbar
 
@@ -79,7 +79,7 @@ EditorToolbarAppearance chooses chrome treatment, not which toolbar API is used.
 
 For custom appearance, iOS fallbacks are keyboardOffset 0, horizontalInset 0, borderRadius 0, borderWidth 0.5, and buttonBorderRadius 8. Android custom fallbacks are keyboardOffset 0, horizontalInset 0, borderRadius 0, borderWidth 1, and buttonBorderRadius 6. Use custom appearance and explicit tokens when both radius values must remain caller-controlled across platforms.
 
-The standalone React EditorToolbar has its own presentation fallbacks: height 40, white background, separator/border #E5E5EA, normal button #666666, active #007AFF, disabled #C7C7CC, transparent idle background, active background rgba(0, 122, 255, 0.12), and button radius 6. Without an explicit disabled background, a disabled button retains the fill for its active or idle state. Its showTopBorder resolves from the prop, then theme.showTopBorder, then true. NativeRichTextEditor inline placement explicitly defaults that top border to false unless theme.toolbar.showTopBorder is set.
+The standalone React EditorToolbar has its own presentation fallbacks: height 40, white background, separator/border #E5E5EA, normal button #666666, active #007AFF, disabled #C7C7CC, transparent idle background, active background rgba(0, 122, 255, 0.12), and button radius 6. Without an explicit disabled background, a disabled button retains the fill for its active or idle state. Its showTopBorder resolves from the prop, then theme.showTopBorder, then true. RichTextEditor inline placement explicitly defaults that top border to false unless theme.toolbar.showTopBorder is set.
 
 Every toolbar leaf or group may set `buttonStyle: EditorToolbarButtonStyle`. Its `iconSize`, idle/active/disabled colors and backgrounds, and `borderRadius` override the matching theme fields for that one button across React, iOS, and Android. See [EditorToolbar Reference](EditorToolbar-Reference#per-button-style).
 
@@ -87,5 +87,5 @@ Every toolbar leaf or group may set `buttonStyle: EditorToolbarButtonStyle`. Its
 
 - [Styling](Styling)
 - [EditorToolbar Reference](EditorToolbar-Reference)
-- [NativeProseViewer Reference](NativeProseViewer-Reference)
+- [RichTextViewer Reference](RichTextViewer-Reference)
 - [Mentions](Mentions)

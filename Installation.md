@@ -15,7 +15,7 @@ Existing releases under the old name remain available. You can keep your current
 - React 18 or later
 - `@expo/vector-icons` 14 or later
 
-The checked-in v1 example is currently validated with Expo SDK 57, React Native 0.86, and React 19.2.3; these are example/validation versions, not published minimum versions. The package supports iOS 16.4+ and Android 7+ (API 24). `NativeProseViewer` is New Architecture-only.
+The checked-in v1 example is currently validated with Expo SDK 57, React Native 0.86, and React 19.2.3; these are example/validation versions, not published minimum versions. The package supports iOS 16.4+ and Android 7+ (API 24). `RichTextViewer` is New Architecture-only.
 
 ## Android: React Native New Architecture required
 

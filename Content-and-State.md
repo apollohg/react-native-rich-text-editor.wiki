@@ -1,6 +1,6 @@
 # Content and State
 
-In v1, a `NativeEditorDocumentHandle` is the document's owner. It fixes the initial document, schema, editing policy, and limits at creation time. A mounted `NativeRichTextEditor` binds to that same handle; a collaboration controller must bind to the same handle too.
+In v1, a `NativeEditorDocumentHandle` is the document's owner. It fixes the initial document, schema, editing policy, and limits at creation time. A mounted `RichTextEditor` binds to that same handle; a collaboration controller must bind to the same handle too.
 
 Create a handle once with `useMemo` (or another lifetime owner) and destroy it on cleanup. Do not create one during every render.
 
@@ -8,7 +8,7 @@ Create a handle once with `useMemo` (or another lifetime owner) and destroy it o
 import { useEffect, useMemo } from 'react';
 import {
   createNativeEditorDocumentHandle,
-  NativeRichTextEditor,
+  RichTextEditor,
 } from 'react-native-rich-text-editor';
 
 export function DraftEditor() {
@@ -22,7 +22,7 @@ export function DraftEditor() {
 
   useEffect(() => () => documentHandle.destroy(), [documentHandle]);
 
-  return <NativeRichTextEditor documentHandle={documentHandle} />;
+  return <RichTextEditor documentHandle={documentHandle} />;
 }
 ```
 
@@ -34,7 +34,7 @@ export function DraftEditor() {
 | React state or another local store owns the current HTML | Pass controlled `value` and update it from `onContentChange`. |
 | React state or another local store owns ProseMirror JSON | Pass controlled `valueJSON` and update it from `onContentChangeJSON`. |
 | A non-visual document service needs reads, writes, or undo | Use `useNativeEditorDocument` with the shared handle. |
-| Formatting or insertion acts on the current selection | Use a `NativeRichTextEditor` ref. |
+| Formatting or insertion acts on the current selection | Use a `RichTextEditor` ref. |
 | A Yjs room owns the document | Follow [Collaboration](Collaboration); do not add a second app-controlled `valueJSON`. |
 
 ## Initial content and precedence
@@ -72,7 +72,7 @@ Uncontrolled does not mean unobservable. Initialize the handle once, then use ca
 import { useEffect, useMemo } from 'react';
 import {
   createNativeEditorDocumentHandle,
-  NativeRichTextEditor,
+  RichTextEditor,
   type DocumentJSON,
 } from 'react-native-rich-text-editor';
 
@@ -85,7 +85,7 @@ export function UncontrolledDraft({ save }: { save: (json: DocumentJSON) => void
   useEffect(() => () => documentHandle.destroy(), [documentHandle]);
 
   return (
-    <NativeRichTextEditor
+    <RichTextEditor
       documentHandle={documentHandle}
       onContentChangeJSON={save}
     />
@@ -103,7 +103,7 @@ v1 has no generic `onChange` prop. Use `onContentChange` for HTML and `onContent
 import { useEffect, useMemo, useState } from 'react';
 import {
   createNativeEditorDocumentHandle,
-  NativeRichTextEditor,
+  RichTextEditor,
 } from 'react-native-rich-text-editor';
 
 export function ControlledHtmlEditor() {
@@ -116,7 +116,7 @@ export function ControlledHtmlEditor() {
   useEffect(() => () => documentHandle.destroy(), [documentHandle]);
 
   return (
-    <NativeRichTextEditor
+    <RichTextEditor
       documentHandle={documentHandle}
       value={html}
       onContentChange={setHtml}
@@ -128,7 +128,7 @@ export function ControlledHtmlEditor() {
 For JSON, add `valueJSONRevision` when a parent may recreate equivalent object graphs. A stable revision lets the component skip redundant serialization work.
 
 ```tsx
-<NativeRichTextEditor
+<RichTextEditor
   documentHandle={documentHandle}
   valueJSON={documentJson}
   valueJSONRevision={documentVersion}
@@ -208,15 +208,15 @@ An AwaitRemote room is different: it remains loading until accepted room content
 
 ## Imperative editor ref
 
-Use a `NativeRichTextEditorRef` for operations tied to the mounted editor and its current selection:
+Use a `RichTextEditorRef` for operations tied to the mounted editor and its current selection:
 
 ```tsx
 import { useRef } from 'react';
 import { Button } from 'react-native';
 import {
-  NativeRichTextEditor,
+  RichTextEditor,
   type NativeEditorDocumentHandle,
-  type NativeRichTextEditorRef,
+  type RichTextEditorRef,
 } from 'react-native-rich-text-editor';
 
 export function EditorActions({
@@ -224,15 +224,15 @@ export function EditorActions({
 }: {
   documentHandle: NativeEditorDocumentHandle;
 }) {
-  const editorRef = useRef<NativeRichTextEditorRef>(null);
+  const editorRef = useRef<RichTextEditorRef>(null);
 
   return (
     <>
       <Button title="Bold" onPress={() => editorRef.current?.toggleMark('bold')} />
-      <NativeRichTextEditor ref={editorRef} documentHandle={documentHandle} />
+      <RichTextEditor ref={editorRef} documentHandle={documentHandle} />
     </>
   );
 }
 ```
 
-Call the ref from a button or another event handler: `focus()`, `toggleMark('bold')`, `setLink(href)`, `insertImage(src, attrs)`, and `clearContent()` are common examples. The full ref provides focus/blur, mark/link/blockquote/heading/list commands, list indent/outdent, node/text/HTML/JSON/image insertion, whole-document HTML/JSON setters, getters, caret geometry, and undo/redo. See [NativeRichTextEditor Reference](NativeRichTextEditor-Reference) for the complete method list and [Links and Images](Links-and-Images) for link/image workflows.
+Call the ref from a button or another event handler: `focus()`, `toggleMark('bold')`, `setLink(href)`, `insertImage(src, attrs)`, and `clearContent()` are common examples. The full ref provides focus/blur, mark/link/blockquote/heading/list commands, list indent/outdent, node/text/HTML/JSON/image insertion, whole-document HTML/JSON setters, getters, caret geometry, and undo/redo. See [RichTextEditor Reference](RichTextEditor-Reference) for the complete method list and [Links and Images](Links-and-Images) for link/image workflows.

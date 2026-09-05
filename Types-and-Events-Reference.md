@@ -1,6 +1,6 @@
 # Types and Events Reference
 
-This is the lookup page for package-root shared state, custom atom, collaboration, and addon exports. The component-specific props and events are on [NativeRichTextEditor Reference](NativeRichTextEditor-Reference), [NativeProseViewer Reference](NativeProseViewer-Reference), and [EditorToolbar Reference](EditorToolbar-Reference).
+This is the lookup page for package-root shared state, custom atom, collaboration, and addon exports. The component-specific props and events are on [RichTextEditor Reference](RichTextEditor-Reference), [RichTextViewer Reference](RichTextViewer-Reference), and [EditorToolbar Reference](EditorToolbar-Reference).
 
 ## Document state and rendering
 
@@ -35,7 +35,7 @@ Render blocks are native implementation payloads carried by the root-exported sn
 | DEFAULT_ATOM_CHIP_HEIGHT | Fallback chip height, 32. |
 | NATIVE_VOID_BLOCK_TYPES | Built-in native void-block names skipped unless explicitly registered. |
 
-Most applications use only `defineAtomNode`, `withAtomsSchema`, `AtomComponentProps`, `AtomUpdateAttrsError`, and `NativeRichTextEditor.atoms`. See [Custom Atom Nodes](Custom-Atom-Nodes) for the complete lifecycle and persistence contract.
+Most applications use only `defineAtomNode`, `withAtomsSchema`, `AtomComponentProps`, `AtomUpdateAttrsError`, and `RichTextEditor.atoms`. See [Custom Atom Nodes](Custom-Atom-Nodes) for the complete lifecycle and persistence contract.
 
 ## External text composition
 
@@ -104,7 +104,7 @@ NativeCollaborationTransportDiagnostics contains wakeReason, transportState, nex
 | YjsCollaborationState | documentId, status, isConnected, documentJson or null, documentRevision or null, optional lastError. |
 | YjsCollaborationOptions | documentId, handle, transport; optional localAwareness, onPeersChange, onStateChange, onError. |
 | YjsCollaborationController | state, peers, documentHandle; connect, disconnect, reconnect, destroy, updateLocalAwareness, handleSelectionChange, handleFocusChange. |
-| YjsCollaborationEditorBindings | documentHandle, documentRevision, remoteSelections, onFocus, onBlur. Spread this into NativeRichTextEditor. |
+| YjsCollaborationEditorBindings | documentHandle, documentRevision, remoteSelections, onFocus, onBlur. Spread this into RichTextEditor. |
 | UseYjsCollaborationResult | state, peers, isConnected; connect, disconnect, reconnect, updateLocalAwareness, editorBindings. |
 | createYjsCollaborationController(options) | Imperative controller factory. Destroy it before its handle. |
 | useYjsCollaboration(options) | React hook that owns controller subscription and cleanup. |
@@ -134,8 +134,8 @@ The editor forwards `onQueryChange` and `onSelect`. It calls `resolveSelectionAt
 
 | Export family | Reference page |
 | --- | --- |
-| NativeRichTextEditor and its props/ref/callback types | [NativeRichTextEditor Reference](NativeRichTextEditor-Reference) |
-| NativeProseViewer and its props/event/addon types | [NativeProseViewer Reference](NativeProseViewer-Reference) |
+| RichTextEditor and its props/ref/callback types | [RichTextEditor Reference](RichTextEditor-Reference) |
+| RichTextViewer and its props/event/addon types | [RichTextViewer Reference](RichTextViewer-Reference) |
 | EditorToolbar, items, groups, icons, default values | [EditorToolbar Reference](EditorToolbar-Reference) |
 | EditorTheme and all exported theme tokens | [EditorTheme Reference](EditorTheme-Reference) |
 | Document handle, hook, schemas, policies, limits, errors | [Document API Reference](Document-API-Reference) |

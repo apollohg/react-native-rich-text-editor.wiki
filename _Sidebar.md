@@ -25,8 +25,8 @@
 
 ### API Reference
 
-- [NativeRichTextEditor Reference](NativeRichTextEditor-Reference)
-- [NativeProseViewer Reference](NativeProseViewer-Reference)
+- [RichTextEditor Reference](RichTextEditor-Reference)
+- [RichTextViewer Reference](RichTextViewer-Reference)
 - [EditorToolbar Reference](EditorToolbar-Reference)
 - [EditorTheme Reference](EditorTheme-Reference)
 - [Document API Reference](Document-API-Reference)
