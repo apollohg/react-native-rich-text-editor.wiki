@@ -13,7 +13,7 @@ NativeProseViewerProps is an exclusive union:
 | contentJSON | DocumentJSON \| string | Supply this or contentHTML, but not both. A string must be serialized ProseMirror JSON, not HTML. |
 | contentHTML | string | Supply this or contentJSON, but not both. |
 
-NativeProseViewerBaseProps extends React Native ViewProps, so it forwards ordinary view props such as style and accessibility props to its Fabric view. The named props below are the package-specific contract.
+NativeProseViewerBaseProps extends React Native ViewProps, so ordinary view props such as style and accessibility props apply to its outer view (an overlay container when atoms are registered). The named props below are the package-specific contract.
 
 ## Props
 

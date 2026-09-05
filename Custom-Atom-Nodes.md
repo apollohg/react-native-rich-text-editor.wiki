@@ -21,7 +21,7 @@ import {
   withAtomsSchema,
   type AtomComponentProps,
   type NativeRichTextEditorRef,
-} from '@apollohg/react-native-prose-editor';
+} from 'react-native-rich-text-editor';
 
 function CounterCard({ attrs, selected, updateAttrs }: AtomComponentProps) {
   const title = String(attrs.title);

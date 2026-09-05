@@ -1,6 +1,12 @@
 # Installation
 
-React Native Prose Editor contains native iOS and Android code built with Expo Modules. Use an Expo development build or a bare React Native app with Expo Modules configured. It does not run in Expo Go.
+React Native Rich Text Editor contains native iOS and Android code built with Expo Modules. Use an Expo development build or a bare React Native app with Expo Modules configured. It does not run in Expo Go.
+
+## Migrating from the old package name
+
+Once `react-native-rich-text-editor` is published, replace `@apollohg/react-native-prose-editor` with it in your dependencies, imports, and Expo config plugin entry. Install only one package name to avoid duplicate native modules, then regenerate and rebuild your native app using the steps below. The rename preserves the public API and native module names; review the changelog if you also change versions.
+
+Existing releases under the old name remain available. You can keep your current dependency and imports until you choose to migrate.
 
 ## Published peer dependencies
 
@@ -26,7 +32,7 @@ The Expo config plugin does not enable the New Architecture. It only adds the JN
 Install the package and its icon peer:
 
 ```sh
-npm install @apollohg/react-native-prose-editor
+npm install react-native-rich-text-editor
 npx expo install @expo/vector-icons
 ```
 
@@ -35,7 +41,7 @@ Add the config plugin to the Expo configuration:
 ```ts
 export default {
   expo: {
-    plugins: ['@apollohg/react-native-prose-editor'],
+    plugins: ['react-native-rich-text-editor'],
   },
 };
 ```

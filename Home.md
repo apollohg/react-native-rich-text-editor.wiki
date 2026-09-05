@@ -1,10 +1,10 @@
-# React Native Prose Editor v1
+# React Native Rich Text Editor v1
 
 > **v1 documentation**
 >
 > For releases before v1, see [v0.x documentation](v0.x-Home).
 
-`@apollohg/react-native-prose-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, and Yjs collaboration.
+`react-native-rich-text-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, and Yjs collaboration.
 
 Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once, choose its initial document and engine policy there, mount `NativeRichTextEditor` with it, and destroy it when its owner unmounts.
 

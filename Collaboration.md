@@ -14,7 +14,7 @@ import {
   createNativeEditorDocumentHandle,
   NativeRichTextEditor,
   useYjsCollaboration,
-} from '@apollohg/react-native-prose-editor';
+} from 'react-native-rich-text-editor';
 
 export function CollaborativeEditor({ documentId }: { documentId: string }) {
   const documentHandle = useMemo(

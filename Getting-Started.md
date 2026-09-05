@@ -11,7 +11,7 @@ import { useEffect, useMemo } from 'react';
 import {
   createNativeEditorDocumentHandle,
   NativeRichTextEditor,
-} from '@apollohg/react-native-prose-editor';
+} from 'react-native-rich-text-editor';
 
 export function NoteEditor() {
   const documentHandle = useMemo(

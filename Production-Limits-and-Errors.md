@@ -7,7 +7,7 @@ Set limits deliberately before exposing user-controlled documents, collaboration
 `limits.resource` belongs to `createNativeEditorDocumentHandle()`. It is fixed for the life of that handle, so choose it before mounting an editor or joining a collaboration room.
 
 ```tsx
-import { createNativeEditorDocumentHandle } from '@apollohg/react-native-prose-editor';
+import { createNativeEditorDocumentHandle } from 'react-native-rich-text-editor';
 
 const documentHandle = createNativeEditorDocumentHandle({
   initialization: { type: 'localEmpty' },
@@ -95,7 +95,7 @@ Treat timeouts, source bytes, decoded bytes, dimensions, queue capacity, and URL
 import {
   parseNativeBoundaryError,
   type NativeEditorBoundaryError,
-} from '@apollohg/react-native-prose-editor';
+} from 'react-native-rich-text-editor';
 
 function reportBoundaryFailure(value: unknown) {
   const error: NativeEditorBoundaryError | null = parseNativeBoundaryError(value);
@@ -143,7 +143,7 @@ Imperative document-handle bridge calls normalize native v2 failures into subcla
 import {
   NativeEditorV2NonRetryableError,
   NativeEditorV2OperationError,
-} from '@apollohg/react-native-prose-editor';
+} from 'react-native-rich-text-editor';
 
 try {
   const state = documentHandle.bridge.getState();

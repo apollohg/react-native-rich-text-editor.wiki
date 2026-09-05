@@ -17,7 +17,7 @@ The examples below assume `documentHandle` is the long-lived handle created in [
 import {
   NativeRichTextEditor,
   type EditorTheme,
-} from '@apollohg/react-native-prose-editor';
+} from 'react-native-rich-text-editor';
 
 const theme: EditorTheme = {
   backgroundColor: '#ffffff',

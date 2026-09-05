@@ -7,7 +7,7 @@
 Supply exactly one of `contentJSON` or `contentHTML`. JSON may be a `DocumentJSON` object or an already serialized JSON string. Use the same schema that produced custom content.
 
 ```tsx
-import { NativeProseViewer, type DocumentJSON } from '@apollohg/react-native-prose-editor';
+import { NativeProseViewer, type DocumentJSON } from 'react-native-rich-text-editor';
 
 const content: DocumentJSON = {
   type: 'doc',

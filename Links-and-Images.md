@@ -26,7 +26,7 @@ import {
   NativeRichTextEditor,
   type NativeEditorDocumentHandle,
   type LinkRequestContext,
-} from '@apollohg/react-native-prose-editor';
+} from 'react-native-rich-text-editor';
 
 export function LinkEditor({ documentHandle }: { documentHandle: NativeEditorDocumentHandle }) {
   const [request, setRequest] = useState<LinkRequestContext | null>(null);
@@ -79,7 +79,7 @@ import {
   NativeRichTextEditor,
   type NativeEditorDocumentHandle,
   type ImageRequestContext,
-} from '@apollohg/react-native-prose-editor';
+} from 'react-native-rich-text-editor';
 
 async function uploadImage(): Promise<string | null> {
   // Pick, permission-check, and upload in your app.
@@ -119,7 +119,7 @@ Selected images expose native resize controls by default on iOS and Android. Set
 Allowing base64 data URLs in supported HTML paths is off by default and controlled by the handle's engine policy, not an editor prop:
 
 ```tsx
-import { createNativeEditorDocumentHandle } from '@apollohg/react-native-prose-editor';
+import { createNativeEditorDocumentHandle } from 'react-native-rich-text-editor';
 
 const documentHandle = createNativeEditorDocumentHandle({
   initialization: { type: 'localEmpty' },

@@ -18,7 +18,7 @@ import {
   withMentionsSchema,
   type MentionSuggestion,
   type NativeRichTextEditorRef,
-} from '@apollohg/react-native-prose-editor';
+} from 'react-native-rich-text-editor';
 
 const schema = withMentionsSchema(defaultSchema);
 const descriptor = resolveDocumentDescriptor(schema);
@@ -145,7 +145,7 @@ Use `addons.mentions.theme` for the inline node and suggestion controls. The the
 `NativeProseViewer` automatically composes its schema with the standard mention node. Give its mention addon a display prefix and an `onPress` handler for application navigation.
 
 ```tsx
-import { NativeProseViewer } from '@apollohg/react-native-prose-editor';
+import { NativeProseViewer } from 'react-native-rich-text-editor';
 
 <NativeProseViewer
   contentJSON={savedDocument}
