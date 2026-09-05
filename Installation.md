@@ -4,7 +4,7 @@ React Native Rich Text Editor contains native iOS and Android code built with Ex
 
 ## Migrating from the old package name
 
-Once `react-native-rich-text-editor` is published, replace `@apollohg/react-native-prose-editor` with it in your dependencies, imports, and Expo config plugin entry. Install only one package name to avoid duplicate native modules, then regenerate and rebuild your native app using the steps below. The rename preserves the public API and native module names; review the changelog if you also change versions.
+Replace `@apollohg/react-native-prose-editor` with `react-native-rich-text-editor` in your dependencies, imports, and Expo config plugin entry. Install only one package name to avoid duplicate native modules, then regenerate and rebuild your native app using the steps below. The rename preserves the public API and native module names; review the changelog if you also change versions.
 
 Existing releases under the old name remain available. You can keep your current dependency and imports until you choose to migrate.
 
