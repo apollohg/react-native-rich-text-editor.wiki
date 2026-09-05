@@ -187,7 +187,9 @@ Every declared attribute must have a mapping. Mapping targets must be unique and
 | Prop | Type | Meaning |
 | --- | --- | --- |
 | `attrs` | `Record<string, unknown>` | Current persisted attributes. |
-| `selected` | `boolean` | Whether the editor selection covers the atom. |
+| `selected` | `boolean` | Whether the editor selection covers the atom; always false in a viewer. |
+| `readOnly` | `boolean` | Reflects `!editable` in an editor and the viewer’s `readOnly` prop. |
+| `isViewer` | `boolean` | True in `NativeProseViewer`, false in `NativeRichTextEditor`. |
 | `nodeType` | `string` | The schema node name. |
 | `updateAttrs` | `(partial: Record<string, unknown>) => Promise<void>` | Revision-guarded declared-attribute update. |
 
@@ -204,10 +206,18 @@ Every declared attribute must have a mapping. Mapping targets must be unique and
 | `DEFAULT_ATOM_CHIP_HEIGHT` | `32`, used for the fallback chip. |
 | `NATIVE_VOID_BLOCK_TYPES` | Built-in native void blocks excluded from custom atom mounting unless explicitly registered. |
 
+## Viewer interactions
+
+Pass definitions to `NativeProseViewer` through `atoms`; the viewer composes their schemas for both HTML and JSON. Components receive `isViewer: true`, `selected: false`, and `readOnly` (true by default). Set `readOnly={false}` to allow interactions. Components can use their own callbacks/local state or call `updateAttrs(partial)` through the optional `onUpdateAtomAttrs` viewer callback.
+
+`onUpdateAtomAttrs({ nodeType, docPos, attrs, partial })` returns void or a promise. The viewer never changes or stores document attributes: the app handles the request and supplies updated content. The update promise settles with the handler, including its failures. Use persisted ID attributes for durable identity; `docPos` identifies a position in the current content snapshot.
+
+Missing handlers and read-only updates reject with `not-applicable`, replaced-content callbacks reject with `stale-revision`, and unmounted-viewer callbacks reject with `not-ready`. Only declared attributes can be requested. See `example/components/ViewerCounterExample.tsx` for a complete state-owned counter.
+
 ## Current limits
 
-- Atoms are block-level and editor-only in this version.
-- `NativeProseViewer` renders its native void-node fallback; it does not mount the consumer React component.
+- Atoms are block-level. Both the editor and `NativeProseViewer` mount registered React components.
+- `NativeProseViewer` uses native fallback rendering for unregistered nodes.
 - Atom components are not virtualized. Avoid mounting an unbounded number of expensive components in one editor.
 - The React component controls its own visual accessibility and interactive children. Use ordinary React Native controls such as `Pressable`; the document engine still owns node selection, deletion, attributes, undo, and collaboration.
 

@@ -20,6 +20,9 @@ NativeProseViewerBaseProps extends React Native ViewProps, so ordinary view prop
 | Prop | Type | Status / default | Behavior |
 | --- | --- | --- | --- |
 | schema | SchemaDefinition | Optional; defaultSchema plus mention node | Schema used to parse and render. Give the same custom schema that produced the content. The viewer composes the standard mention node automatically. |
+| atoms | readonly AtomNodeDefinition[] | Optional | Composes atom schema definitions and mounts their React components. |
+| readOnly | boolean | true | Makes custom atoms inert; prose is always read-only. |
+| onUpdateAtomAttrs | (event: NativeProseViewerAtomAttrsUpdateEvent) => void or Promise<void> | Optional | Handles component attribute update requests in app-owned data; supply updated content to render the result. |
 | theme | EditorTheme | Optional | Native document theme. Mention styling is configured separately with addons.mentions.theme. |
 | style and other ViewProps | ViewProps | Optional | Layout, background, accessibility, and other ordinary Fabric-view props forwarded through NativeProseViewerBaseProps. |
 | allowBase64Images | boolean | false | Enables the viewer configuration's data-image policy for supported HTML paths. |
@@ -41,6 +44,7 @@ There is no contentRevision, contentJSONRevision, contentId, containerWidth, men
 | --- | --- |
 | NativeProseViewerLinkPressEvent | href: string; text: string. Delivered only when enableLinkTaps is true and onPressLink is supplied; only then is the link actionable to accessibility. |
 | NativeProseViewerMentionPressEvent | docPos: number; label: string; attrs: Record<string, unknown>. Delivered, and exposed as actionable, only when addons.mentions.onPress is supplied. |
+| NativeProseViewerAtomAttrsUpdateEvent | nodeType: string; docPos: number; attrs: Readonly<Record<string, unknown>>; partial: Readonly<Record<string, unknown>>. Emitted by component updateAttrs; requires readOnly=false and a handler. |
 | NativeProseViewerErrorEvent | domain: string; code: string; message: string; fatal: boolean. Fatal means the source/configuration/layout generation cannot render; non-fatal failures may leave text usable. |
 | NativeProseViewerMentionsConfig | trigger?, prefix?, theme?, onPress?. trigger participates in mention parsing; prefix changes the displayed prefix; theme merges over the base mention theme. |
 | NativeProseViewerAddons | mentions?: NativeProseViewerMentionsConfig. |
@@ -68,7 +72,7 @@ If native mention attrs cannot be decoded as a JSON object, the viewer calls onE
 - imageLoadingPolicy, renderImages, and allowBase64Images govern different parts of image work. See [Production Limits and Errors](Production-Limits-and-Errors).
 - Prepared layouts are keyed by effective appearance and accessibility contrast; `fontEnvironmentRevision` covers font changes the view cannot observe itself.
 - Accessibility nodes preserve document/inline order, heading traits, image alt text, and actionable link/mention geometry. Static links and mentions remain readable without handlers.
-- Custom atom React components are not mounted by the viewer; custom void nodes use native fallback rendering.
+- Registered custom atom components mount at native prepared positions and report their measured heights. Unregistered nodes use native fallback rendering. Components receive `isViewer: true`, `selected: false`, and the viewer’s `readOnly` value.
 - The final rendered element does not add trailing block or list spacing to the measured height.
 - The viewer has no editable ref, selection callbacks, toolbar, document revision, or collaboration transport.
 
