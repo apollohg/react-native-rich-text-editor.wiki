@@ -12,13 +12,13 @@ All props below are declared by RichTextEditorProps. The component also accepts 
 | --- | --- | --- | --- |
 | accessibilityLabel | string | Optional | Accessible name for the native editable control. |
 | accessibilityHint | string | Optional | Extra accessibility guidance for the native editable control. |
-| documentHandle | NativeEditorDocumentHandle | **Required** | The one shared v2 document session. The component verifies that it was created by createNativeEditorDocumentHandle. |
+| documentHandle | NativeEditorDocumentHandle | **Required** | The one shared document session. The component verifies that it was created by createNativeEditorDocumentHandle. |
 | documentRevision | string \| null | Optional | Revision signal, normally the value in collaboration.editorBindings. When it advances, the editor re-reads the authoritative engine document. |
 | value | string | Optional | Controlled HTML. It takes precedence over valueJSON; external changes are applied through the handle. |
 | valueJSON | DocumentJSON | Optional | Controlled ProseMirror JSON when value is absent. It is normalized against the handle schema before use. |
 | valueJSONRevision | string | Optional | Stable revision hint for a controlled JSON value. Use it to avoid serializing an equivalent recreated object on every render. |
-| valueJSONUpdateMode | replace \| reset | replace | replace creates an undoable replacement boundary; reset replaces and clears history. |
-| placeholder | string | Optional | Empty-editor hint text. The platform renders it with the effective paragraph font and its placeholder color. |
+| valueJSONUpdateMode | replace \| reset | replace | replace creates an undoable replacement boundary; reset discards pending native input/composition, authoritatively replaces content, and clears history. |
+| placeholder | string | Optional | Empty-editor hint text. `theme.placeholder` controls its typography and color within the first block’s content insets. |
 | editable | boolean | true | Per-view interaction gate. false prevents mutations from this view, while controlled updates and selection flow remain possible. It does not change the handle policy. |
 | autoFocus | boolean | false | Requests focus when the native view mounts. |
 | autoCapitalize | none \| sentences \| words \| characters | native editor default (sentences) | Native keyboard capitalization mode. |
@@ -45,9 +45,12 @@ All props below are declared by RichTextEditorProps. The component also accepts 
 | onLocalCommit | () => void | Optional | Application notification after a successful local mutation. It is not a transport trigger. |
 | style | StyleProp<ViewStyle> | Optional | Style for the native editor view. It does not style document internals. |
 | containerStyle | StyleProp<ViewStyle> | Optional | Style for the React wrapper around the native view and any inline toolbar. |
-| theme | EditorTheme | Optional | Native document and toolbar theme. See [EditorTheme Reference](EditorTheme-Reference). |
-| addons | EditorAddons | Optional | Addon configuration, including mention suggestions, callbacks, and theme. See [Mentions](Mentions). |
-| atoms | readonly AtomNodeDefinition[] | Optional | Custom React renderers for block atom types in the handle schema. See [Custom Atom Nodes](Custom-Atom-Nodes). |
+| theme | EditorTheme | Optional | Typed per-element document stylesheet plus toolbar chrome, usually created with `EditorStyleSheet.create`. See [Styling](Styling) and [EditorTheme Reference](EditorTheme-Reference). |
+| addons | EditorAddons | Optional | Readonly array of addon descriptors and conditional `false`, `null`, or `undefined` entries. Supports mentions and optional code highlighting; duplicate capabilities are rejected. See [Addons](Addons). |
+| atoms | readonly AtomNodeDefinition<any>[] | Optional | Custom React renderers for block atom types in the handle schema. See [Custom Atom Nodes](Custom-Atom-Nodes). |
+| atomsInteractive | boolean | true | Enables atom controls independently of editable. |
+| virtualizeAtoms | boolean | false | Uses the native scroll viewport to unmount offscreen React atom renderers. |
+| atomViewport | AtomViewport | Optional | Explicit `{ y, height, overscan? }` range in native atom-layout coordinates; overrides the native viewport. Overscan defaults to 200 points. See [Custom Atom Nodes](Custom-Atom-Nodes#renderer-recovery-and-large-documents). |
 | remoteSelections | readonly RemoteSelectionDecoration[] | Optional | Awareness decorations for other participants. The collaboration hook creates these for you. |
 
 ### Controlled-content rules
@@ -91,7 +94,7 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 | insertText(text) | void | Insert text at the current cursor. |
 | insertContentHtml(html), insertContentJson(doc) | void | Insert an HTML or JSON fragment at the current selection. |
 | setContent(html), setContentJson(doc) | void | Replace the complete document with an undoable boundary. |
-| clearContent() | void | Replace with the handle schema's empty text-block document and clear history. |
+| clearContent() | void | Authoritatively reset to the handle schema’s empty document, discard pending native input/composition, and clear history. |
 | getContent(), getContentJson(), getTextContent() | string, DocumentJSON, string | Read the current ready document. A not-ready room returns empty values. |
 | getCaretRect() | Promise<RichTextEditorCaretRect \| null> | Get editor-local x, y, width, height, editorWidth, and editorHeight; null means native layout has no caret geometry yet. |
 | undo(), redo() | void | Run the handle's undo or redo command. |

@@ -4,18 +4,22 @@ A schema is the document contract for a handle. It determines valid JSON and HTM
 
 ## Built-in schemas and migration
 
-`defaultSchema` is the default for handles and viewers. It is the same object as `prosemirrorSchema` and uses canonical ProseMirror `snake_case` node names. `tiptapCompatibleSchema` preserves the former camelCase list and void-node names for existing stored content.
+`defaultSchema` is the default for handles and viewers. It is the same object as `prosemirrorSchema`, uses ProseMirror `snake_case` list and void-node names, and retains `codeBlock` for code blocks. `tiptapCompatibleSchema` preserves the former camelCase list and void-node names for existing stored content.
 
 | Preset | Lists | Void nodes |
 | --- | --- | --- |
 | `defaultSchema` / `prosemirrorSchema` | `bullet_list`, `ordered_list`, `list_item` | `hard_break`, `horizontal_rule`, `image` |
 | `tiptapCompatibleSchema` | `bulletList`, `orderedList`, `listItem` | `hardBreak`, `horizontalRule`, `image` |
 
-Both presets expose `doc`, `paragraph`, `heading`, `blockquote`, and `text`, plus the marks `bold`, `italic`, `underline`, `strike`, and `link`. A heading is represented publicly as `{ type: 'heading', attrs: { level: 1..6 } }`; the schema projection maps it to the native `h1` through `h6` variants.
+Both presets expose `doc`, `paragraph`, `heading`, `blockquote`, `codeBlock`, and `text`, plus the marks `bold`, `italic`, `underline`, `strike`, and `link`. A heading is represented publicly as `{ type: 'heading', attrs: { level: 1..6 } }`; the schema projection maps it to the native `h1` through `h6` variants.
 
 The old root export `tiptapSchema` was replaced by `tiptapCompatibleSchema`. Existing camelCase documents must pass that schema explicitly to every handle and viewer. New documents can omit `schema` or use `defaultSchema`.
 
 Each compiled preset also has a keyed authoring form: `defaultSchemaSpec`, `prosemirrorSchemaSpec`, and `tiptapCompatibleSchemaSpec`.
+
+Both presets now declare `codeBlock.attrs.language` with a default of `null`. Set it in JSON to record the code language; optional syntax coloring is configured through an addon, not through a different node type. See [Code Syntax Highlighting](Code-Syntax-Highlighting).
+
+Adding `language` changes the compiled schema fingerprint even for documents with no code blocks. Existing JSON can be loaded under the new schema after validating the content, but collaboration snapshots created with the old schema must not be treated as compatible. Migrate persisted content into a new compatible room/snapshot and decide how to handle old history, or keep the previous schema explicitly until every peer and stored snapshot is migrated. Coordinate custom attribute constraints the same way.
 
 Do not rename stored node types and assume the result is equivalent. Node names, mark names, projections, attributes, and HTML rules are part of schema identity and the collaboration fingerprint.
 
@@ -142,7 +146,9 @@ interface NodeHtmlRules {
 | `NodeSpec` | `name`, `content`, `role`, optional `group`, `attrs`, `htmlTag`, `html`, `json`, `isVoid`, `allowUndeclaredAttrs` |
 | `MarkSpec` | `name`, optional `attrs`, `excludes`, `htmlTag`, `allowUndeclaredAttrs` |
 | `NodeJSONProjection` | Public `type` and optional fixed `attrs` for a compiled native variant. |
-| `AttrSpec` | Optional `default`; omission makes the attribute required. |
+| `AttrSpec` | Optional `default`, `type`, `enum`, `min`, and `max`; omitting `default` makes the attribute required. |
+
+Attribute types are `string`, `number`, `boolean`, `object`, or `array`. Bounds require a compatible explicit type and apply to numeric values, Unicode string lengths, or array lengths. Enum values must share one JSON type. Constraints validate defaults, imports, and mutation candidates and contribute to the schema fingerprint. For inferred component and fragment types, see [Custom Atom Nodes](Custom-Atom-Nodes).
 
 `allowUndeclaredAttrs` is an escape hatch, not a convenience setting. Use it only when arbitrary persisted metadata is a deliberate part of the node or mark contract. Atom definitions do not allow it.
 

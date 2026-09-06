@@ -1,6 +1,6 @@
 # Content and State
 
-In v1, a `NativeEditorDocumentHandle` is the document's owner. It fixes the initial document, schema, editing policy, and limits at creation time. A mounted `RichTextEditor` binds to that same handle; a collaboration controller must bind to the same handle too.
+A `NativeEditorDocumentHandle` is the document's owner. It fixes the initial document, schema, editing policy, and limits at creation time. A mounted `RichTextEditor` binds to that same handle; a collaboration controller must bind to the same handle too.
 
 Create a handle once with `useMemo` (or another lifetime owner) and destroy it on cleanup. Do not create one during every render.
 
@@ -97,7 +97,7 @@ Use this path for ordinary compose, notes, and draft screens where the native/Ru
 
 ## Controlled HTML and JSON
 
-v1 has no generic `onChange` prop. Use `onContentChange` for HTML and `onContentChangeJSON` for JSON. Pair each callback with only its matching controlled prop.
+The editor has no generic `onChange` prop. Use `onContentChange` for HTML and `onContentChangeJSON` for JSON. Pair each callback with only its matching controlled prop.
 
 ```tsx
 import { useEffect, useMemo, useState } from 'react';
@@ -141,9 +141,11 @@ For JSON, add `valueJSONRevision` when a parent may recreate equivalent object g
 | Mode | Behavior |
 | --- | --- |
 | `"replace"` (default) | Replaces the document as an undoable boundary and retains existing history. |
-| `"reset"` | Replaces the document and clears history. |
+| `"reset"` | Authoritatively replaces the document, discards pending native input/composition, and clears history. |
 
 Use `replace` for app-driven edits that should remain undoable. Use `reset` for authoritative loads such as switching records or restoring a draft where prior undo history is no longer meaningful. The mode applies to controlled `valueJSON`; imperative whole-document setters preserve history, while `clearContent()` is a reset-style clear.
+
+A reset is applied even when clearing an already-empty engine document: pending native text must still be discarded. On iOS and Android, a pending keyboard or external composition cannot restore the old content after an authoritative reset. Ordinary `replace` operations retain their composition-reconciliation behavior.
 
 The binding recognizes a delayed controlled HTML or JSON echo of an earlier native callback. If the native document has already advanced, that stale echo is ignored instead of rolling back the newer edit or moving the caret.
 

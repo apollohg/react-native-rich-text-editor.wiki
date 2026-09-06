@@ -194,3 +194,7 @@ For a hook, destroy the document handle in the component owner as shown above. F
 Collaboration is an iOS/Android native integration. This package ships no web platform module and does not accept a browser `createWebSocket` factory. Provide an alternate editor/collaboration path for React Native Web.
 
 For exact public types, see [Types and Events Reference](Types-and-Events-Reference) and [Document API Reference](Document-API-Reference).
+
+## Upgrading schemas across clients
+
+The current built-in code-block schema adds a nullable `language` attribute, which changes its fingerprint. Upgrade room participants together or keep an explicitly compatible schema; do not bypass snapshot or room schema checks. Syntax-highlighting colors are local presentation and need not match between participants. See [Schema Customization](Schema-Customization) and [Migration Guide](Migration-Guide).

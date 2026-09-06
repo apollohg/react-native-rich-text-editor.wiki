@@ -52,7 +52,7 @@ createNativeEditorDocumentHandle({
 });
 ```
 
-There are no `initialContent`, `initialJSON`, `schema`, or `allowBase64Images` editor props in v1. Put initialization, schema, and engine-enforced policy on the handle configuration. The default is `defaultSchema`, which uses canonical ProseMirror `snake_case` names such as `bullet_list`, `list_item`, `hard_break`, and `horizontal_rule`. Use `tiptapCompatibleSchema` explicitly for existing camelCase content.
+There are no `initialContent`, `initialJSON`, `schema`, or `allowBase64Images` editor props. Put initialization, schema, and engine-enforced policy on the handle configuration. The default is `defaultSchema`, which uses canonical ProseMirror `snake_case` names such as `bullet_list`, `list_item`, `hard_break`, and `horizontal_rule`. Use `tiptapCompatibleSchema` explicitly for existing camelCase content.
 
 ## Editor size and scrolling
 
@@ -81,7 +81,8 @@ The default `toolbarPlacement="keyboard"` uses an iOS keyboard accessory or an A
 
 - [Content and State](Content-and-State) explains handle initialization, controlled HTML/JSON, callbacks, and imperative methods.
 - [Toolbar Setup](Toolbar-Setup) configures built-in, inline, grouped, and standalone toolbars.
-- [Styling](Styling) separates React Native layout from native document theme tokens.
+- [Styling](Styling) introduces `EditorStyleSheet.create` and per-element document styles.
+- [Addons](Addons) and [Code Syntax Highlighting](Code-Syntax-Highlighting) add optional capabilities.
 - [Links and Images](Links-and-Images) adds host-driven URL and image-picker flows.
 - [External Text Composition](External-Text-Composition) integrates a consumer-owned provisional text source with the editor.
 - [Custom Atom Nodes](Custom-Atom-Nodes) renders interactive React components as persisted block nodes.

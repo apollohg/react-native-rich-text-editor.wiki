@@ -114,6 +114,16 @@ export function ImageEditor({ documentHandle }: { documentHandle: NativeEditorDo
 
 Selected images expose native resize controls by default on iOS and Android. Set `allowImageResizing={false}` on the editor to keep them fixed; insertion and rendering still work.
 
+## Imported images and SVG
+
+Images in valid imported HTML or JSON use the same native image pipeline as inserted images. Keep the standard `image` node in the schema and supply a supported source; importing content does not bypass loader budgets. The standard node is a block image, so use schema-valid document structure rather than assuming arbitrary inline image markup will behave like a browser.
+
+Both iOS and Android decode raster images and a self-contained SVG subset from remote HTTP(S) bytes or base64 data URLs. SVG bytes are detected by the decoder, so a URL does not need to end in `.svg`. Native decoders rasterize SVG to a bounded bitmap using `maxDecodeDimensionPx`; the editor does not embed a browser or run SVG scripts.
+
+Supported SVG content includes common vector shapes and text, with local fragment references such as gradients and `use`. This is not full browser SVG support: external references, embedded image elements, scripts/event handlers, foreign HTML, XML declarations that load external content, reference cycles, and excessive complexity are rejected. Platform renderer support differs; for example, iOS rejects clipping that requires unsupported bitmap masks. Verify the actual assets you plan to ship on both platforms. Failed SVGs follow the same unavailable-image path as other decode failures.
+
+Set the flat document `theme.image` style for image borders, padding, margins, corner radius, and `resizeMode`. A slot can use an array of overrides. See [Styling](Styling) and [EditorTheme Reference](EditorTheme-Reference); these styles do not change the persisted image source or intrinsic attributes.
+
 ## Base64 and image loading policy
 
 Allowing base64 data URLs in supported HTML paths is off by default and controlled by the handle's engine policy, not an editor prop:

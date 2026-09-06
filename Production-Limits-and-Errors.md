@@ -25,7 +25,7 @@ const documentHandle = createNativeEditorDocumentHandle({
 });
 ```
 
-Each supplied value must be a positive safe integer no larger than its hard ceiling. Invalid `limits.resource` on `createNativeEditorDocumentHandle()` throws `NativeEditorEngineBoundaryError` with `domain: "boundary"` and code `"INVALID_RESOURCE_LIMIT"`; it is not silently clamped. Its `limit` and `actual` fields are canonical decimal strings or `null`, as for other typed v2 errors. A custom schema that exceeds its configured schema-work budget fails with `"SCHEMA_INVALID"`.
+Each supplied value must be a positive safe integer no larger than its hard ceiling. Invalid `limits.resource` on `createNativeEditorDocumentHandle()` throws `NativeEditorEngineBoundaryError` with `domain: "boundary"` and code `"INVALID_RESOURCE_LIMIT"`; it is not silently clamped. Its `limit` and `actual` fields are canonical decimal strings or `null`, as for other typed document API errors. A custom schema that exceeds its configured schema-work budget fails with `"SCHEMA_INVALID"`.
 
 | Resource budget | Default | Hard ceiling | What it bounds |
 | --- | ---: | ---: | --- |
@@ -119,13 +119,13 @@ function reportBoundaryFailure(value: unknown) {
 
 Useful boundary codes include `INPUT_LIMIT_EXCEEDED`, `DOCUMENT_PARSE_FAILED`, `DOCUMENT_INVALID`, `DOCUMENT_LIMIT_EXCEEDED`, `SCHEMA_INVALID`, `REQUIRED_ATTRIBUTE_MISSING`, `UNKNOWN_MARK`, `IMAGE_POLICY_INVALID`, and `IMAGE_REQUEST_TIMEOUT`. Codes are forward-compatible strings, so log the complete code and treat unknown ones as a safe failure rather than assuming a closed enum.
 
-Do not use `parseNativeBoundaryError()` around document-handle creation or other v2 bridge calls. They throw typed `NativeEditorErrorBase` subclasses instead. In particular, invalid `limits.resource` at creation is `NativeEditorEngineBoundaryError`, while an invalid `imageLoadingPolicy` resolved by an editor/viewer prop is a legacy `NativeEditorBoundaryError` with code `"IMAGE_POLICY_INVALID"`.
+Do not use `parseNativeBoundaryError()` around document-handle creation or other document bridge calls. They throw typed `NativeEditorErrorBase` subclasses instead. In particular, invalid `limits.resource` at creation is `NativeEditorEngineBoundaryError`, while an invalid `imageLoadingPolicy` resolved by an editor/viewer prop is a legacy `NativeEditorBoundaryError` with code `"IMAGE_POLICY_INVALID"`.
 
-Viewer errors are different: `RichTextViewer` sends `{ domain, code, message, fatal }` to its `onError` callback. They are rendering events, not thrown v2 exceptions. A fatal viewer error needs corrected/replaced content or configuration; a non-fatal resource failure can be logged while the text remains usable.
+Viewer errors are different: `RichTextViewer` sends `{ domain, code, message, fatal }` to its `onError` callback. They are rendering events, not thrown document API exceptions. A fatal viewer error needs corrected/replaced content or configuration; a non-fatal resource failure can be logged while the text remains usable.
 
-## Handle typed v2 errors by domain
+## Handle typed document API errors by domain
 
-Imperative document-handle bridge calls normalize native v2 failures into subclasses of `NativeEditorErrorBase`. Every one provides `domain`, `code`, `message`, `requestId`, `operationIndex`, `limit`, `actual`, and `details`; the numeric-looking v2 fields are canonical decimal strings or `null`, so they do not lose 64-bit precision in JavaScript.
+Imperative document-handle bridge calls normalize native v2 failures into subclasses of `NativeEditorErrorBase`. Every one provides `domain`, `code`, `message`, `requestId`, `operationIndex`, `limit`, `actual`, and `details`; the numeric-looking envelope fields are canonical decimal strings or `null`, so they do not lose 64-bit precision in JavaScript.
 
 | Class | `domain` | Typical response |
 | --- | --- | --- |
@@ -166,7 +166,7 @@ try {
 }
 ```
 
-Do not treat every typed v2 exception as transient. `REVISION_MISMATCH` means an operation was built for an older revision; refresh state and decide whether the user's intended operation is still valid before issuing a new one. Document validation, snapshot-scope, policy, and configuration errors need an input or migration fix, not a looped retry. Collaboration transport eligibility is separately owned by the native/Rust transport; surface status and errors to the user instead of starting a competing JavaScript retry loop.
+Do not treat every typed document API exception as transient. `REVISION_MISMATCH` means an operation was built for an older revision; refresh state and decide whether the user's intended operation is still valid before issuing a new one. Document validation, snapshot-scope, policy, and configuration errors need an input or migration fix, not a looped retry. Collaboration transport eligibility is separately owned by the native/Rust transport; surface status and errors to the user instead of starting a competing JavaScript retry loop.
 
 ## Handle external composition failures
 

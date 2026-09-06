@@ -23,11 +23,15 @@ Render blocks are native implementation payloads carried by the root-exported sn
 
 | Export | Contract |
 | --- | --- |
-| AtomComponent / AtomComponentProps | React component receiving attrs, selected, nodeType, and asynchronous updateAttrs(partial). |
+| AtomComponent / AtomComponentProps | Generic React component receiving readonly attrs, selected, readOnly, isViewer, nodeType, interactive, updatePending, updateError, updateAttrs, setActive, and optional editor actions. |
+| AtomAttrsUpdate | A partial attrs object, a function of current readonly attrs, or an ordered readonly array of either. |
+| AtomEditorActions | Asynchronous select, delete, focusBefore, and focusAfter methods, supplied by the editor host. |
+| InferAtomAttrs | Infers attribute values from an attribute-spec map. |
 | AtomNodeConfig / AtomNodeDefinition | Definition input and compiled block-atom result from defineAtomNode(). |
 | SerializedEditorAtoms / serializeEditorAtoms() | Native-boundary registration payload containing node types and estimated heights. |
 | AtomUpdateAttrsErrorCode | not-applicable, stale-revision, not-ready, or engine-error. |
 | AtomUpdateAttrsError | Typed updateAttrs rejection with one AtomUpdateAttrsErrorCode. |
+| AtomViewport | y and height, plus optional overscan, in atom-layout coordinates; overscan defaults to 200 points. |
 | AtomInstance | Mounted identity, nodeType, attrs, and docPos derived from render blocks. |
 | collectAtomInstances() | Collects registered custom void blocks from prepared render blocks. |
 | applyRenderPatch() | Applies one RenderBlocksPatch to previous blocks. |
@@ -35,7 +39,7 @@ Render blocks are native implementation payloads carried by the root-exported sn
 | DEFAULT_ATOM_CHIP_HEIGHT | Fallback chip height, 32. |
 | NATIVE_VOID_BLOCK_TYPES | Built-in native void-block names skipped unless explicitly registered. |
 
-Most applications use only `defineAtomNode`, `withAtomsSchema`, `AtomComponentProps`, `AtomUpdateAttrsError`, and `RichTextEditor.atoms`. See [Custom Atom Nodes](Custom-Atom-Nodes) for the complete lifecycle and persistence contract.
+Most applications use only `defineAtomNode`, `withAtomsSchema`, `AtomComponentProps`, `AtomUpdateAttrsError`, and `RichTextEditor.atoms` / `RichTextViewer.atoms`. See [Custom Atom Nodes](Custom-Atom-Nodes) for the complete lifecycle and persistence contract.
 
 ## External text composition
 
@@ -118,8 +122,13 @@ The hook intentionally does not return a controlled valueJSON or a JavaScript se
 | MENTION_NODE_NAME | The literal node name mention. |
 | mentionNodeSpec() | Standard void inline mention node with a label default and pass-through attrs. |
 | withMentionsSchema(schema) | Adds that node unless a node named mention already exists. |
-| buildMentionFragmentJson(attrs, descriptor?) | Builds a one-mention JSON fragment using the active document-root name. |
-| EditorAddons | mentions?: MentionsAddonConfig. |
+| buildMentionFragmentJson(attrs, descriptor?, options?) | Builds a mention JSON fragment using the active document-root name; MentionFragmentOptions.trailingSpace optionally appends an unmarked space. |
+| EditorAddon | MentionsAddon or CodeHighlightingAddon capability descriptor. |
+| EditorAddonEntry / EditorAddons | A descriptor, false, null, or undefined; a readonly flat array of these entries. |
+| createMentionsAddon(options?) / MentionsAddon | Creates an immutable mentions descriptor. |
+| MentionsAddonOptions | MentionsAddonConfig plus viewer prefix and onPress. |
+| MentionPressEvent | docPos, label, and attrs from a viewer mention press. |
+| CodeHighlightingAddon / CodeHighlightingAddonOptions | Highlighting descriptor and its provider/theme options. Create it with the separately installed scoped package. |
 | MentionsAddonConfig | trigger?, suggestions?, theme?, resolveSelectionAttrs?, resolveTheme?, onQueryChange?, onSelect?. |
 | MentionSuggestion | key, title, optional subtitle, label, attrs. |
 | MentionQueryChangeEvent | query, trigger, anchor/head range, isActive, optional documentVersion. |
@@ -128,7 +137,13 @@ The hook intentionally does not return a controlled valueJSON or a JavaScript se
 | MentionSelectEvent | trigger, suggestion, attrs, optional documentVersion. |
 | EditorAddonEvent | Native event union: mentionsQueryChange, mentionsSelectRequest, or mentionsSelect. |
 
-The editor forwards `onQueryChange` and `onSelect`. It calls `resolveSelectionAttrs` immediately before insertion and validates/persists the value from `resolveTheme` as `mentionTheme`. Update `addons.mentions.suggestions` from normal React state when a query needs a new result set; see [Mentions](Mentions).
+The editor forwards `onQueryChange` and `onSelect`. It calls `resolveSelectionAttrs` immediately before insertion and validates/persists the value from `resolveTheme` as `mentionTheme`. Create a new `createMentionsAddon({ suggestions, ...options })` descriptor from normal React state when a query needs a new result set; see [Mentions](Mentions).
+
+## Stylesheets
+
+`EditorStyleSheet.create(styles)` validates and returns the supplied typed element map. Compose styles with nested arrays on each element; normalization resolves them before native rendering. `EditorTheme` accepts the map plus toolbar configuration. These are plain style objects, not React Native registered numeric IDs. Mention-suggestion UI configuration belongs to the mentions addon.
+
+The root exports `EditorStyleProp`, `EditorStyleMap`, and the supported property groups: `EditorTypographyStyle`, `EditorBorderStyle`, `EditorPaddingStyle`, `EditorMarginStyle`, `EditorSurfaceStyle`, `EditorBoxStyle`, `EditorInlineStyle`, `EditorImageStyle`, `EditorListStyle`, `EditorListMarkerStyle`, `EditorCheckboxAppearance`, `EditorTaskCheckboxStyle`, `EditorHorizontalRuleStyle`, and `EditorMentionStyle`. See [EditorTheme Reference](EditorTheme-Reference) for each element's supported fields and inheritance.
 
 ## Where each root export lives
 

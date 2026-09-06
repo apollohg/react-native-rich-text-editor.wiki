@@ -1,91 +1,123 @@
 # EditorTheme Reference
 
-EditorTheme is a native-rendering token object. It styles document content, the native keyboard toolbar, the inline toolbar, and the viewer; React Native style and containerStyle still control only outer layout. See [Styling](Styling) for an application example.
+The current 2.0 `EditorTheme` is a typed map of native document element styles plus a `toolbar` configuration. Use `EditorStyleSheet.create()` for exact property checking and runtime validation, or pass an `EditorTheme` to the editor/viewer. See [Styling](Styling) for examples.
 
-All theme fields are optional. Undefined fields are omitted before native serialization, and non-finite numeric values are omitted. Platform defaults apply for omitted values.
+## Element styles
 
-## EditorTheme
+All elements are optional. Every element except `toolbar` accepts `EditorStyleProp<T>`: an object, `false`, `null`, `undefined`, or a nested readonly array of these values. Later objects override earlier properties; this is a shallow property merge. `taskCheckbox.checked` also accepts style arrays. The whole theme is a named map, not an array.
 
-| Field | Type | Scope |
+| Element | Type | Purpose |
 | --- | --- | --- |
-| text | EditorTextStyle | Base text fallback. |
-| paragraph | EditorTextStyle | Paragraph text; also supplies the empty-editor placeholder font. |
-| blockquote | object | text?: EditorTextStyle; indent?, borderColor?, borderWidth?, markerGap?. |
-| codeBlock | object | text?: EditorTextStyle; backgroundColor?, borderRadius?, paddingHorizontal?, paddingVertical?. |
-| headings | EditorHeadingTheme | Per-level h1 through h6 styles. |
-| list | EditorListTheme | List indentation, spacing, and marker treatment. |
-| horizontalRule | EditorHorizontalRuleTheme | Rule color, thickness, and vertical margin. |
-| links | EditorLinkTheme | Link typography, color, background, and underline. |
-| toolbar | EditorToolbarTheme | Toolbar appearance and chrome. |
-| placeholderColor | string | Native placeholder color; platform default is used when absent. |
-| backgroundColor | string | Native editor/viewer background. |
-| borderRadius | number | Native editor surface corner radius. |
-| contentInsets | EditorContentInsets | Native content insets. |
+| `content` | `EditorSurfaceStyle` | Native surface background, padding, and borders. |
+| `text` | `EditorTypographyStyle` | Base text typography. |
+| `paragraph`, `h1`–`h6`, `blockquote`, `codeBlock` | `EditorTextStyle` | Block typography, alignment, and box appearance. |
+| `bulletList`, `orderedList`, `taskList` | `EditorListStyle` | List containers, plus `indent` and `baseIndentMultiplier`. |
+| `listItem`, `taskItem` | `EditorTextStyle` | Item typography and box appearance. |
+| `listMarker` | `EditorListMarkerStyle` | `color`, `scale`, `gap`, `ordered`. |
+| `taskCheckbox` | `EditorTaskCheckboxStyle` | Borders, `backgroundColor`, `checkColor`, `size`, `gap`, `checked`. |
+| `horizontalRule` | `EditorHorizontalRuleStyle` | Borders, margins, `backgroundColor`, `height`. |
+| `image` | `EditorImageStyle` | Box appearance and `resizeMode`. |
+| `link`, `inlineCode`, `bold`, `italic`, `underline`, `strike` | `EditorInlineStyle` | Typography and `backgroundColor`. |
+| `mention` | `EditorMentionStyle` | Inline typography/background plus borders. |
+| `placeholder` | `EditorTypographyStyle` | Placeholder typography. |
+| `toolbar` | `EditorToolbarTheme` | Toolbar configuration object; no style arrays. |
 
-## Text, headings, links, lists, and rules
+The style keys are semantic element names. They do not declare schema nodes or enable document features.
 
-| Export | Optional fields |
+## Shared property groups
+
+| Type | Optional fields |
 | --- | --- |
-| EditorTextStyle | fontFamily, fontSize, fontWeight, fontStyle, color, lineHeight, spacingAfter |
-| EditorLinkTheme | fontFamily, fontSize, fontWeight, fontStyle, color, backgroundColor, underline |
-| EditorHeadingTheme | h1, h2, h3, h4, h5, h6; each is EditorTextStyle |
-| EditorListTheme | indent, baseIndentMultiplier, itemSpacing, spacingAfter, markerColor, markerScale, markerGap, orderedMarker |
-| EditorHorizontalRuleTheme | color, thickness, verticalMargin |
-| EditorContentInsets | top, right, bottom, left |
+| `EditorTypographyStyle` | `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `color`, `lineHeight`, `letterSpacing`, `textDecorationLine`, `textDecorationColor`, `textDecorationStyle`. |
+| `EditorBorderStyle` | `borderWidth`, `borderColor`, `borderStyle`, `borderTopWidth`, `borderRightWidth`, `borderBottomWidth`, `borderLeftWidth`, corresponding four edge colors, `borderRadius`, and four corner radii. |
+| `EditorPaddingStyle` | `padding`, `paddingHorizontal`, `paddingVertical`, `paddingTop`, `paddingRight`, `paddingBottom`, `paddingLeft`. |
+| `EditorMarginStyle` | `margin`, `marginHorizontal`, `marginVertical`, `marginTop`, `marginRight`, `marginBottom`, `marginLeft`. |
+| `EditorSurfaceStyle` | Borders, padding, `backgroundColor`. |
+| `EditorBoxStyle` | Surface fields plus margins. |
+| `EditorTextStyle` | Typography, box fields, `textAlign`. |
+| `EditorInlineStyle` | Typography, `backgroundColor`; no margin or padding. |
+| `EditorCheckboxAppearance` | Borders, `backgroundColor`, `checkColor`; also used by `taskCheckbox.checked`. |
 
-EditorFontStyle is normal or italic. EditorFontWeight is normal, bold, or 100 through 900. These are string tokens, not numeric font-weight values. A font family must be available to the target native runtime; an unavailable family falls back to the platform font.
+The corner keys are `borderTopLeftRadius`, `borderTopRightRadius`, `borderBottomRightRadius`, and `borderBottomLeftRadius`. After array merging, specific edges override axis/all-edge shorthands; specific corners override `borderRadius`.
 
-### List spacing and ordered markers
+| Property | Accepted values |
+| --- | --- |
+| `fontWeight` | `normal`, `bold`, string `100`–`900`, or numeric `100`–`900` in steps of 100. |
+| `fontStyle` | `normal`, `italic`. |
+| `textAlign` | `auto`, `left`, `right`, `center`, `justify`. |
+| `textDecorationLine` | `none`, `underline`, `line-through`, `underline line-through`. |
+| `textDecorationStyle` | `solid`, `double`, `dotted`, `dashed`. |
+| `borderStyle` | `solid`, `dashed`, `dotted`. |
+| `image.resizeMode` | `contain`, `cover`, `stretch`; native default is `contain`. |
 
-`itemSpacing` controls space between list items. `spacingAfter` controls space after each completed list, including nested lists. `markerGap` controls the distance between a bullet, checkbox, or number and its item content.
+Colors must be strings recognized by React Native's color processing, such as `#2563eb`, `rgba(37, 99, 235, 0.2)`, or `transparent`. Dynamic color objects and numeric colors are not accepted. Numbers must be finite. `fontSize`, `lineHeight`, checkbox `size`, and marker `scale` must be positive. Margins and `letterSpacing` may be negative; other numeric fields must be nonnegative. Undefined property values are omitted. Unknown elements/properties, invalid enums/colors/numbers, and cyclic arrays throw `TypeError` rather than being silently ignored.
 
-`orderedMarker` has two optional fields:
+These are editor styles, not the complete React Native style API. Layout dimensions, flexbox, percentages, transforms, shadows, and registered numeric style IDs are unsupported here. Font families must be installed in the native app. Justification uses native layout on iOS and Android API 26+; API 24–25 renders normal paragraph alignment without inter-word justification.
+
+## Lists and task checkboxes
+
+`indent` and `baseIndentMultiplier` live independently on `bulletList`, `orderedList`, and `taskList`. Use item `marginBottom` for item gaps and list `marginBottom` for spacing after a list. `listMarker.gap` separates list markers from content; `taskCheckbox.gap` controls the checkbox gap.
+
+`listMarker.ordered` accepts:
 
 | Field | Type | Default |
 | --- | --- | --- |
-| schemes | readonly EditorOrderedListNumberingScheme[] | decimal, lowerAlpha, lowerRoman |
-| suffix | `.` or `)` | `.` |
+| `schemes` | Nonempty readonly `EditorOrderedListNumberingScheme[]` | `decimal`, `lowerAlpha`, `lowerRoman`. |
+| `suffix` | `.` or `)` | `.`. |
 
-Supported numbering schemes are `decimal`, `lowerAlpha`, `upperAlpha`, `lowerRoman`, and `upperRoman`. Schemes cycle by visual nesting depth. Unordered and task-list ancestors also advance that depth. The same settings apply to the editor and viewer on iOS and Android.
+Schemes are `decimal`, `lowerAlpha`, `upperAlpha`, `lowerRoman`, and `upperRoman`. They cycle by visual nesting depth, including unordered and task-list ancestors.
+
+`taskCheckbox.checked` overrides checkbox appearance when checked; its fields are borders, `backgroundColor`, and `checkColor`. Set `size` and `gap` on `taskCheckbox` itself.
 
 ## Mentions
 
-Mention styling is not an `EditorTheme` field. Configure `EditorMentionTheme` through `addons.mentions.theme` on the editor or viewer.
+`theme.mention` sets base chip presentation. The mentions addon can supply `theme.node` overrides and suggestion UI styling. A persisted per-node `mentionTheme` takes precedence over the addon defaults for supplied fields. Mention borders, per-edge colors/widths, and corner radii render in both editor and viewer.
 
 | Export | Optional fields |
 | --- | --- |
-| EditorMentionTheme | node, suggestions |
-| EditorMentionNodeTheme | textColor, backgroundColor, fontWeight, borderColor, borderWidth, borderRadius |
-| EditorMentionSuggestionsTheme | backgroundColor, borderColor, borderWidth, borderRadius, shadowColor, option |
-| EditorMentionSuggestionOptionTheme | textColor, secondaryTextColor, backgroundColor, borderColor, borderWidth, borderRadius, fontWeight, highlightedBackgroundColor, highlightedTextColor |
+| `EditorMentionTheme` | `node`, `suggestions`. |
+| `EditorMentionNodeTheme` | `EditorMentionStyle` fields; deprecated `textColor` remains accepted for persisted themes. Prefer `color`. |
+| `EditorMentionSuggestionsTheme` | `backgroundColor`, `borderColor`, `borderWidth`, `borderRadius`, `shadowColor`, `option`. |
+| `EditorMentionSuggestionOptionTheme` | `textColor`, `secondaryTextColor`, `backgroundColor`, `borderColor`, `borderWidth`, `borderRadius`, `fontWeight`, `highlightedBackgroundColor`, `highlightedTextColor`. |
 
-The editor renders mention nodes with text spans, so node border fields apply to `RichTextViewer` but not the editor. `resolveTheme` can persist an individual `mentionTheme` attribute that overrides the addon base style for that mention. See [Mentions](Mentions).
+Suggestion container fields apply to the JavaScript `EditorToolbar`; native keyboard toolbars style rows only. `option.textColor` remains the suggestion-row API even though node text uses `color`. See [Mentions](Mentions).
 
 ## Toolbar
 
-EditorToolbarTheme fields are:
+`EditorToolbarTheme` keeps a dedicated configuration shape:
 
-- appearance: EditorToolbarAppearance, custom or native
-- height, backgroundColor, borderColor, borderWidth, borderRadius, marginTop
-- showTopBorder, keyboardOffset, horizontalInset, separatorColor
-- buttonIconSize, buttonColor, buttonBackgroundColor, buttonActiveColor, buttonDisabledColor, buttonActiveBackgroundColor, buttonDisabledBackgroundColor, buttonBorderRadius
+- `appearance`: `custom` (default) or `native`.
+- `height`, `backgroundColor`, `borderColor`, `borderWidth`, `borderRadius`, `marginTop`.
+- `showTopBorder`, `keyboardOffset`, `horizontalInset`, `separatorColor`.
+- `buttonIconSize`, `buttonColor`, `buttonBackgroundColor`, `buttonActiveColor`, `buttonDisabledColor`, `buttonActiveBackgroundColor`, `buttonDisabledBackgroundColor`, `buttonBorderRadius`.
 
-EditorToolbarAppearance chooses chrome treatment, not which toolbar API is used. custom is the default. native applies platform-native visual defaults to the native keyboard toolbar:
+`appearance` selects native keyboard toolbar chrome, not toolbar placement. It does not turn the standalone React toolbar into a native accessory. `keyboardOffset` and `horizontalInset` concern keyboard placement; `marginTop` and `showTopBorder` concern React inline/standalone presentation.
 
-| Platform | Native toolbar geometry |
+| Native keyboard toolbar | Geometry and defaults |
 | --- | --- |
-| iOS | Native appearance normally forces the bar border width to one physical pixel (1 / UIScreen.main.scale), ignoring borderWidth. With a Swift 6.2+ build on iOS 26+, non-empty mention buttons activate transparent mention chrome, which instead forces border width to 0. On earlier supported iOS, the bar uses a supplied borderRadius or 20 by default; buttonBorderRadius remains caller-controlled, with a fallback of 10. With a Swift 6.2+ build on iOS 26+, native appearance instead uses capsule corner configuration with maximum radius 24 for the bar, not caller borderRadius. |
-| Android | Native appearance forces the bar stroke/border width to 0, borderRadius to 32, and buttonBorderRadius to 20. Those supplied geometry fields are ignored; keyboardOffset and horizontalInset remain theme-controlled. |
+| iOS, `custom` | Offset `0`, horizontal inset `0`, bar radius `0`, border width `0.5`, button radius `8`. |
+| Android, `custom` | Offset `0`, horizontal inset `0`, bar radius `0`, border width `1`, button radius `6`. |
+| iOS, `native` | Offset `6`, horizontal inset `10`; normally forces a one-physical-pixel border. Earlier iOS uses a supplied bar radius or `20`, and button radius or `10`. With Swift 6.2+ on iOS 26+, the bar instead uses capsule corners with maximum radius `24`; nonempty mention buttons enable transparent mention chrome with border width `0`. |
+| Android, `native` | Offset `8`, horizontal inset `0`; forces bar stroke `0`, bar radius `32`, and button radius `20`. |
 
-For custom appearance, iOS fallbacks are keyboardOffset 0, horizontalInset 0, borderRadius 0, borderWidth 0.5, and buttonBorderRadius 8. Android custom fallbacks are keyboardOffset 0, horizontalInset 0, borderRadius 0, borderWidth 1, and buttonBorderRadius 6. Use custom appearance and explicit tokens when both radius values must remain caller-controlled across platforms.
+Placement offsets remain caller-controlled. Native chrome can override custom paint and geometry; use `custom` for caller-controlled borders/radii.
 
-The standalone React EditorToolbar has its own presentation fallbacks: height 40, white background, separator/border #E5E5EA, normal button #666666, active #007AFF, disabled #C7C7CC, transparent idle background, active background rgba(0, 122, 255, 0.12), and button radius 6. Without an explicit disabled background, a disabled button retains the fill for its active or idle state. Its showTopBorder resolves from the prop, then theme.showTopBorder, then true. RichTextEditor inline placement explicitly defaults that top border to false unless theme.toolbar.showTopBorder is set.
+The standalone React `EditorToolbar` defaults to height `40`, white background, separator/border `#E5E5EA`, idle button `#666666`, active `#007AFF`, disabled `#C7C7CC`, transparent idle fill, active fill `rgba(0, 122, 255, 0.12)`, and button radius `6`. Without a disabled fill, disabled buttons retain their active or idle fill. `showTopBorder` resolves from its prop, then theme, then `true`; `RichTextEditor` inline placement defaults it to `false`.
 
-Every toolbar leaf or group may set `buttonStyle: EditorToolbarButtonStyle`. Its `iconSize`, idle/active/disabled colors and backgrounds, and `borderRadius` override the matching theme fields for that one button across React, iOS, and Android. See [EditorToolbar Reference](EditorToolbar-Reference#per-button-style).
+Every toolbar leaf or group may set `buttonStyle: EditorToolbarButtonStyle` to override icon size, idle/active/disabled colors and fills, and border radius for that button. See [EditorToolbar Reference](EditorToolbar-Reference#per-button-style).
 
-## Related pages
+## Updating a 1.x theme
 
-- [Styling](Styling)
-- [EditorToolbar Reference](EditorToolbar-Reference)
-- [RichTextViewer Reference](RichTextViewer-Reference)
-- [Mentions](Mentions)
+| Previous token | Current element style |
+| --- | --- |
+| Root `backgroundColor`, `borderRadius`, `contentInsets` | `content.backgroundColor`, `content.borderRadius`, `content.padding*`. |
+| `headings.h1`–`headings.h6` | `h1`–`h6`. |
+| `spacingAfter` | Corresponding block/list `marginBottom`. |
+| `blockquote.text`, `codeBlock.text` | Typography directly on `blockquote` / `codeBlock`. |
+| `blockquote.indent`, `markerGap` | Express the quote's box with padding and borders. |
+| `list` | Separate `bulletList`, `orderedList`, `taskList`, `listItem`, `taskItem`, `listMarker`, and `taskCheckbox`. |
+| `links.underline` | `link.textDecorationLine: 'underline'`. |
+| `horizontalRule.color`, `thickness`, `verticalMargin` | `backgroundColor`, `height`, `marginVertical`. |
+| `placeholderColor` | `placeholder.color`. |
+
+The old token map is not a supported alias for the new TypeScript API. Geometry expressed with the new box model may need visual adjustment on each platform.

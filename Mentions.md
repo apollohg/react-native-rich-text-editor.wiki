@@ -2,7 +2,7 @@
 
 The mentions addon provides a native, fixed-list `@` flow. It detects a trigger while the user types, filters the configured suggestions, and shows them in the native toolbar area. A selected suggestion becomes a void `mention` node in the shared document handle.
 
-For v1, build a schema that contains the mention node before creating the handle. The addon configures the UI; it does not change a handle's schema after creation.
+Build a schema that contains the mention node before creating the handle. The addon configures the UI; it does not change a handle's schema after creation.
 
 ## Set up a fixed suggestion list
 
@@ -12,6 +12,7 @@ import { Button } from 'react-native';
 import {
   buildMentionFragmentJson,
   createNativeEditorDocumentHandle,
+  createMentionsAddon,
   defaultSchema,
   RichTextEditor,
   resolveDocumentDescriptor,
@@ -70,12 +71,7 @@ export function MentionEditor() {
       <RichTextEditor
         ref={editorRef}
         documentHandle={documentHandle}
-        addons={{
-          mentions: {
-            trigger: '@',
-            suggestions,
-          },
-        }}
+        addons={[createMentionsAddon({ trigger: '@', suggestions })]}
       />
       <Button title="Mention Ada" onPress={insertAda} />
     </>
@@ -93,21 +89,21 @@ The addon first supplies `label` and `mentionSuggestionChar: trigger`, then merg
 
 Use `mentionNodeSpec()` only when you need to inspect or extend the standard node definition. If you declare a `mention` node yourself, preserve its inline, void semantics and its undeclared-attribute policy; a narrow `attrs` map otherwise drops metadata that your app expects to round-trip. [Schema Customization](Schema-Customization) explains the common schema constraints.
 
-`buildMentionFragmentJson(attrs, descriptor)` is the matching helper for an editor ref's `insertContentJson()`. Pass the descriptor resolved from the same schema as the handle when the document-role node is not named `doc`; this keeps the fragment root compatible with the active schema.
+`buildMentionFragmentJson(attrs, descriptor, { trailingSpace: true })` optionally appends an unmarked space so typing can continue after the mention. Without that option, no space is appended. This is the matching helper for an editor ref's `insertContentJson()`. Pass the descriptor resolved from the same schema as the handle when the document-role node is not named `doc`; this keeps the fragment root compatible with the active schema.
 
 ## Theme the editor flow
 
-Use `addons.mentions.theme` for the inline node and suggestion controls. The theme separates the persisted node presentation from the suggestion container and rows.
+Use `createMentionsAddon({ theme })` for inline-node overrides and suggestion controls. `theme.mention` on the editor/viewer supplies base chip styling; the addon node theme overrides it, and persisted per-mention themes override supplied fields again. See [Styling](Styling).
 
 ```tsx
 <RichTextEditor
   documentHandle={documentHandle}
-  addons={{
-    mentions: {
+  addons={[
+    createMentionsAddon({
       suggestions,
       theme: {
         node: {
-          textColor: '#124e78',
+          color: '#124e78',
           backgroundColor: '#dcefff',
           fontWeight: '700',
         },
@@ -120,12 +116,12 @@ Use `addons.mentions.theme` for the inline node and suggestion controls. The the
           },
         },
       },
-    },
-  }}
+    }),
+  ]}
 />
 ```
 
-`EditorMentionTheme.node` has text color, background, font weight, and border fields. The editor's text-span node ignores borders; `RichTextViewer` draws them. `suggestions` styles the container, and `suggestions.option` styles each normal or highlighted row.
+`EditorMentionTheme.node` accepts inline typography, background, and full border fields, including per-edge widths/colors and corner radii. Borders render in both editor and viewer. Use `color` for node text; the old `textColor` alias remains accepted for persisted themes. `suggestions.option` styles each normal or highlighted row; its text field is still `textColor`. Suggestion container fields in `suggestions` apply to the React `EditorToolbar`, while native keyboard toolbars style rows only.
 
 ## Query and insertion callbacks
 
@@ -145,21 +141,21 @@ Use `addons.mentions.theme` for the inline node and suggestion controls. The the
 `RichTextViewer` automatically composes its schema with the standard mention node. Give its mention addon a display prefix and an `onPress` handler for application navigation.
 
 ```tsx
-import { RichTextViewer } from 'react-native-rich-text-editor';
+import { createMentionsAddon, RichTextViewer } from 'react-native-rich-text-editor';
 
 <RichTextViewer
   contentJSON={savedDocument}
-  addons={{
-    mentions: {
+  addons={[
+    createMentionsAddon({
       prefix: '@',
       theme: {
-        node: { textColor: '#124e78', backgroundColor: '#dcefff' },
+        node: { color: '#124e78', backgroundColor: '#dcefff' },
       },
       onPress: ({ docPos, label, attrs }) => {
         openProfile({ docPos, label, userId: String(attrs.userId) });
       },
-    },
-  }}
+    }),
+  ]}
 />;
 ```
 
@@ -167,12 +163,14 @@ The press event contains the document position, the displayed label, and parsed 
 
 ## Configuration checklist
 
-| Field | Use in v1 |
+| Field | Use |
 | --- | --- |
 | `trigger?: string` | Trigger character or token; defaults to `"@"` after trimming. |
 | `suggestions?: readonly MentionSuggestion[]` | Current list rendered and filtered natively; replace it from React state for dynamic results. |
 | `theme?: EditorMentionTheme` | Base node and suggestion-list presentation. |
 | `resolveSelectionAttrs` / `resolveTheme` | Synchronous selection-time attribute and per-mention theme resolvers. |
 | `onQueryChange` / `onSelect` | Query lifecycle and post-insertion callbacks. |
+
+The current 2.0 API uses a flat readonly addon array; duplicate mentions descriptors are rejected. Replace the descriptor when its suggestions or options change. See [Addons](Addons).
 
 For the type-level field definitions, see [Types and Events Reference](Types-and-Events-Reference).

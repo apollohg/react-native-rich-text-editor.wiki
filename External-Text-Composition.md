@@ -82,7 +82,7 @@ type ExternalTextCompositionEndEvent = {
 | --- | --- |
 | `consumer` | The consumer committed or cancelled the session, or began a replacement session. |
 | `interaction` | Native editing, selection, clipboard, accessibility, or toolbar interaction settled the composition. |
-| `documentChange` | A controlled or imperative document change required the composition to settle. |
+| `documentChange` | A controlled or imperative document change ended the composition. An authoritative reset discards provisional text instead of committing it into the replacement document. |
 | `lifecycle` | Rebinding, a read-only transition, destruction, or final native detachment cancelled the session. |
 
 Use `onEnd` as the synchronization point for consumer state. It can arrive before the promise returned by a native command settles; the public session object handles this ordering.
@@ -99,7 +99,7 @@ Provisional `update()` calls affect only the native presentation. They do not mu
 
 A changed `commit()` produces one normal typed transaction and one undo boundary. An unchanged or fully filtered commit succeeds without a local content update. Normal document policy—including `readOnly`, `maxLength`, `inputFilter`, schema validation, and resource limits—still applies.
 
-If the authoritative document changes while a composition is active, the captured position is resolved against the current document before commit. The consumer does not manage document revisions or relative positions.
+For ordinary document changes, the captured position is resolved against the current document before commit. An authoritative reset, including `clearContent()` or controlled JSON with `valueJSONUpdateMode="reset"`, cancels provisional presentation and wins over pending native input. The consumer does not manage document revisions or relative positions.
 
 ## Errors and recovery
 

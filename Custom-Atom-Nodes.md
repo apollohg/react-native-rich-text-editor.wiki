@@ -1,8 +1,8 @@
 # Custom Atom Nodes
 
-Custom atoms are schema-declared block void nodes whose editable presentation is a React component supplied by the application. Use them for persisted, interactive document objects such as counters, status cards, embeds, or structured controls that do not contain editable prose.
+Custom atoms are schema-declared block void nodes whose presentation is a React component supplied by the application. Use them for persisted, interactive document objects such as counters, status cards, embeds, or structured controls that do not contain editable prose.
 
-The schema owns the node and its attributes. `RichTextEditor` owns mounting the component into the native text layout. The component can update declared attributes through a revision-guarded document transaction, so its state survives JSON or HTML persistence, undo, collaboration, and a later editing session.
+The schema owns the node and its attributes. `RichTextEditor` and `RichTextViewer` mount the component into native text layout. In the editor, the component can update declared attributes through a revision-guarded document transaction, so its state survives JSON or HTML persistence, undo, collaboration, and a later editing session.
 
 ## Define and mount an atom
 
@@ -146,7 +146,7 @@ Updates also create normal undo entries and local commits. On a room handle, the
 
 ### Update failures
 
-`updateAttrs()` rejects with `AtomUpdateAttrsError`. Its `code` is:
+Editor update failures and viewer validation/lifecycle failures reject with `AtomUpdateAttrsError`. Errors thrown by an application updater or viewer persistence handler propagate unchanged. `AtomUpdateAttrsError.code` is:
 
 | Code | Meaning |
 | --- | --- |
@@ -196,7 +196,7 @@ Every declared attribute must have a mapping. Mapping targets must be unique and
 | `interactive` | `boolean` | Whether the host enables atom input. |
 | `isViewer` | `boolean` | Viewer rendering with app-owned persistence. |
 | `updatePending` | `boolean` | At least one attribute update is awaiting completion. |
-| `updateError` | `Error \| null` | Latest rejected update; cleared when another update starts. |
+| `updateError` | `Error \| null` | Error from the latest-started request if it rejects; cleared when another update starts. |
 | `editor` | `AtomEditorActions \| undefined` | Editor-only selection, deletion and caret actions. |
 | `setActive` | `(active: boolean) => void` | Pins a card during playback or another activity that must survive scrolling. |
 
@@ -242,7 +242,7 @@ Each updater sees preceding changes in the array. For a slider, keep the preview
 
 ## Read-only interaction and viewer persistence
 
-Pass the same definitions to `RichTextViewer`. Its prose always remains read-only. Atom `readOnly` defaults to true and prevents attribute changes; `atomsInteractive` defaults to true independently, allowing links, playback and local expansion. Components should disable mutation controls using `readOnly` and input controls using `interactive`.
+Pass the same definitions to `RichTextViewer`. Its prose always remains read-only. Atom `readOnly` defaults to true and prevents attribute changes; `atomsInteractive` defaults to true independently, allowing links, playback and local expansion. Components should disable mutation controls using `readOnly` and input controls using `interactive`. Setting `readOnly={false}` without a handler still passes `false` to the component, but `updateAttrs()` rejects with `not-applicable`.
 
 To persist viewer changes, set `readOnly={false}`, handle `onUpdateAtomAttrs`, and provide updated content:
 
@@ -280,12 +280,14 @@ Virtualization is opt-in:
 - For an editor inside an external scroll container, pass `atomViewport={{ y, height, overscan }}` in the coordinates emitted by native atom layout.
 - `RichTextViewer atomViewport={{ y, height, overscan }}` uses the visible range relative to viewer content. Derive it from the containing scroll view.
 
-`overscan` defaults to 200 points. Offscreen React renderers unmount while native hosts retain measured spacer heights. Width changes invalidate cached sizes. Focused, selected, actively updating and explicitly pinned cards stay mounted. Call `setActive(true)` while a card is playing media or holding another important transient interaction, then `setActive(false)` when finished. Persist durable state in attributes or app state: ordinary local React state resets when an unpinned renderer scrolls out of range. Native spacer hosts and document layout remain allocated, so this primarily reduces expensive React component work.
+`overscan` defaults to 200 points. Offscreen React renderers unmount while native hosts retain measured spacer heights. Width changes invalidate cached sizes. Focused, selected, actively updating and explicitly pinned cards stay mounted. Call `setActive(true)` while a card is playing media or holding another important transient interaction, then `setActive(false)` when finished. Persist durable state in attributes or app state: ordinary local React state resets when an unpinned renderer scrolls out of range. Native spacer hosts and document layout remain allocated, so this primarily reduces expensive React component work. On Android, mounted children are positioned in the editor content frame and measured heights update their existing native atom spans in place. Height changes request layout without replacing the editor text; estimates are initial placeholders, not fixed card sizes.
 
 ## Current limits
 
 - Atoms are block-level void nodes; inline views and editable custom prose containers are not supported.
 - Components own their visual accessibility and interactive children. Use ordinary React Native controls and meaningful labels.
 - Viewer persistence is controlled by the app; it has no editor history or document mutations.
+
+Use ordinary React Native styles inside atom components. Document theme slots use the flat [Styling](Styling) API; they do not automatically style the component’s children.
 
 See [Schema Customization](Schema-Customization) for the keyed schema API and [Content and State](Content-and-State) for persistence choices.
