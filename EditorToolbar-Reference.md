@@ -1,6 +1,6 @@
 # EditorToolbar Reference
 
-EditorToolbar is the React Native toolbar component for a layout outside NativeRichTextEditor. For the integrated native keyboard toolbar or inline placement, configure NativeRichTextEditor instead. See [Toolbar Setup](Toolbar-Setup) for the recommended wiring.
+EditorToolbar is the React Native toolbar component for a layout outside RichTextEditor. For the integrated native keyboard toolbar or inline placement, configure RichTextEditor instead. See [Toolbar Setup](Toolbar-Setup) for the recommended wiring.
 
 ## EditorToolbarProps
 
@@ -98,11 +98,11 @@ EditorToolbarDefaultIconId values are bold, italic, underline, strike, link, ima
 
 ## Native editor integration
 
-For NativeRichTextEditor, use toolbarItems plus its request callbacks. keyboard placement renders the native toolbar on iOS and Android; inline placement uses this React component. The inline editor supplies preserveEditorFocus false because it owns the focus-frame relationship itself.
+For RichTextEditor, use toolbarItems plus its request callbacks. keyboard placement renders the native toolbar on iOS and Android; inline placement uses this React component. The inline editor supplies preserveEditorFocus false because it owns the focus-frame relationship itself.
 
 ## Related pages
 
 - [Toolbar Setup](Toolbar-Setup)
-- [NativeRichTextEditor Reference](NativeRichTextEditor-Reference)
+- [RichTextEditor Reference](RichTextEditor-Reference)
 - [EditorTheme Reference](EditorTheme-Reference)
 - [Links and Images](Links-and-Images)

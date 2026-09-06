@@ -1,6 +1,6 @@
 # Development Workflow
 
-These commands are the package scripts in v1.0.0. Choose targeted commands for the layer you changed; native test and device commands require the generated Rust artifacts for their platform.
+These commands match the current 2.0.0 source. Choose targeted commands for the layer you changed; native test and device commands require the generated Rust artifacts for their platform.
 
 ## Install and inspect
 
@@ -8,21 +8,21 @@ These commands are the package scripts in v1.0.0. Choose targeted commands for t
 npm install
 npm --prefix example install
 npm run typecheck
-npm --prefix example run typecheck
+npm run typecheck:example
 ~~~~
 
-The example uses Expo. Start or run it with:
+The example uses Expo Continuous Native Generation. Treat `example/ios/` and `example/android/` as disposable generated output; change `example/app.config.ts` or the package config plugin. Start or run it with:
 
 ~~~~sh
-npm run example:start
-npm run example:ios
-npm run example:android
+npm run start:example
+npm run run:example:ios
+npm run run:example:android
 ~~~~
 
-Regenerate example native projects only after Expo configuration/native dependency changes:
+The platform run commands regenerate the corresponding native project before building and launching. For JS-only iteration after a native build, use `start:example`. To regenerate both projects explicitly:
 
 ~~~~sh
-npm run example:prebuild
+npm run prebuild:example
 ~~~~
 
 ## Build JavaScript and Rust artifacts
@@ -38,37 +38,50 @@ build:rust first regenerates UniFFI Swift/Kotlin bindings, then builds iOS and A
 
 The iOS flow needs the corresponding Rust iOS targets and Xcode command-line tools. The Android flow needs cargo-ndk, the corresponding Rust Android targets, and an Android NDK available to cargo-ndk. Native test wrappers stop early with a build:rust:ios or build:rust:android instruction when their required artifacts are missing.
 
+## Optional highlighting package
+
+The core Rust build does not build the separately installed syntax-highlighting provider. From a source checkout, build its native assets and JavaScript separately:
+
+~~~~sh
+npm --prefix packages/code-highlighting run build:native
+npm --prefix packages/code-highlighting run build
+npm --prefix packages/code-highlighting run test:rust
+~~~~
+
+The native build regenerates the addon's bindings and iOS/Android artifacts. Packaged consumers receive these artifacts and do not need Cargo; contributors changing the provider need the corresponding native toolchains. See [Code Syntax Highlighting](Code-Syntax-Highlighting).
+
 ## Package preparation
 
 ~~~~sh
 npm run sync:version
-npm run security:validate
-npm run package:validate
-npm run publish:prepare
+npm run validate:security
+npm run validate:package
+npm run prepare:publish
 ~~~~
 
-publish:prepare runs version synchronization, source security validation, full Rust/binding build, TypeScript build, and packed-package/CocoaPods validation. Use it when preparing a release candidate; it is more than a JavaScript build.
+prepare:publish runs version synchronization, source security validation, full Rust/binding build, TypeScript build, and packed-package/CocoaPods validation. Use it when preparing a release candidate; it is more than a JavaScript build.
 
 ## TypeScript and static package checks
 
 ~~~~sh
 npm test
-npm run security:validate
-npm run package:validate
+npm run test:rust
+npm run validate:security
+npm run validate:package
 ~~~~
 
-npm test runs Jest in-band with Watchman disabled. security:validate executes the security-contract validator. package:validate checks the viewer cutover, release security behavior, generated bindings, XCFramework contents, packed package, and publish lifecycle.
+npm test runs Jest in-band with Watchman disabled. validate:security executes the security-contract validator. validate:package checks the viewer cutover, release security behavior, generated bindings, XCFramework contents, packed package, and publish lifecycle.
 
 ## Rust benchmarks
 
 ~~~~sh
-npm run bench:rust
-npm run bench:rust:quick
-npm run bench:rust:yrs
-npm run bench:rust:yrs:quick
-npm run bench:rust:yrs:check
-npm run bench:rust:yrs:editing
-npm run bench:rust:yrs:editing:check
+npm run benchmark:rust
+npm run benchmark:rust:quick
+npm run benchmark:rust:yrs
+npm run benchmark:rust:yrs:quick
+npm run benchmark:rust:yrs:check
+npm run benchmark:rust:yrs:editing
+npm run benchmark:rust:yrs:editing:check
 ~~~~
 
 The quick variants pass the benchmark harness quick flag. The two check commands run the selected benchmark and compare it with the checked-in baseline.
@@ -76,30 +89,31 @@ The quick variants pass the benchmark harness quick flag. The two check commands
 ## Android commands
 
 ~~~~sh
-npm run android:compile
-npm run android:test
-npm run android:test:perf
-npm run android:assemble
-npm run android:test:device
-npm run android:test:ime:device
-npm run android:test:perf:device
+npm run build:android:library
+npm run test:android
+npm run test:android:api24
+npm run test:android:performance
+npm run build:android:example
+npm run test:android:device
+npm run test:android:device:ime
+npm run test:android:device:performance
 ~~~~
 
-android:compile compiles the library Kotlin target. android:test and android:test:perf run the example Android Gradle unit-test task. android:assemble builds the example debug APK. The device commands run connected instrumentation tests; set ANDROID_DEVICE_ID or ANDROID_SERIAL, or use example/android/.device-test.env. The IME and performance device variants select their corresponding test classes.
+build:android:library compiles the library Kotlin target. test:android runs the library unit tests through the generated example Gradle project; test:android:performance selects NativePerformanceTest. test:android:api24 runs the connected API 24 smoke-test class and needs a suitable emulator/device. build:android:example builds the example debug APK. The device commands run connected instrumentation tests; set ANDROID_DEVICE_ID or ANDROID_SERIAL, or use example/.android-device-test.env. The IME and performance device variants select their corresponding test classes.
 
 ## iOS commands
 
 ~~~~sh
-npm run ios:test
-npm run ios:test:perf
-npm run ios:test:device
-npm run ios:test:perf:device
+npm run test:ios
+npm run test:ios:performance
+npm run test:ios:device
+npm run test:ios:device:performance
 ~~~~
 
-The iOS wrapper runs the CocoaPods workspace, not a raw Xcode project, so ExpoModulesCore stays in the build graph. It can select a booted simulator, a named simulator via IOS_SIMULATOR_NAME, an exact IOS_DESTINATION, or a physical IOS_DEVICE_ID. Physical runs also need IOS_DEVELOPMENT_TEAM. Pass a focused XCTest selector after --.
+The iOS wrapper runs the CocoaPods workspace, not a raw Xcode project, so ExpoModulesCore stays in the build graph. It can select a booted simulator, a named simulator via IOS_SIMULATOR_NAME, an exact IOS_DESTINATION, or a physical IOS_DEVICE_ID. Physical runs also need IOS_DEVELOPMENT_TEAM; the device wrapper can load both values from `ios-tests/.device-test.env`. Pass a focused XCTest selector after --.
 
 ~~~~sh
-npm run ios:test -- -only-testing:NativeEditorTests/RenderBridgeTests
+npm run test:ios -- -only-testing:NativeEditorTests/RenderBridgeTests
 ~~~~
 
 If ios-tests project inputs change, regenerate and install its workspace before running:
@@ -114,11 +128,12 @@ pod install
 
 | Changed area | Useful follow-up |
 | --- | --- |
+| `packages/code-highlighting` provider | Its `build:native`, `build`, and `test:rust` scripts, then an app rebuild and focused platform checks. |
 | src public API, types, component binding | npm run typecheck; relevant Jest test. |
 | rust/editor-core semantics or FFI | npm run build:rust, then relevant native/package validation. |
-| Generated bindings / native ABI | npm run build:rust and npm run package:validate. |
-| Android editor or viewer implementation | npm run android:compile, then unit/device coverage appropriate to the change. |
-| iOS editor or viewer implementation | npm run ios:test with a focused selector where possible. |
-| Example configuration/native dependencies | npm run example:prebuild, then run the required platform. |
+| Generated bindings / native ABI | npm run build:rust and npm run validate:package. |
+| Android editor or viewer implementation | npm run build:android:library, then unit/device coverage appropriate to the change. |
+| iOS editor or viewer implementation | npm run test:ios with a focused selector where possible. |
+| Example configuration/native dependencies | npm run prebuild:example, then run the required platform. |
 
 For public-API behavior see [Document API Reference](Document-API-Reference); for platform boundaries see [Architecture](Architecture).

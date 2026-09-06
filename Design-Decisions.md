@@ -2,7 +2,7 @@
 
 ## One handle owns one document session
 
-v1 makes NativeEditorDocumentHandle the source of document identity, initial state, schema, policy, limits, collaboration attachment, and lifecycle. This prevents an editor view, a headless hook, and a collaboration controller from creating divergent native sessions for the same document.
+NativeEditorDocumentHandle is the source of document identity, initial state, schema, policy, limits, collaboration attachment, and lifecycle. This prevents an editor view, a headless hook, and a collaboration controller from creating divergent native sessions for the same document.
 
 The consequence is intentional: initial content and schema are creation config, not component props. An app keeps the handle stable and destroys it with its document owner. See [Content and State](Content-and-State).
 
@@ -16,11 +16,19 @@ This keeps persistence and collaboration behavior aligned across platforms and g
 
 The editing surface uses platform text input, keyboard behavior, selection/caret handling, accessibility, and native image/layout facilities. That avoids a DOM/WebView dependency while preserving the interaction conventions users expect on iOS and Android.
 
-It also means internal rich text is not a React Native view tree. React styles outer layout; EditorTheme styles native document content and toolbar chrome.
+Ordinary prose is native text rather than a React view per paragraph. `EditorStyleSheet` gives that content a typed interface close to React Native styles, while `style` controls the outer view. Custom atoms are the exception: their registered React components mount within document layout.
+
+## Android owns text layout and atom placement
+
+Per-element physical borders, padding, and margins require shaping paragraphs at their actual available widths. Android’s owned surface uses paragraph layouts and a direct native input connection while retaining Rust-authorized editing. Real atom children share the native scroll content, so native drawing and touch dispatch follow their measured bounds. Matching loaded images survive unrelated full refreshes to avoid transient placeholder heights and scroll clamping.
+
+## Optional capabilities stay optional
+
+The addon array is a foundation for extension composition, with explicit supported capabilities and duplicate rejection. It is not yet an arbitrary plugin API. Syntax highlighting lives in a separately installed native package so the base editor does not carry syntect and syntax assets for applications that do not opt in.
 
 ## Explicit controlled-content semantics
 
-HTML and JSON are supported as controlled inputs, but value wins over valueJSON. JSON applies have a deliberate history choice: replace creates one undoable boundary and reset clears history. A revision mismatch refreshes the real engine state before a controlled effect can reapply; no operation is replayed against guessed document positions.
+HTML and JSON are supported as controlled inputs, but value wins over valueJSON. JSON applies have a deliberate history choice: replace creates one undoable boundary and reset discards pending native input/composition and clears history. A revision mismatch refreshes the real engine state before a controlled effect can reapply; no operation is replayed against guessed document positions.
 
 Room collaboration deliberately omits controlled document bindings. The native/Rust room session owns document updates, while React observes state and renders native-derived remote selections.
 
@@ -38,9 +46,9 @@ Native appearance is not a portable caller-controlled geometry mode. On iOS it n
 
 ## The viewer is a dedicated Fabric renderer
 
-Read-only rendering does not reuse an editable document handle. NativeProseViewer compiles/prepares native layout from an HTML/JSON source and integrates with Fabric measurement, prepared-layout caching, drawing, and native accessibility/interaction.
+Read-only rendering does not reuse an editable document handle. RichTextViewer compiles/prepares native layout from an HTML/JSON source and integrates with Fabric measurement, prepared-layout caching, drawing, and native accessibility/interaction.
 
-This keeps list measurement and rendering independent of an editor session, but requires New Architecture and a finite width.
+This keeps list measurement and rendering independent of an editor session, but requires New Architecture and a finite width. Registered React atoms can be interactive; source changes remain controlled by the application through `onUpdateAtomAttrs`, without an editor history or document handle.
 
 ## Collaboration ownership is deliberately narrow
 
@@ -52,7 +60,7 @@ The optional protocol adapter is attempt-scoped so it can read current credentia
 
 Resource, editing, collaboration, and image-loading limits bound work at the JavaScript/native/Rust boundary. They do not make untrusted input safe by themselves and do not replace URL allowlists, server-side validation, compatible schema migrations, or a product recovery policy.
 
-The package distinguishes legacy prop-resolution errors, typed v2 imperative errors, and viewer callback errors so callers can respond at the correct boundary. See [Production Limits and Errors](Production-Limits-and-Errors).
+The package distinguishes legacy prop-resolution errors, typed document API imperative errors, and viewer callback errors so callers can respond at the correct boundary. See [Production Limits and Errors](Production-Limits-and-Errors).
 
 ## Related pages
 

@@ -1,6 +1,6 @@
 # Architecture
 
-React Native Prose Editor has one document-semantic core and two native UI implementations. The package-root API composes those layers; it does not expose native implementation symbols as application API.
+React Native Rich Text Editor has one document-semantic core and two native UI implementations. The package-root API composes those layers; it does not expose native implementation symbols as application API.
 
 ## Boundary map
 
@@ -13,7 +13,7 @@ React Native Prose Editor has one document-semantic core and two native UI imple
 
 ## React Native and document sessions
 
-createNativeEditorDocumentHandle serializes the creation config, creates one native session, and returns the nominal handle. NativeRichTextEditor, useNativeEditorDocument, and useYjsCollaboration all bind to that one session by editorId.
+createNativeEditorDocumentHandle serializes the creation config, creates one native session, and returns the nominal handle. RichTextEditor, useNativeEditorDocument, and useYjsCollaboration all bind to that one session by editorId.
 
 The React layer owns:
 
@@ -32,7 +32,7 @@ Both platform modules register NativeEditor and expose the v2 create, destroy, s
 
 Native editor views own platform-specific interaction:
 
-- Android: an Expo view hosts RichTextEditorView, the native keyboard toolbar, selection/remote-selection overlays, and bounded image pipeline.
+- Android: an Expo view hosts `RichTextEditorView`. Its owned `EditorTextSurface` retains one editable buffer and serves native input through an `InputConnection`; `EditorDocumentLayout` shapes paragraph fragments with global document offsets. Caret, selection, hit testing, block boxes, images, and scrolling use that layout. Custom React atoms are real children of the native scrolling content, with measured heights participating in document layout.
 - iOS: an Expo view hosts the rich text view, input accessory toolbar, position bridge, render bridge, and shared image pipeline.
 - Both platforms apply Rust-authorized render updates and keep native text/IME composition synchronized with the session. The native view is not a second document authority.
 
@@ -58,11 +58,17 @@ Keep a bug in the layer that owns its invariant:
 
 The editor asks Rust for prepared render blocks and state. Platform editor views turn those blocks into editable native content, selections, toolbar state, and image/mention presentation.
 
-NativeProseViewer takes a different path. Its Fabric component accepts one HTML or JSON source plus serialized schema/theme/configuration, compiles/prepares native layout, measures against its width, draws the result, and publishes native interactions. The viewer has its own prepared-layout registries and caches; it never binds an editable document handle.
+RichTextViewer takes a different path. Its Fabric component accepts one HTML or JSON source plus serialized schema/theme/configuration, compiles/prepares native layout, measures against its width, draws the result, and publishes native interactions. The viewer has its own prepared-layout registries and caches; it never binds an editable document handle.
 
-The viewer does not mount consumer atom components. A custom void node is drawn through the viewer's native fallback, while the editor uses either the registered component or a built-in chip when no matching renderer is supplied.
+Both editor and viewer can mount registered React atom components. The viewer combines prepared native prose with measured React atom hosts; optional `onUpdateAtomAttrs` proposals let the application update its controlled source. It creates no editable session or undo history. Missing renderers retain the native fallback. See [Custom Atom Nodes](Custom-Atom-Nodes).
 
 The C++ PreparedProseViewer shadow-node support participates in Fabric measurement, while Android and iOS retain platform-specific layout/drawing/accessibility code. This is why the viewer requires the New Architecture and a finite positive width. See [Viewer](Viewer).
+
+## Styles and optional providers
+
+`EditorStyleSheet.create` and theme normalization validate a typed element map before native rendering. Text properties inherit through blocks; each element owns its background, spacing, and borders. Android uses physical per-side block geometry, including RTL; justification requires API 26+, with normal alignment on API 24/25. Layout rebuilds still scan the editable buffer while reusing unchanged paragraph fragments.
+
+Addons are an ordered array of versioned capability descriptors. The separately installed code-highlighting package registers a syntect native provider. The core editor does not bundle syntect or its grammars. Highlighting changes presentation without changing text, positions, history, or collaboration content. See [Addons](Addons) and [Code Syntax Highlighting](Code-Syntax-Highlighting).
 
 ## Collaboration boundary
 

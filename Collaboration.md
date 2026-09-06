@@ -12,7 +12,7 @@ Create a room handle once per room identity, pass it to `useYjsCollaboration`, a
 import { useEffect, useMemo } from 'react';
 import {
   createNativeEditorDocumentHandle,
-  NativeRichTextEditor,
+  RichTextEditor,
   useYjsCollaboration,
 } from 'react-native-rich-text-editor';
 
@@ -45,7 +45,7 @@ export function CollaborativeEditor({ documentId }: { documentId: string }) {
 
   useEffect(() => () => documentHandle.destroy(), [documentHandle]);
 
-  return <NativeRichTextEditor {...collaboration.editorBindings} />;
+  return <RichTextEditor {...collaboration.editorBindings} />;
 }
 ```
 
@@ -59,7 +59,7 @@ A room handle has one of two valid starting paths:
 
 | Start | Result |
 | --- | --- |
-| No snapshot | The handle is `AwaitRemote`; `state.documentJson` and `documentRevision` are `null`, and `NativeRichTextEditor` waits to render until the server's accepted Step 2 initializes the room. There is no local HTML/JSON fallback. |
+| No snapshot | The handle is `AwaitRemote`; `state.documentJson` and `documentRevision` are `null`, and `RichTextEditor` waits to render until the server's accepted Step 2 initializes the room. There is no local HTML/JSON fallback. |
 | Valid room snapshot | The saved CRDT state renders while disconnected, then the normal Yjs handshake reconciles it with the room. |
 
 Do not create a `localHtml` or `localJson` handle and then attach collaboration to it. Collaboration transport configuration is accepted only for a room handle. The room's server state, plus a compatible optional room snapshot, is the document source of truth.
@@ -194,3 +194,7 @@ For a hook, destroy the document handle in the component owner as shown above. F
 Collaboration is an iOS/Android native integration. This package ships no web platform module and does not accept a browser `createWebSocket` factory. Provide an alternate editor/collaboration path for React Native Web.
 
 For exact public types, see [Types and Events Reference](Types-and-Events-Reference) and [Document API Reference](Document-API-Reference).
+
+## Upgrading schemas across clients
+
+The current built-in code-block schema adds a nullable `language` attribute, which changes its fingerprint. Upgrade room participants together or keep an explicitly compatible schema; do not bypass snapshot or room schema checks. Syntax-highlighting colors are local presentation and need not match between participants. See [Schema Customization](Schema-Customization) and [Migration Guide](Migration-Guide).

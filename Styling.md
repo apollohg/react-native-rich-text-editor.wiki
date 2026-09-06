@@ -1,115 +1,129 @@
 # Styling
 
-The editor has two styling layers. React Native styles lay out the native view and its wrapper; `theme` styles the document that native iOS and Android render. A `StyleSheet` cannot reach paragraphs, markers, link text, image blocks, or a keyboard-hosted toolbar.
+The current 2.0 API uses named, typed document styles. React Native `style` and `containerStyle` lay out the outer view; `theme` controls content rendered by the native editor and viewer. The 1.x token shape is replaced by `EditorStyleSheet.create()` and the element map below.
 
-The examples below assume `documentHandle` is the long-lived handle created in [Getting Started](Getting-Started).
-
-## React Native layout versus document theme
-
-| Need | Use |
-| --- | --- |
-| Set the editor view's size, margin, border, or flex behavior | `style` |
-| Style the wrapper shared by the editor and an inline toolbar | `containerStyle` |
-| Style text, blocks, lists, links, document background, or content insets | `theme` |
-| Style toolbar chrome or buttons | `theme.toolbar` |
+## Create a document theme
 
 ```tsx
-import {
-  NativeRichTextEditor,
-  type EditorTheme,
-} from 'react-native-rich-text-editor';
+import { EditorStyleSheet, RichTextEditor } from 'react-native-rich-text-editor';
 
-const theme: EditorTheme = {
-  backgroundColor: '#ffffff',
-  borderRadius: 16,
-  contentInsets: { top: 16, right: 16, bottom: 16, left: 16 },
-  text: {
-    fontFamily: 'Avenir Next',
-    fontSize: 16,
-    lineHeight: 24,
-    color: '#111827',
-  },
-  paragraph: { spacingAfter: 12 },
-  headings: {
-    h1: { fontSize: 30, fontWeight: '700', spacingAfter: 14 },
-  },
-  list: {
-    indent: 22,
-    baseIndentMultiplier: 0,
-    itemSpacing: 6,
-    spacingAfter: 12,
-    markerGap: 8,
-    orderedMarker: {
-      schemes: ['decimal', 'lowerAlpha', 'lowerRoman'],
-      suffix: '.',
+const theme = EditorStyleSheet.create({
+    content: {
+        backgroundColor: '#ffffff',
+        padding: 16,
+        borderWidth: 1,
+        borderColor: '#d1d5db',
+        borderRadius: 16,
     },
-  },
-  links: { color: '#0369a1', underline: true },
-};
+    text: { fontSize: 16, lineHeight: 24, color: '#111827' },
+    paragraph: { marginBottom: 12 },
+    h1: { fontSize: 30, fontWeight: 700, marginBottom: 14 },
+    blockquote: {
+        borderLeftWidth: 4,
+        borderLeftColor: '#93c5fd',
+        paddingLeft: 12,
+        marginVertical: 12,
+    },
+    link: { color: '#0369a1', textDecorationLine: 'underline' },
+    placeholder: { color: '#9ca3af', fontStyle: 'italic' },
+});
 
-<NativeRichTextEditor
-  documentHandle={documentHandle}
-  style={{ minHeight: 240, borderWidth: 1, borderColor: '#d1d5db' }}
-  containerStyle={{ marginHorizontal: 16 }}
-  theme={theme}
+<RichTextEditor
+    documentHandle={documentHandle}
+    style={{ minHeight: 240 }}
+    containerStyle={{ marginHorizontal: 16 }}
+    theme={theme}
 />;
 ```
 
-All theme fields are optional. Omitted content tokens retain native defaults. `contentInsets` defines the text edge; on iOS, setting explicit insets also removes the built-in `UITextView` horizontal gutter, so zero left/right insets are genuinely flush.
+`documentHandle` is the long-lived handle created in [Getting Started](Getting-Started). Pass the same theme to `RichTextViewer` for matching document presentation.
 
-`theme.text` is the base text style. `paragraph`, `headings`, `blockquote`, `codeBlock`, `list`, `horizontalRule`, and `links` target their matching native document elements. The active schema must contain the matching node or mark for its token to have an effect. Mention styling lives on `addons.mentions.theme`, not `EditorTheme`.
+The style names are document elements, not arbitrary stylesheet names or schema node declarations. Styling an element does not add it to your schema. Use `content.padding` for the native content inset, and `text` for base typography. Block styles such as `paragraph`, `h1`, and `codeBlock` add typography, alignment, padding, margins, backgrounds, and borders.
 
-## List spacing and numbering
+## Compose styles
 
-- `itemSpacing` sets the gap between list items.
-- `spacingAfter` sets the gap after any completed list, including a nested list.
-- `markerGap` sets the gap between the marker and item content.
-- `orderedMarker.schemes` cycles by nesting depth.
-- `orderedMarker.suffix` is `.` or `)`.
+Each document element accepts a style object, nested readonly arrays, and conditional `false`, `null`, or `undefined` entries. Later objects overwrite earlier properties. `toolbar` remains a configuration object and does not accept style arrays.
 
-The default ordered-list cycle is `decimal`, `lowerAlpha`, `lowerRoman`. Other supported schemes are `upperAlpha` and `upperRoman`.
+```ts
+const emphasized = true;
+const theme = EditorStyleSheet.create({
+    paragraph: [
+        { fontSize: 16, marginBottom: 10 },
+        emphasized && { color: '#7c3aed' },
+        [{ paddingHorizontal: 8 }, null],
+    ],
+    taskCheckbox: {
+        size: 18,
+        borderWidth: 1,
+        borderColor: '#94a3b8',
+        checked: [
+            { backgroundColor: '#2563eb', checkColor: '#ffffff' },
+            { borderColor: '#2563eb' },
+        ],
+    },
+});
+```
+
+Shorthands resolve after array merging. A specific edge wins over its axis shorthand, which wins over the all-edge shorthand. For example, `[{ paddingLeft: 4 }, { padding: 12 }]` retains a left padding of `4`. Borders and corner radii follow the same specific-property precedence.
+
+`EditorStyleSheet.create()` validates and returns your map; it does not create numeric React Native style IDs. The accepted styles are a documented subset with editor-specific fields. Flexbox, percentage dimensions, transforms, shadows, arbitrary keys, and registered numeric style IDs are not document style inputs. Use React Native styles for outer layout. Invalid document properties or values throw a `TypeError` with the failing style path.
+
+## Lists, borders, and images
+
+```ts
+const theme = EditorStyleSheet.create({
+    bulletList: { indent: 22, baseIndentMultiplier: 0, marginBottom: 12 },
+    orderedList: { indent: 22, baseIndentMultiplier: 0, marginBottom: 12 },
+    taskList: { indent: 22, baseIndentMultiplier: 0, marginBottom: 12 },
+    listItem: { marginBottom: 6 },
+    taskItem: { marginBottom: 6 },
+    listMarker: {
+        color: '#64748b',
+        scale: 1,
+        gap: 8,
+        ordered: { schemes: ['decimal', 'lowerAlpha', 'lowerRoman'], suffix: '.' },
+    },
+    image: {
+        resizeMode: 'cover',
+        marginVertical: 12,
+        padding: 4,
+        borderWidth: 1,
+        borderColor: '#cbd5e1',
+        borderTopLeftRadius: 16,
+        borderBottomRightRadius: 16,
+    },
+});
+```
+
+List container styles apply independently to bullet, ordered, and task lists. Use `listItem` and `taskItem` for item spacing, `listMarker` for bullets and numbering, and `taskCheckbox` for checkbox appearance and gap. `baseIndentMultiplier: 0` aligns top-level lists with the content edge while nested levels still add `indent`. Ordered numbering schemes cycle by nesting depth, including unordered and task-list ancestors.
+
+Surfaces and blocks support four border widths/colors, four corner radii, and `solid`, `dashed`, or `dotted` borders. Mention chips also accept full border styling through `theme.mention` or the mentions addon. Images support box styling and `contain`, `cover`, or `stretch`; their document dimensions and resizing behavior belong to the image attributes and `allowImageResizing` prop. See [Links and Images](Links-and-Images).
+
+Native font metrics can differ between iOS and Android. Font families must be available in the target app. Justified text is supported on iOS and Android API 26+; Android API 24–25 uses normal paragraph alignment without inter-word justification.
 
 ## Toolbar appearance
 
-Set `theme.toolbar.appearance` to choose how the keyboard-hosted toolbar is painted:
-
-| Appearance | Use it when | Fallback behavior |
-| --- | --- | --- |
-| `"custom"` (default) | You need package-controlled colors, borders, radii, or active button styling | Omitted toolbar values use the package's custom/platform defaults; layout offset and horizontal inset default to `0`. |
-| `"native"` | You want platform-native keyboard toolbar chrome | Platform appearance takes precedence over custom color and radius tokens. iOS defaults to a 6-point keyboard offset and 10-point horizontal inset; Android defaults to an 8-point keyboard offset and no horizontal inset. |
-
-Use `custom` for a design system toolbar. Use `native` for system-adaptive iOS/Android chrome; do not rely on custom paint tokens to override that appearance. `keyboardOffset` and `horizontalInset` remain the portable placement controls in either mode.
+`theme.toolbar` styles both the React toolbar and native keyboard toolbar, with placement-specific behavior. Choose `custom` for caller-controlled chrome; `native` uses platform keyboard toolbar treatment. The React inline/standalone toolbar does not become a native keyboard accessory when you set `appearance`.
 
 ```ts
-const theme: EditorTheme = {
-  toolbar: {
-    appearance: 'custom',
-    backgroundColor: '#f8fafc',
-    borderColor: '#cbd5e1',
-    borderWidth: 1,
-    borderRadius: 14,
-    keyboardOffset: 8,
-    horizontalInset: 12,
-    separatorColor: '#cbd5e1',
-    buttonIconSize: 20,
-    buttonColor: '#334155',
-    buttonBackgroundColor: 'transparent',
-    buttonActiveColor: '#0f172a',
-    buttonDisabledColor: '#94a3b8',
-    buttonActiveBackgroundColor: '#e2e8f0',
-    buttonDisabledBackgroundColor: '#f1f5f9',
-    buttonBorderRadius: 10,
-  },
-};
+const theme = EditorStyleSheet.create({
+    toolbar: {
+        appearance: 'custom',
+        backgroundColor: '#f8fafc',
+        borderColor: '#cbd5e1',
+        borderWidth: 1,
+        borderRadius: 14,
+        keyboardOffset: 8,
+        horizontalInset: 12,
+        buttonIconSize: 20,
+        buttonColor: '#334155',
+        buttonActiveColor: '#0f172a',
+        buttonActiveBackgroundColor: '#e2e8f0',
+        buttonBorderRadius: 10,
+    },
+});
 ```
 
-The same toolbar theme is used by the built-in toolbar and `EditorToolbar`. Toolbar `height`, `marginTop`, and `showTopBorder` are useful when the toolbar is rendered inline or standalone. Any leaf item or group can set `buttonStyle` with the same icon size, idle/active/disabled colors and backgrounds, and border radius to override the theme for that one button.
+`keyboardOffset` and `horizontalInset` position the keyboard-hosted toolbar. `marginTop` and `showTopBorder` concern the React toolbar. Native appearance may override supplied border widths, radii, and paint; use the [EditorTheme Reference](EditorTheme-Reference#toolbar) for platform differences. Each toolbar leaf or group can override its button with `buttonStyle`; see [Toolbar Setup](Toolbar-Setup).
 
-## Useful theme details
-
-- Set `list.baseIndentMultiplier: 0` to keep top-level lists at the content edge while each nested level still adds `list.indent`.
-- `placeholderColor` controls placeholder color; its typeface inherits the resolved paragraph styling.
-- `allowImageResizing` is an editor prop, not a theme token. See [Links and Images](Links-and-Images).
-- Mention inline chips and suggestion UI use `addons.mentions.theme`; configure them in [Mentions](Mentions).
-
-For every available token and its type, see [EditorTheme Reference](EditorTheme-Reference). For button placement and behavior, see [Toolbar Setup](Toolbar-Setup).
+Mention suggestion controls use `createMentionsAddon({ theme: { suggestions: … } })`. Container styling applies to the React toolbar; native keyboard toolbars style suggestion rows. See [Mentions](Mentions). For optional token colors inside code blocks, see [Code Syntax Highlighting](Code-Syntax-Highlighting).

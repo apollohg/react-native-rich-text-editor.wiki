@@ -1,6 +1,6 @@
 # Document API Reference
 
-This page is the lookup for the v1 document-session API: handle creation, the headless document hook, schema helpers, policies, limits, and errors. Components consume a handle; they do not create one.
+This page is the lookup for the document-session API: handle creation, the headless document hook, schema helpers, policies, limits, and errors. Components consume a handle; they do not create one.
 
 ## Create a document handle
 
@@ -14,17 +14,17 @@ const handle = createNativeEditorDocumentHandle({
 });
 ~~~~
 
-### NativeEditorV2CreateConfig
+### NativeEditorCreateConfig
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| initialization | NativeEditorV2Initialization | **Required.** Selects the first local document or a collaboration room. |
+| initialization | NativeEditorInitialization | **Required.** Selects the first local document or a collaboration room. |
 | schema | SchemaDefinition | Optional; defaultSchema is used when omitted. This is fixed for the handle lifetime. |
 | fragmentName | string | Optional document-fragment identity. It participates in room snapshot compatibility. |
 | policy | object | Optional engine policy: maxLength?, readOnly?, inputFilter?, allowBase64Images?. |
 | limits | object | Optional creation-time limits: resource?, editing?, collaboration?. |
 
-NativeEditorV2Initialization is a discriminated union:
+NativeEditorInitialization is a discriminated union:
 
 | type | Fields | Use |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ NativeEditorV2Initialization is a discriminated union:
 | localHtml | html: string | Start by parsing HTML with the handle schema and policy. |
 | room | documentId, lineageId, snapshot? | Start a Yjs room. Without a snapshot it stays AwaitRemote until the server's accepted document arrives. |
 
-NativeEditorV2RoomSnapshot is metadata: NativeEditorV2SnapshotMetadata and encodedState: Uint8Array. Metadata contains formatVersion, documentId, lineageId, fragmentName, and schemaFingerprint. All five must match the receiving room when a snapshot is restored or used at creation.
+NativeEditorRoomSnapshot is metadata: NativeEditorSnapshotMetadata and encodedState: Uint8Array. Metadata contains formatVersion, documentId, lineageId, fragmentName, and schemaFingerprint. All five must match the receiving room when a snapshot is restored or used at creation.
 
 ### NativeEditorDocumentHandle
 
@@ -44,15 +44,15 @@ The factory is the only way to obtain an authentic handle. Its public members ar
 | editorId | Read-only decimal-string session ID. |
 | isDestroyed | Read-only lifecycle flag. |
 | destroy() | Ends the native session; repeating it is safe. |
-| addErrorListener(listener) | Observes autonomous typed v2 errors and returns an unsubscribe. |
+| addErrorListener(listener) | Observes autonomous typed document API errors and returns an unsubscribe. |
 | configureCollaborationTransport(config) | Attaches, changes, or detaches a room transport. A room handle is required. |
 | setLocalAwareness(intent) | Publishes local awareness, or null to withdraw it. |
 | addCollaborationTransportListener(listener) | Subscribes to state, error, and protocol-adapter events; returns an unsubscribe. |
 | bridge | The handle-bound imperative bridge. It is a property of the handle, but its implementation class is not a separate root export. Use the high-level editor ref or useNativeEditorDocument unless you need snapshot or transport recovery operations. |
 
-The bridge can get current state/content/snapshots, produce a render snapshot, replace a document, apply low-level input/commands/local API operations, set selection, undo/redo, export or restore a snapshot, configure transport, and publish awareness. Low-level request record types are intentionally not package-root exports; high-level UI should use [Content and State](Content-and-State), [NativeRichTextEditor Reference](NativeRichTextEditor-Reference), and [Collaboration](Collaboration) instead.
+The bridge can get current state/content/snapshots, produce a render snapshot, replace a document, apply low-level input/commands/local API operations, set selection, undo/redo, export or restore a snapshot, configure transport, and publish awareness. Low-level request record types are intentionally not package-root exports; high-level UI should use [Content and State](Content-and-State), [RichTextEditor Reference](RichTextEditor-Reference), and [Collaboration](Collaboration) instead.
 
-NativeEditorV2EditorState contains documentState, transportState, renderState, documentRevision, documentOrigin, stateRevision, canUndo, and canRedo. Revisions are decimal strings. documentOrigin is nativeView, jsApi, remoteCollaboration, history, restore, or import. documentState is LocalReady, AwaitRemote, or RoomReady. transportState is Detached, Disconnected, Connecting, Handshaking, Synchronized, Incompatible, Destroying, or Destroyed. renderState is Loading or Ready.
+NativeEditorState contains documentState, transportState, renderState, documentRevision, documentOrigin, stateRevision, canUndo, and canRedo. Revisions are decimal strings. documentOrigin is nativeView, jsApi, remoteCollaboration, history, restore, or import. documentState is LocalReady, AwaitRemote, or RoomReady. transportState is Detached, Disconnected, Connecting, Handshaking, Synchronized, Incompatible, Destroying, or Destroyed. renderState is Loading or Ready.
 
 ## useNativeEditorDocument
 
@@ -62,7 +62,7 @@ useNativeEditorDocument(options) is the headless binding for an existing handle.
 | --- | --- |
 | handle | **Required** shared NativeEditorDocumentHandle. |
 | value, valueJSON | Optional controlled HTML or JSON. HTML wins when both exist. |
-| valueJSONUpdateMode | replace (default) or reset. replace is undoable; reset clears history. |
+| valueJSONUpdateMode | replace (default) or reset. replace is undoable; reset discards pending native input/composition and clears history. |
 | revisionSignal | Optional string or null that forces an engine refresh, commonly a collaboration documentRevision. |
 | onContentChange, onContentChangeJSON | Content callbacks for externally observed changes. |
 | onHistoryStateChange | Undo/redo capability callback. |
@@ -88,7 +88,7 @@ The hook returns empty getters and false history capability while a room is Awai
 | MarkSpec | name; optional attrs, excludes, htmlTag, allowUndeclaredAttrs. |
 | NodeHtmlRules | Void-node HTML tag plus optional staticAttrs and attrMap. |
 | NodeJSONProjection | Public JSON type and optional fixed attrs for a compiled native node variant. |
-| AttrSpec | optional default value. An attribute without a default is required. |
+| AttrSpec | Optional default, type, enum, min, and max. An attribute without a default is required. Constraints participate in schema validation and fingerprints; see [Schema Customization](Schema-Customization). |
 | ResolvedDocumentSchema | schema, documentNodeName, emptyDocument. Returned by resolveDocumentDescriptor. |
 | resolveDocumentDescriptor(schema?, limits?) | Validates a supplied schema and returns its root name and schema-valid empty document. |
 | IMAGE_NODE_NAME | The literal image node name: image. |
@@ -117,7 +117,7 @@ EditorResourceLimits contains maxInputBytes, maxDocumentNodes, maxDocumentDepth,
 
 EditorEditingLimits offers maxOperationsPerTransaction, maxUndoGroups, maxUndoRetainedUnits, and maxDerivedOutputBytes. EditorCollaborationLimits offers maxFramesPerMessage, maxFrameBytes, maxAggregateResponseBytes, maxAwarenessPeers, maxAwarenessPeerBytes, maxAwarenessBytes, maxPendingOutboxMessages, maxPendingOutboxBytes, maxPendingDependencyUpdateBytes, and maxPendingDependencyUpdateWork.
 
-resolveEditorResourceLimits(resource?) validates and fills resource defaults, returning ResolvedEditorResourceLimits with every resource field required. Creation validates every supplied resource, editing, and collaboration limit; invalid creation limits become NativeEditorV2BoundaryError with code INVALID_RESOURCE_LIMIT. See [Production Limits and Errors](Production-Limits-and-Errors) for ceilings and operational guidance.
+resolveEditorResourceLimits(resource?) validates and fills resource defaults, returning ResolvedEditorResourceLimits with every resource field required. Creation validates every supplied resource, editing, and collaboration limit; invalid creation limits become NativeEditorEngineBoundaryError with code INVALID_RESOURCE_LIMIT. See [Production Limits and Errors](Production-Limits-and-Errors) for ceilings and operational guidance.
 
 ## Errors
 
@@ -128,11 +128,11 @@ resolveEditorResourceLimits(resource?) validates and fills resource defaults, re
 | NativeEditorBoundaryError | Legacy Error with code and optional numeric limit, actual, details. |
 | parseNativeBoundaryError(value) | Parses only an envelope shaped like error: code/message/...; returns null when unrecognized. |
 | NativeEditorErrorDomain | boundary, document, operation, lifecycle, snapshot, transport. |
-| NativeEditorV2Error | Normalized typed error fields: domain, code, message, requestId, operationIndex, limit, actual, details. Numeric-looking v2 fields are decimal strings or null. |
-| NativeEditorV2ErrorBase | Base Error class for typed v2 failures. |
-| NativeEditorV2BoundaryError, NativeEditorV2DocumentError, NativeEditorV2OperationError, NativeEditorV2LifecycleError, NativeEditorV2SnapshotError, NativeEditorV2TransportError | Domain-specific subclasses. |
-| NATIVE_EDITOR_V2_NON_RETRYABLE_CODES | ENGINE_INVARIANT_FAILED, ENGINE_DESTROYING, ENGINE_DESTROYED. |
-| NativeEditorV2NonRetryableError | Typed error for a failure that cannot succeed again on this handle. |
+| NativeEditorError | Normalized typed error fields: domain, code, message, requestId, operationIndex, limit, actual, details. Numeric-looking envelope fields are decimal strings or null. |
+| NativeEditorErrorBase | Base Error class for typed document API failures. |
+| NativeEditorEngineBoundaryError, NativeEditorDocumentError, NativeEditorOperationError, NativeEditorLifecycleError, NativeEditorSnapshotError, NativeEditorTransportError | Domain-specific subclasses. |
+| NATIVE_EDITOR_NON_RETRYABLE_CODES | ENGINE_INVARIANT_FAILED, ENGINE_DESTROYING, ENGINE_DESTROYED. |
+| NativeEditorNonRetryableError | Typed error for a failure that cannot succeed again on this handle. |
 
 Do not loop retries for non-retryable, document, policy, snapshot-scope, or configuration errors. For REVISION_MISMATCH, read fresh state and decide whether the user intent remains valid. See [Production Limits and Errors](Production-Limits-and-Errors).
 

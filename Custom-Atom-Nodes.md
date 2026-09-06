@@ -1,8 +1,8 @@
 # Custom Atom Nodes
 
-Custom atoms are schema-declared block void nodes whose editable presentation is a React component supplied by the application. Use them for persisted, interactive document objects such as counters, status cards, embeds, or structured controls that do not contain editable prose.
+Custom atoms are schema-declared block void nodes whose presentation is a React component supplied by the application. Use them for persisted, interactive document objects such as counters, status cards, embeds, or structured controls that do not contain editable prose.
 
-The schema owns the node and its attributes. `NativeRichTextEditor` owns mounting the component into the native text layout. The component can update declared attributes through a revision-guarded document transaction, so its state survives JSON or HTML persistence, undo, collaboration, and a later editing session.
+The schema owns the node and its attributes. `RichTextEditor` and `RichTextViewer` mount the component into native text layout. In the editor, the component can update declared attributes through a revision-guarded document transaction, so its state survives JSON or HTML persistence, undo, collaboration, and a later editing session.
 
 ## Define and mount an atom
 
@@ -17,19 +17,20 @@ import {
   defaultSchema,
   defineAtomNode,
   defineSchema,
-  NativeRichTextEditor,
+  RichTextEditor,
   withAtomsSchema,
   type AtomComponentProps,
-  type NativeRichTextEditorRef,
+  type RichTextEditorRef,
 } from 'react-native-rich-text-editor';
 
-function CounterCard({ attrs, selected, updateAttrs }: AtomComponentProps) {
-  const title = String(attrs.title);
-  const count = Number(attrs.count);
+type CounterAttrs = { title: string; count: number };
+
+function CounterCard({ attrs, selected, readOnly, updateAttrs }: AtomComponentProps<CounterAttrs>) {
+  const { title, count } = attrs;
 
   const increment = async () => {
     try {
-      await updateAttrs({ count: count + 1 });
+      await updateAttrs((current) => ({ count: current.count + 1 }));
     } catch (error) {
       if (error instanceof AtomUpdateAttrsError) {
         console.warn(error.code);
@@ -40,7 +41,7 @@ function CounterCard({ attrs, selected, updateAttrs }: AtomComponentProps) {
   return (
     <View accessibilityState={{ selected }}>
       <Text>{title}</Text>
-      <Pressable onPress={increment}>
+      <Pressable disabled={readOnly} onPress={increment}>
         <Text>Count: {count}</Text>
       </Pressable>
     </View>
@@ -50,8 +51,8 @@ function CounterCard({ attrs, selected, updateAttrs }: AtomComponentProps) {
 const counterCard = defineAtomNode({
   name: 'counterCard',
   attrs: {
-    title: { default: 'Untitled counter' },
-    count: { default: 0 },
+    title: { type: 'string', default: 'Untitled counter' },
+    count: { type: 'number', default: 0 },
   },
   html: {
     tag: 'div',
@@ -65,7 +66,7 @@ const counterCard = defineAtomNode({
 const schema = withAtomsSchema(defaultSchema, [counterCard]);
 
 export function CounterEditor() {
-  const editorRef = useRef<NativeRichTextEditorRef>(null);
+  const editorRef = useRef<RichTextEditorRef>(null);
   const documentHandle = useMemo(
     () =>
       createNativeEditorDocumentHandle({
@@ -78,7 +79,7 @@ export function CounterEditor() {
   useEffect(() => () => documentHandle.destroy(), [documentHandle]);
 
   return (
-    <NativeRichTextEditor
+    <RichTextEditor
       ref={editorRef}
       documentHandle={documentHandle}
       atoms={[counterCard]}
@@ -145,7 +146,7 @@ Updates also create normal undo entries and local commits. On a room handle, the
 
 ### Update failures
 
-`updateAttrs()` rejects with `AtomUpdateAttrsError`. Its `code` is:
+Editor update failures and viewer validation/lifecycle failures reject with `AtomUpdateAttrsError`. Errors thrown by an application updater or viewer persistence handler propagate unchanged. `AtomUpdateAttrsError.code` is:
 
 | Code | Meaning |
 | --- | --- |
@@ -178,7 +179,8 @@ Every declared attribute must have a mapping. Mapping targets must be unique and
 | `attrs` | Optional declared `Record<string, AttrSpec>`. An omitted default makes the attribute required. |
 | `html` | Required `NodeHtmlRules` for lossless parsing and serialization. |
 | `component` | Required `AtomComponent`. |
-| `estimatedHeight` | Optional non-negative initial layout estimate; defaults to `0`. Native layout replaces it with the measured component height. |
+| `estimatedHeight` | Optional non-negative initial layout estimate; defaults to `32`. Native layout replaces it with the measured component height. |
+| `idAttribute` | Optional declared string attribute used as stable viewer identity. |
 | `nodeSpec` | Compiled block, void `NodeSpec` exposed by the returned definition. |
 | `buildFragmentJson(attrs?, descriptor?)` | Builds a one-atom `DocumentJSON` fragment for insertion. |
 
@@ -186,12 +188,17 @@ Every declared attribute must have a mapping. Mapping targets must be unique and
 
 | Prop | Type | Meaning |
 | --- | --- | --- |
-| `attrs` | `Record<string, unknown>` | Current persisted attributes. |
-| `selected` | `boolean` | Whether the editor selection covers the atom; always false in a viewer. |
-| `readOnly` | `boolean` | Reflects `!editable` in an editor and the viewer’s `readOnly` prop. |
-| `isViewer` | `boolean` | True in `NativeProseViewer`, false in `NativeRichTextEditor`. |
+| `attrs` | `Readonly<A>` | Current persisted attributes, inferred from the definition or declared with `AtomComponentProps<A>`. |
+| `selected` | `boolean` | Whether the editor selection covers the atom. |
 | `nodeType` | `string` | The schema node name. |
-| `updateAttrs` | `(partial: Record<string, unknown>) => Promise<void>` | Revision-guarded declared-attribute update. |
+| `updateAttrs` | `(update: AtomAttrsUpdate<A>) => Promise<void>` | Partial object, pure updater, or array of these. |
+| `readOnly` | `boolean` | Persisted attributes cannot be changed. |
+| `interactive` | `boolean` | Whether the host enables atom input. |
+| `isViewer` | `boolean` | Viewer rendering with app-owned persistence. |
+| `updatePending` | `boolean` | At least one attribute update is awaiting completion. |
+| `updateError` | `Error \| null` | Error from the latest-started request if it rejects; cleared when another update starts. |
+| `editor` | `AtomEditorActions \| undefined` | Editor-only selection, deletion and caret actions. |
+| `setActive` | `(active: boolean) => void` | Pins a card during playback or another activity that must survive scrolling. |
 
 ### Composition and low-level helpers
 
@@ -206,19 +213,81 @@ Every declared attribute must have a mapping. Mapping targets must be unique and
 | `DEFAULT_ATOM_CHIP_HEIGHT` | `32`, used for the fallback chip. |
 | `NATIVE_VOID_BLOCK_TYPES` | Built-in native void blocks excluded from custom atom mounting unless explicitly registered. |
 
-## Viewer interactions
+## Typed attributes and validation
 
-Pass definitions to `NativeProseViewer` through `atoms`; the viewer composes their schemas for both HTML and JSON. Components receive `isViewer: true`, `selected: false`, and `readOnly` (true by default). Set `readOnly={false}` to allow interactions. Components can use their own callbacks/local state or call `updateAttrs(partial)` through the optional `onUpdateAtomAttrs` viewer callback.
+Definitions infer component attributes, partial updates and fragment inputs from their declarations. Defaults make insertion attributes optional; attributes without defaults are required. Explicit `AtomComponentProps<A>` and `defineAtomNode<A>` are available for separately declared components. Unconstrained legacy declarations remain supported.
 
-`onUpdateAtomAttrs({ nodeType, docPos, attrs, partial })` returns void or a promise. The viewer never changes or stores document attributes: the app handles the request and supplies updated content. The update promise settles with the handler, including its failures. Use persisted ID attributes for durable identity; `docPos` identifies a position in the current content snapshot.
+`AttrSpec` accepts optional `type` (`string`, `number`, `boolean`, `object`, `array`), `enum`, `min`, and `max`. Bounds apply to numbers, Unicode string lengths, or array lengths and require an explicit compatible type. Enum values must share one JSON type. Defaults and fragment inputs are checked in JavaScript; Rust validates imported documents and mutation candidates. Objects and arrays must contain finite JSON values. Constraints also apply when importing HTML; explicit types and enums determine coercion.
 
-Missing handlers and read-only updates reject with `not-applicable`, replaced-content callbacks reject with `stale-revision`, and unmounted-viewer callbacks reject with `not-ready`. Only declared attributes can be requested. See `example/components/ViewerCounterExample.tsx` for a complete state-owned counter.
+Adding constraints changes the schema fingerprint. Coordinate schema changes across collaborating peers and persisted snapshots.
+
+## Frequent updates and undo grouping
+
+Use a pure updater for changes based on the current value:
+
+```ts
+await updateAttrs((current) => ({ count: current.count + 1 }));
+```
+
+The editor resolves the current atom by identity and reads its latest attributes at invocation. Updaters receive a detached, frozen snapshot. Avoid side effects inside them. To combine changes into one editor transaction and one undo step, pass an array:
+
+```ts
+await updateAttrs([
+  { title: 'Next set' },
+  (current) => ({ count: current.count + 1 }),
+]);
+```
+
+Each updater sees preceding changes in the array. For a slider, keep the preview locally and submit the final value when the gesture ends. `updatePending` and `updateError` let the component display progress and failures; callers must still handle the returned promise. Functional updates are revision-guarded attribute assignments, not commutative collaborative counters. Concurrent user intentions may require application-specific conflict handling.
+
+## Read-only interaction and viewer persistence
+
+Pass the same definitions to `RichTextViewer`. Its prose always remains read-only. Atom `readOnly` defaults to true and prevents attribute changes; `atomsInteractive` defaults to true independently, allowing links, playback and local expansion. Components should disable mutation controls using `readOnly` and input controls using `interactive`. Setting `readOnly={false}` without a handler still passes `false` to the component, but `updateAttrs()` rejects with `not-applicable`.
+
+To persist viewer changes, set `readOnly={false}`, handle `onUpdateAtomAttrs`, and provide updated content:
+
+```tsx
+<RichTextViewer
+  contentJSON={content}
+  atoms={atoms}
+  readOnly={false}
+  onUpdateAtomAttrs={async ({ atomId, nodeType, docPos, partial }) => {
+    const nextContent = await saveAtomChange({ atomId, nodeType, docPos, partial });
+    setContent(nextContent);
+  }}
+/>
+```
+
+The viewer never mutates a document. Resolving its update promise means the app handler completed; it does not mean new props have been rendered. Requests for the same atom are serialized, and functional updates use attributes acknowledged by prior successful handlers while the source remains current. A source/configuration/width change invalidates old callbacks and obsolete queued requests. Reject failed persistence in the handler so later updates do not build on a failed change.
+
+## Stable viewer identity
+
+Set `idAttribute: 'id'` and declare `id: { type: 'string' }` when cards need to preserve local state across content moves or updates. Supply a unique, non-empty ID per atom type in JSON and HTML. `onUpdateAtomAttrs` includes `atomId` alongside the snapshot-relative `docPos`. Use the ID for durable persistence; document positions change as content is edited.
+
+Assign a fresh ID when duplicating a card. Missing or duplicate IDs in a prepared layout report `INVALID_ATOM_LAYOUT`; viewer updates cannot change an ID. Without an identity declaration, source replacements remount cards so state is never silently transferred to another same-type card at the same position. Width-only layout changes retain instances. The editor continues to use its engine-provided stable identity.
+
+## Editor controls
+
+An editor atom receives `editor.select()`, `editor.delete()`, `editor.focusBefore()`, and `editor.focusAfter()`. These return promises, resolve the current node position and reject stale or deleted instances. Deletion is undoable and requires an editable editor. Selection and caret actions are available without mutation permission. At a document edge, caret placement uses the nearest legal position; it does not insert a paragraph. The viewer omits `editor`.
+
+## Renderer recovery and large documents
+
+Each atom has an error boundary with a labeled fallback and Retry control. Lazy renderers also have a loading placeholder. Renderer failures leave other cards and surrounding prose mounted. Errors from event handlers and asynchronous app code still belong to the component.
+
+Virtualization is opt-in:
+
+- `RichTextEditor virtualizeAtoms` uses its native internal scroll viewport.
+- For an editor inside an external scroll container, pass `atomViewport={{ y, height, overscan }}` in the coordinates emitted by native atom layout.
+- `RichTextViewer atomViewport={{ y, height, overscan }}` uses the visible range relative to viewer content. Derive it from the containing scroll view.
+
+`overscan` defaults to 200 points. Offscreen React renderers unmount while native hosts retain measured spacer heights. Width changes invalidate cached sizes. Focused, selected, actively updating and explicitly pinned cards stay mounted. Call `setActive(true)` while a card is playing media or holding another important transient interaction, then `setActive(false)` when finished. Persist durable state in attributes or app state: ordinary local React state resets when an unpinned renderer scrolls out of range. Native spacer hosts and document layout remain allocated, so this primarily reduces expensive React component work. On Android, mounted children are positioned in the editor content frame and measured heights update their existing native atom spans in place. Height changes request layout without replacing the editor text; estimates are initial placeholders, not fixed card sizes.
 
 ## Current limits
 
-- Atoms are block-level. Both the editor and `NativeProseViewer` mount registered React components.
-- `NativeProseViewer` uses native fallback rendering for unregistered nodes.
-- Atom components are not virtualized. Avoid mounting an unbounded number of expensive components in one editor.
-- The React component controls its own visual accessibility and interactive children. Use ordinary React Native controls such as `Pressable`; the document engine still owns node selection, deletion, attributes, undo, and collaboration.
+- Atoms are block-level void nodes; inline views and editable custom prose containers are not supported.
+- Components own their visual accessibility and interactive children. Use ordinary React Native controls and meaningful labels.
+- Viewer persistence is controlled by the app; it has no editor history or document mutations.
+
+Use ordinary React Native styles inside atom components. Document theme slots use the flat [Styling](Styling) API; they do not automatically style the component’s children.
 
 See [Schema Customization](Schema-Customization) for the keyed schema API and [Content and State](Content-and-State) for persistence choices.

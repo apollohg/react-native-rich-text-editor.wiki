@@ -11,10 +11,10 @@ Except for the standalone component below, snippets assume `documentHandle` is t
 ```tsx
 import {
   DEFAULT_EDITOR_TOOLBAR_ITEMS,
-  NativeRichTextEditor,
+  RichTextEditor,
 } from 'react-native-rich-text-editor';
 
-<NativeRichTextEditor
+<RichTextEditor
   documentHandle={documentHandle}
   showToolbar
   toolbarItems={DEFAULT_EDITOR_TOOLBAR_ITEMS}
@@ -26,7 +26,7 @@ The default list supplies bold, italic, underline, strike, blockquote, bullet an
 `toolbarPlacement="keyboard"` is the default: it is a native iOS keyboard accessory or Android above-keyboard toolbar. `toolbarPlacement="inline"` renders a React toolbar below the editor and remains visible with the keyboard closed.
 
 ```tsx
-<NativeRichTextEditor
+<RichTextEditor
   documentHandle={documentHandle}
   toolbarPlacement="inline"
   containerStyle={{ gap: 8 }}
@@ -46,7 +46,7 @@ import { Pressable, Text, View } from 'react-native';
 const sendButtonRef = useRef<View>(null);
 
 <>
-  <NativeRichTextEditor
+  <RichTextEditor
     documentHandle={documentHandle}
     focusPreservingRefs={sendButtonRef}
   />
@@ -64,7 +64,7 @@ Items use schema names. A custom mark button requires that mark in the handle's 
 
 ```tsx
 import {
-  NativeRichTextEditor,
+  RichTextEditor,
   type EditorToolbarItem,
 } from 'react-native-rich-text-editor';
 
@@ -76,7 +76,7 @@ const toolbarItems: readonly EditorToolbarItem[] = [
   { type: 'node', nodeType: 'horizontal_rule', label: 'Rule', icon: { type: 'default', id: 'horizontalRule' } },
 ];
 
-<NativeRichTextEditor documentHandle={documentHandle} toolbarItems={toolbarItems} />;
+<RichTextEditor documentHandle={documentHandle} toolbarItems={toolbarItems} />;
 ```
 
 Use `placement: "start" | "scroll" | "end"` on an actionable item, group, or separator to control where it sits in the toolbar. An `action` item routes to `onToolbarAction(key)` and is for application behavior rather than a document command.
@@ -133,7 +133,7 @@ const toolbarItems: readonly EditorToolbarItem[] = [
   { type: 'image', label: 'Image', icon: { type: 'default', id: 'image' } },
 ];
 
-<NativeRichTextEditor
+<RichTextEditor
   documentHandle={documentHandle}
   toolbarItems={toolbarItems}
   onRequestLink={(context) => context.setLink('https://example.com')}
@@ -153,10 +153,10 @@ Use `EditorToolbar` when you own the layout. It receives editor state through ca
 import { useRef, useState } from 'react';
 import {
   EditorToolbar,
-  NativeRichTextEditor,
+  RichTextEditor,
   type HistoryState,
   type NativeEditorDocumentHandle,
-  type NativeRichTextEditorRef,
+  type RichTextEditorRef,
   type ReadonlyActiveState,
 } from 'react-native-rich-text-editor';
 
@@ -169,13 +169,13 @@ export function StandaloneToolbarEditor({
 }: {
   documentHandle: NativeEditorDocumentHandle;
 }) {
-  const editorRef = useRef<NativeRichTextEditorRef>(null);
+  const editorRef = useRef<RichTextEditorRef>(null);
   const [activeState, setActiveState] = useState<ReadonlyActiveState>(emptyActiveState);
   const [historyState, setHistoryState] = useState<HistoryState>({ canUndo: false, canRedo: false });
 
   return (
     <>
-      <NativeRichTextEditor
+      <RichTextEditor
         ref={editorRef}
         documentHandle={documentHandle}
         showToolbar={false}

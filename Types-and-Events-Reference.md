@@ -1,6 +1,6 @@
 # Types and Events Reference
 
-This is the lookup page for package-root shared state, custom atom, collaboration, and addon exports. The component-specific props and events are on [NativeRichTextEditor Reference](NativeRichTextEditor-Reference), [NativeProseViewer Reference](NativeProseViewer-Reference), and [EditorToolbar Reference](EditorToolbar-Reference).
+This is the lookup page for package-root shared state, custom atom, collaboration, and addon exports. The component-specific props and events are on [RichTextEditor Reference](RichTextEditor-Reference), [RichTextViewer Reference](RichTextViewer-Reference), and [EditorToolbar Reference](EditorToolbar-Reference).
 
 ## Document state and rendering
 
@@ -14,7 +14,7 @@ This is the lookup page for package-root shared state, custom atom, collaboratio
 | EditorUpdate | renderElements; optional renderBlocks and renderPatch; selection, activeState, historyState; optional documentVersion. |
 | RenderElement | Prepared native render element. Void blocks may carry optional `atomId` identity in addition to node type, attrs, and document position. |
 | RenderBlocksPatch | startIndex, deleteCount, renderBlocks. It replaces a contiguous range of prepared render blocks. |
-| NativeEditorV2AtomicRenderSnapshot | Immutable union containing either renderBlocks with renderPatch null, or renderBlocks null with a RenderBlocksPatch. It also contains selection, activeState, historyState, documentVersion, stateRevision, scalarLength, and documentIsEmpty. |
+| NativeEditorAtomicRenderSnapshot | Immutable union containing either renderBlocks with renderPatch null, or renderBlocks null with a RenderBlocksPatch. It also contains selection, activeState, historyState, documentVersion, stateRevision, scalarLength, and documentIsEmpty. |
 | CollaborationPeer | clientId string, isLocal boolean, state record or null. |
 
 Render blocks are native implementation payloads carried by the root-exported snapshot and patch types. They are not a React component tree or a second document format. Use DocumentJSON for persistence and editor/viewer content.
@@ -23,11 +23,15 @@ Render blocks are native implementation payloads carried by the root-exported sn
 
 | Export | Contract |
 | --- | --- |
-| AtomComponent / AtomComponentProps | React component receiving attrs, selected, nodeType, and asynchronous updateAttrs(partial). |
+| AtomComponent / AtomComponentProps | Generic React component receiving readonly attrs, selected, readOnly, isViewer, nodeType, interactive, updatePending, updateError, updateAttrs, setActive, and optional editor actions. |
+| AtomAttrsUpdate | A partial attrs object, a function of current readonly attrs, or an ordered readonly array of either. |
+| AtomEditorActions | Asynchronous select, delete, focusBefore, and focusAfter methods, supplied by the editor host. |
+| InferAtomAttrs | Infers attribute values from an attribute-spec map. |
 | AtomNodeConfig / AtomNodeDefinition | Definition input and compiled block-atom result from defineAtomNode(). |
 | SerializedEditorAtoms / serializeEditorAtoms() | Native-boundary registration payload containing node types and estimated heights. |
 | AtomUpdateAttrsErrorCode | not-applicable, stale-revision, not-ready, or engine-error. |
 | AtomUpdateAttrsError | Typed updateAttrs rejection with one AtomUpdateAttrsErrorCode. |
+| AtomViewport | y and height, plus optional overscan, in atom-layout coordinates; overscan defaults to 200 points. |
 | AtomInstance | Mounted identity, nodeType, attrs, and docPos derived from render blocks. |
 | collectAtomInstances() | Collects registered custom void blocks from prepared render blocks. |
 | applyRenderPatch() | Applies one RenderBlocksPatch to previous blocks. |
@@ -35,7 +39,7 @@ Render blocks are native implementation payloads carried by the root-exported sn
 | DEFAULT_ATOM_CHIP_HEIGHT | Fallback chip height, 32. |
 | NATIVE_VOID_BLOCK_TYPES | Built-in native void-block names skipped unless explicitly registered. |
 
-Most applications use only `defineAtomNode`, `withAtomsSchema`, `AtomComponentProps`, `AtomUpdateAttrsError`, and `NativeRichTextEditor.atoms`. See [Custom Atom Nodes](Custom-Atom-Nodes) for the complete lifecycle and persistence contract.
+Most applications use only `defineAtomNode`, `withAtomsSchema`, `AtomComponentProps`, `AtomUpdateAttrsError`, and `RichTextEditor.atoms` / `RichTextViewer.atoms`. See [Custom Atom Nodes](Custom-Atom-Nodes) for the complete lifecycle and persistence contract.
 
 ## External text composition
 
@@ -88,11 +92,11 @@ NativeCollaborationTransportEvent is the root-exported discriminated event union
 
 | kind | Fields |
 | --- | --- |
-| state | editorId, eventSequence, generation or null, state: NativeEditorV2EditorState, peers: NativeEditorV2PeerInfo[], diagnostics. |
-| error | editorId, eventSequence, generation or null, error: NativeEditorV2ErrorBase. |
+| state | editorId, eventSequence, generation or null, state: NativeEditorState, peers: NativeEditorPeerInfo[], diagnostics. |
+| error | editorId, eventSequence, generation or null, error: NativeEditorErrorBase. |
 | protocolAdapter | editorId, eventSequence, generation, attemptId, eventId, negotiatedProtocol, phase open or message, and frame for message. |
 
-NativeCollaborationTransportDiagnostics contains wakeReason, transportState, nextDeadlineMillis or null, remoteCommitApplied, peersChanged, renewedLocal, and expiredPeerCount. NativeEditorV2PeerInfo contains clientId, clock, isLocal, state or null, and cursor anchor/head or null.
+NativeCollaborationTransportDiagnostics contains wakeReason, transportState, nextDeadlineMillis or null, remoteCommitApplied, peersChanged, renewedLocal, and expiredPeerCount. NativeEditorPeerInfo contains clientId, clock, isLocal, state or null, and cursor anchor/head or null.
 
 ## Yjs collaboration helpers
 
@@ -104,7 +108,7 @@ NativeCollaborationTransportDiagnostics contains wakeReason, transportState, nex
 | YjsCollaborationState | documentId, status, isConnected, documentJson or null, documentRevision or null, optional lastError. |
 | YjsCollaborationOptions | documentId, handle, transport; optional localAwareness, onPeersChange, onStateChange, onError. |
 | YjsCollaborationController | state, peers, documentHandle; connect, disconnect, reconnect, destroy, updateLocalAwareness, handleSelectionChange, handleFocusChange. |
-| YjsCollaborationEditorBindings | documentHandle, documentRevision, remoteSelections, onFocus, onBlur. Spread this into NativeRichTextEditor. |
+| YjsCollaborationEditorBindings | documentHandle, documentRevision, remoteSelections, onFocus, onBlur. Spread this into RichTextEditor. |
 | UseYjsCollaborationResult | state, peers, isConnected; connect, disconnect, reconnect, updateLocalAwareness, editorBindings. |
 | createYjsCollaborationController(options) | Imperative controller factory. Destroy it before its handle. |
 | useYjsCollaboration(options) | React hook that owns controller subscription and cleanup. |
@@ -118,8 +122,13 @@ The hook intentionally does not return a controlled valueJSON or a JavaScript se
 | MENTION_NODE_NAME | The literal node name mention. |
 | mentionNodeSpec() | Standard void inline mention node with a label default and pass-through attrs. |
 | withMentionsSchema(schema) | Adds that node unless a node named mention already exists. |
-| buildMentionFragmentJson(attrs, descriptor?) | Builds a one-mention JSON fragment using the active document-root name. |
-| EditorAddons | mentions?: MentionsAddonConfig. |
+| buildMentionFragmentJson(attrs, descriptor?, options?) | Builds a mention JSON fragment using the active document-root name; MentionFragmentOptions.trailingSpace optionally appends an unmarked space. |
+| EditorAddon | MentionsAddon or CodeHighlightingAddon capability descriptor. |
+| EditorAddonEntry / EditorAddons | A descriptor, false, null, or undefined; a readonly flat array of these entries. |
+| createMentionsAddon(options?) / MentionsAddon | Creates an immutable mentions descriptor. |
+| MentionsAddonOptions | MentionsAddonConfig plus viewer prefix and onPress. |
+| MentionPressEvent | docPos, label, and attrs from a viewer mention press. |
+| CodeHighlightingAddon / CodeHighlightingAddonOptions | Highlighting descriptor and its provider/theme options. Create it with the separately installed scoped package. |
 | MentionsAddonConfig | trigger?, suggestions?, theme?, resolveSelectionAttrs?, resolveTheme?, onQueryChange?, onSelect?. |
 | MentionSuggestion | key, title, optional subtitle, label, attrs. |
 | MentionQueryChangeEvent | query, trigger, anchor/head range, isActive, optional documentVersion. |
@@ -128,14 +137,20 @@ The hook intentionally does not return a controlled valueJSON or a JavaScript se
 | MentionSelectEvent | trigger, suggestion, attrs, optional documentVersion. |
 | EditorAddonEvent | Native event union: mentionsQueryChange, mentionsSelectRequest, or mentionsSelect. |
 
-The editor forwards `onQueryChange` and `onSelect`. It calls `resolveSelectionAttrs` immediately before insertion and validates/persists the value from `resolveTheme` as `mentionTheme`. Update `addons.mentions.suggestions` from normal React state when a query needs a new result set; see [Mentions](Mentions).
+The editor forwards `onQueryChange` and `onSelect`. It calls `resolveSelectionAttrs` immediately before insertion and validates/persists the value from `resolveTheme` as `mentionTheme`. Create a new `createMentionsAddon({ suggestions, ...options })` descriptor from normal React state when a query needs a new result set; see [Mentions](Mentions).
+
+## Stylesheets
+
+`EditorStyleSheet.create(styles)` validates and returns the supplied typed element map. Compose styles with nested arrays on each element; normalization resolves them before native rendering. `EditorTheme` accepts the map plus toolbar configuration. These are plain style objects, not React Native registered numeric IDs. Mention-suggestion UI configuration belongs to the mentions addon.
+
+The root exports `EditorStyleProp`, `EditorStyleMap`, and the supported property groups: `EditorTypographyStyle`, `EditorBorderStyle`, `EditorPaddingStyle`, `EditorMarginStyle`, `EditorSurfaceStyle`, `EditorBoxStyle`, `EditorInlineStyle`, `EditorImageStyle`, `EditorListStyle`, `EditorListMarkerStyle`, `EditorCheckboxAppearance`, `EditorTaskCheckboxStyle`, `EditorHorizontalRuleStyle`, and `EditorMentionStyle`. See [EditorTheme Reference](EditorTheme-Reference) for each element's supported fields and inheritance.
 
 ## Where each root export lives
 
 | Export family | Reference page |
 | --- | --- |
-| NativeRichTextEditor and its props/ref/callback types | [NativeRichTextEditor Reference](NativeRichTextEditor-Reference) |
-| NativeProseViewer and its props/event/addon types | [NativeProseViewer Reference](NativeProseViewer-Reference) |
+| RichTextEditor and its props/ref/callback types | [RichTextEditor Reference](RichTextEditor-Reference) |
+| RichTextViewer and its props/event/addon types | [RichTextViewer Reference](RichTextViewer-Reference) |
 | EditorToolbar, items, groups, icons, default values | [EditorToolbar Reference](EditorToolbar-Reference) |
 | EditorTheme and all exported theme tokens | [EditorTheme Reference](EditorTheme-Reference) |
 | Document handle, hook, schemas, policies, limits, errors | [Document API Reference](Document-API-Reference) |

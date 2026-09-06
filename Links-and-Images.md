@@ -23,7 +23,7 @@ Add a `link` toolbar item and display an application-owned URL editor from `onRe
 ```tsx
 import { useState } from 'react';
 import {
-  NativeRichTextEditor,
+  RichTextEditor,
   type NativeEditorDocumentHandle,
   type LinkRequestContext,
 } from 'react-native-rich-text-editor';
@@ -34,7 +34,7 @@ export function LinkEditor({ documentHandle }: { documentHandle: NativeEditorDoc
 
   return (
     <>
-      <NativeRichTextEditor
+      <RichTextEditor
         documentHandle={documentHandle}
         toolbarItems={[
           { type: 'link', label: 'Link', icon: { type: 'default', id: 'link' } },
@@ -63,7 +63,7 @@ export function LinkEditor({ documentHandle }: { documentHandle: NativeEditorDoc
 
 `LinkModal` is an app component in this example. Validate and normalize URLs according to your product's policy before calling `setLink`.
 
-Outside a request flow, `NativeRichTextEditorRef.setLink(href)` and `.unsetLink()` apply or remove a link at the current selection. There is no separate ref getter for the active link: use `LinkRequestContext.href` to inspect it during a toolbar request, or `getContentJson()` to inspect the document snapshot.
+Outside a request flow, `RichTextEditorRef.setLink(href)` and `.unsetLink()` apply or remove a link at the current selection. There is no separate ref getter for the active link: use `LinkRequestContext.href` to inspect it during a toolbar request, or `getContentJson()` to inspect the document snapshot.
 
 ## Image request flow
 
@@ -76,7 +76,7 @@ An image toolbar item is enabled only when the current schema permits insertion 
 
 ```tsx
 import {
-  NativeRichTextEditor,
+  RichTextEditor,
   type NativeEditorDocumentHandle,
   type ImageRequestContext,
 } from 'react-native-rich-text-editor';
@@ -99,7 +99,7 @@ export function ImageEditor({ documentHandle }: { documentHandle: NativeEditorDo
   };
 
   return (
-    <NativeRichTextEditor
+    <RichTextEditor
       documentHandle={documentHandle}
       toolbarItems={[
         { type: 'image', label: 'Image', icon: { type: 'default', id: 'image' } },
@@ -110,9 +110,19 @@ export function ImageEditor({ documentHandle }: { documentHandle: NativeEditorDo
 }
 ```
 
-`NativeRichTextEditorRef.insertImage(src, attrs?)` provides the same insertion path for an app button outside the toolbar. Use `getContentJson()` to inspect the current image nodes; native resize writes the resulting `width` and `height` back to the document.
+`RichTextEditorRef.insertImage(src, attrs?)` provides the same insertion path for an app button outside the toolbar. Use `getContentJson()` to inspect the current image nodes; native resize writes the resulting `width` and `height` back to the document.
 
 Selected images expose native resize controls by default on iOS and Android. Set `allowImageResizing={false}` on the editor to keep them fixed; insertion and rendering still work.
+
+## Imported images and SVG
+
+Images in valid imported HTML or JSON use the same native image pipeline as inserted images. Keep the standard `image` node in the schema and supply a supported source; importing content does not bypass loader budgets. The standard node is a block image, so use schema-valid document structure rather than assuming arbitrary inline image markup will behave like a browser.
+
+Both iOS and Android decode raster images and a self-contained SVG subset from remote HTTP(S) bytes or base64 data URLs. SVG bytes are detected by the decoder, so a URL does not need to end in `.svg`. Native decoders rasterize SVG to a bounded bitmap using `maxDecodeDimensionPx`; the editor does not embed a browser or run SVG scripts.
+
+Supported SVG content includes common vector shapes and text, with local fragment references such as gradients and `use`. This is not full browser SVG support: external references, embedded image elements, scripts/event handlers, foreign HTML, XML declarations that load external content, reference cycles, and excessive complexity are rejected. Platform renderer support differs; for example, iOS rejects clipping that requires unsupported bitmap masks. Verify the actual assets you plan to ship on both platforms. Failed SVGs follow the same unavailable-image path as other decode failures.
+
+Set the flat document `theme.image` style for image borders, padding, margins, corner radius, and `resizeMode`. A slot can use an array of overrides. See [Styling](Styling) and [EditorTheme Reference](EditorTheme-Reference); these styles do not change the persisted image source or intrinsic attributes.
 
 ## Base64 and image loading policy
 
@@ -132,7 +142,7 @@ This policy applies when supported HTML paths parse or replace content, includin
 `imageLoadingPolicy` is an editor prop that bounds native image work. Its defaults are 10 MiB source bytes, 10-second connect timeout, 20-second read timeout, 60-second request timeout, 2 concurrent requests, 64 pending requests, a 2048-pixel decode dimension, and 32 MiB of retained decoded pixels per editor or viewer. You can lower or raise a value only within the exported hard limits.
 
 ```tsx
-<NativeRichTextEditor
+<RichTextEditor
   documentHandle={documentHandle}
   imageLoadingPolicy={{
     maxSourceBytes: 2 * 1024 * 1024,

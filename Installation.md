@@ -4,18 +4,18 @@ React Native Rich Text Editor contains native iOS and Android code built with Ex
 
 ## Migrating from the old package name
 
-Replace `@apollohg/react-native-prose-editor` with `react-native-rich-text-editor` in your dependencies, imports, and Expo config plugin entry. Install only one package name to avoid duplicate native modules, then regenerate and rebuild your native app using the steps below. The rename preserves the public API and native module names; review the changelog if you also change versions.
+Replace `@apollohg/react-native-prose-editor` with `react-native-rich-text-editor` in your dependencies, imports, and Expo config plugin entry. Install only one package name to avoid duplicate native modules, then regenerate and rebuild your native app using the steps below. The package rename retains native module names. The current 2.0.0 source also changes the theme and addon APIs and removes `V2` from public type names; follow [Migration Guide](Migration-Guide) when upgrading.
 
 Existing releases under the old name remain available. You can keep your current dependency and imports until you choose to migrate.
 
-## Published peer dependencies
+## Compatibility
 
 - Expo 52 or later
 - React Native 0.76 or later
 - React 18 or later
 - `@expo/vector-icons` 14 or later
 
-The checked-in v1 example is currently validated with Expo SDK 57, React Native 0.86, and React 19.2.3; these are example/validation versions, not published minimum versions. The package supports iOS 16.4+ and Android 7+ (API 24). `NativeProseViewer` is New Architecture-only.
+The checked-in example is currently validated with Expo SDK 57, React Native 0.86, and React 19.2.3; these are example/validation versions, not published minimum versions. The package supports iOS 16.4+ and Android 7+ (API 24). `RichTextViewer` is New Architecture-only.
 
 ## Android: React Native New Architecture required
 
@@ -26,6 +26,10 @@ newArchEnabled=true
 ```
 
 The Expo config plugin does not enable the New Architecture. It only adds the JNA packaging exclusions described below.
+
+## Version availability
+
+The latest published release is 1.0.3. These docs also cover the current 2.0.0 source, including its stylesheet and addon APIs. Use a build of that source when trying unreleased features; an unversioned registry install may not provide them yet. For local source builds, see [Development Workflow](Development-Workflow).
 
 ## Expo app
 
@@ -73,6 +77,10 @@ The plugin adds Android packaging exclusions for obsolete JNA ABIs. If an existi
 android.packagingOptions.excludes=**/armeabi/libjnidispatch.so,**/mips/libjnidispatch.so,**/mips64/libjnidispatch.so
 ```
 
+## Optional syntax highlighting
+
+The code-highlighting addon is a separate native package, `@react-native-rich-text-editor/code-highlighting`, with a 2.x editor peer requirement. When using matching package versions, install both and rebuild the native app. Installing JavaScript alone is insufficient; the native provider and its syntax assets must be linked. See [Code Syntax Highlighting](Code-Syntax-Highlighting) for installation, configuration, and language metadata.
+
 ## Setup checklist
 
 - Build a native development client; do not use Expo Go.
@@ -81,3 +89,9 @@ android.packagingOptions.excludes=**/armeabi/libjnidispatch.so,**/mips/libjnidis
 - Let prebuild run CocoaPods installation, or install pods after changing iOS native dependencies.
 
 Next, create the shared document handle and mount your first editor in [Getting Started](Getting-Started).
+
+## Third-party notices in your app
+
+The core package includes `THIRD_PARTY_NOTICES.md` and `RUST-STANDARD-LIBRARY-NOTICES.html` for its bundled Rust code, native dependencies, and icon assets. The optional code-highlighting package supplies its own notices, including syntect and grammar/theme authors.
+
+Include the applicable notices with your distributed app's open-source acknowledgements or accompanying materials, preserving the corresponding-source links for MPL-licensed components. Metro does not automatically copy these files into the final application. Also retain the notices for the React Native/Expo and native dependency versions your app resolves. See the [core notices](https://github.com/apollohg/react-native-rich-text-editor/blob/v1/THIRD_PARTY_NOTICES.md) and [highlighting notices](https://github.com/apollohg/react-native-rich-text-editor/blob/v1/packages/code-highlighting/THIRD_PARTY_NOTICES.md).
