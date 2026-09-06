@@ -14,7 +14,7 @@ This is the lookup page for package-root shared state, custom atom, collaboratio
 | EditorUpdate | renderElements; optional renderBlocks and renderPatch; selection, activeState, historyState; optional documentVersion. |
 | RenderElement | Prepared native render element. Void blocks may carry optional `atomId` identity in addition to node type, attrs, and document position. |
 | RenderBlocksPatch | startIndex, deleteCount, renderBlocks. It replaces a contiguous range of prepared render blocks. |
-| NativeEditorV2AtomicRenderSnapshot | Immutable union containing either renderBlocks with renderPatch null, or renderBlocks null with a RenderBlocksPatch. It also contains selection, activeState, historyState, documentVersion, stateRevision, scalarLength, and documentIsEmpty. |
+| NativeEditorAtomicRenderSnapshot | Immutable union containing either renderBlocks with renderPatch null, or renderBlocks null with a RenderBlocksPatch. It also contains selection, activeState, historyState, documentVersion, stateRevision, scalarLength, and documentIsEmpty. |
 | CollaborationPeer | clientId string, isLocal boolean, state record or null. |
 
 Render blocks are native implementation payloads carried by the root-exported snapshot and patch types. They are not a React component tree or a second document format. Use DocumentJSON for persistence and editor/viewer content.
@@ -88,11 +88,11 @@ NativeCollaborationTransportEvent is the root-exported discriminated event union
 
 | kind | Fields |
 | --- | --- |
-| state | editorId, eventSequence, generation or null, state: NativeEditorV2EditorState, peers: NativeEditorV2PeerInfo[], diagnostics. |
-| error | editorId, eventSequence, generation or null, error: NativeEditorV2ErrorBase. |
+| state | editorId, eventSequence, generation or null, state: NativeEditorState, peers: NativeEditorPeerInfo[], diagnostics. |
+| error | editorId, eventSequence, generation or null, error: NativeEditorErrorBase. |
 | protocolAdapter | editorId, eventSequence, generation, attemptId, eventId, negotiatedProtocol, phase open or message, and frame for message. |
 
-NativeCollaborationTransportDiagnostics contains wakeReason, transportState, nextDeadlineMillis or null, remoteCommitApplied, peersChanged, renewedLocal, and expiredPeerCount. NativeEditorV2PeerInfo contains clientId, clock, isLocal, state or null, and cursor anchor/head or null.
+NativeCollaborationTransportDiagnostics contains wakeReason, transportState, nextDeadlineMillis or null, remoteCommitApplied, peersChanged, renewedLocal, and expiredPeerCount. NativeEditorPeerInfo contains clientId, clock, isLocal, state or null, and cursor anchor/head or null.
 
 ## Yjs collaboration helpers
 

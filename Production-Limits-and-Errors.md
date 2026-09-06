@@ -25,7 +25,7 @@ const documentHandle = createNativeEditorDocumentHandle({
 });
 ```
 
-Each supplied value must be a positive safe integer no larger than its hard ceiling. Invalid `limits.resource` on `createNativeEditorDocumentHandle()` throws `NativeEditorV2BoundaryError` with `domain: "boundary"` and code `"INVALID_RESOURCE_LIMIT"`; it is not silently clamped. Its `limit` and `actual` fields are canonical decimal strings or `null`, as for other typed v2 errors. A custom schema that exceeds its configured schema-work budget fails with `"SCHEMA_INVALID"`.
+Each supplied value must be a positive safe integer no larger than its hard ceiling. Invalid `limits.resource` on `createNativeEditorDocumentHandle()` throws `NativeEditorEngineBoundaryError` with `domain: "boundary"` and code `"INVALID_RESOURCE_LIMIT"`; it is not silently clamped. Its `limit` and `actual` fields are canonical decimal strings or `null`, as for other typed v2 errors. A custom schema that exceeds its configured schema-work budget fails with `"SCHEMA_INVALID"`.
 
 | Resource budget | Default | Hard ceiling | What it bounds |
 | --- | ---: | ---: | --- |
@@ -119,30 +119,30 @@ function reportBoundaryFailure(value: unknown) {
 
 Useful boundary codes include `INPUT_LIMIT_EXCEEDED`, `DOCUMENT_PARSE_FAILED`, `DOCUMENT_INVALID`, `DOCUMENT_LIMIT_EXCEEDED`, `SCHEMA_INVALID`, `REQUIRED_ATTRIBUTE_MISSING`, `UNKNOWN_MARK`, `IMAGE_POLICY_INVALID`, and `IMAGE_REQUEST_TIMEOUT`. Codes are forward-compatible strings, so log the complete code and treat unknown ones as a safe failure rather than assuming a closed enum.
 
-Do not use `parseNativeBoundaryError()` around document-handle creation or other v2 bridge calls. They throw typed `NativeEditorV2ErrorBase` subclasses instead. In particular, invalid `limits.resource` at creation is `NativeEditorV2BoundaryError`, while an invalid `imageLoadingPolicy` resolved by an editor/viewer prop is a legacy `NativeEditorBoundaryError` with code `"IMAGE_POLICY_INVALID"`.
+Do not use `parseNativeBoundaryError()` around document-handle creation or other v2 bridge calls. They throw typed `NativeEditorErrorBase` subclasses instead. In particular, invalid `limits.resource` at creation is `NativeEditorEngineBoundaryError`, while an invalid `imageLoadingPolicy` resolved by an editor/viewer prop is a legacy `NativeEditorBoundaryError` with code `"IMAGE_POLICY_INVALID"`.
 
 Viewer errors are different: `RichTextViewer` sends `{ domain, code, message, fatal }` to its `onError` callback. They are rendering events, not thrown v2 exceptions. A fatal viewer error needs corrected/replaced content or configuration; a non-fatal resource failure can be logged while the text remains usable.
 
 ## Handle typed v2 errors by domain
 
-Imperative document-handle bridge calls normalize native v2 failures into subclasses of `NativeEditorV2ErrorBase`. Every one provides `domain`, `code`, `message`, `requestId`, `operationIndex`, `limit`, `actual`, and `details`; the numeric-looking v2 fields are canonical decimal strings or `null`, so they do not lose 64-bit precision in JavaScript.
+Imperative document-handle bridge calls normalize native v2 failures into subclasses of `NativeEditorErrorBase`. Every one provides `domain`, `code`, `message`, `requestId`, `operationIndex`, `limit`, `actual`, and `details`; the numeric-looking v2 fields are canonical decimal strings or `null`, so they do not lose 64-bit precision in JavaScript.
 
 | Class | `domain` | Typical response |
 | --- | --- | --- |
-| `NativeEditorV2BoundaryError` | `boundary` | Correct host input or configuration. |
-| `NativeEditorV2DocumentError` | `document` | Repair, migrate, or reject the supplied document. |
-| `NativeEditorV2OperationError` | `operation` | Inspect the command and current document revision before choosing a new operation. |
-| `NativeEditorV2LifecycleError` | `lifecycle` | Recreate or release the session according to its state. |
-| `NativeEditorV2SnapshotError` | `snapshot` | Check snapshot scope, lineage, schema fingerprint, and transport state. |
-| `NativeEditorV2TransportError` | `transport` | Observe transport state and let the native collaboration owner handle eligible reconnects. |
-| `NativeEditorV2NonRetryableError` | any | Stop using this handle; the failure cannot succeed on retry for that handle. |
+| `NativeEditorEngineBoundaryError` | `boundary` | Correct host input or configuration. |
+| `NativeEditorDocumentError` | `document` | Repair, migrate, or reject the supplied document. |
+| `NativeEditorOperationError` | `operation` | Inspect the command and current document revision before choosing a new operation. |
+| `NativeEditorLifecycleError` | `lifecycle` | Recreate or release the session according to its state. |
+| `NativeEditorSnapshotError` | `snapshot` | Check snapshot scope, lineage, schema fingerprint, and transport state. |
+| `NativeEditorTransportError` | `transport` | Observe transport state and let the native collaboration owner handle eligible reconnects. |
+| `NativeEditorNonRetryableError` | any | Stop using this handle; the failure cannot succeed on retry for that handle. |
 
-`NativeEditorV2NonRetryableError` is reserved for `ENGINE_INVARIANT_FAILED`, `ENGINE_DESTROYING`, and `ENGINE_DESTROYED`. Destroyed and invariant-failed sessions must not be retried; remove them from the UI and create a new handle only when the product has a valid recovery path.
+`NativeEditorNonRetryableError` is reserved for `ENGINE_INVARIANT_FAILED`, `ENGINE_DESTROYING`, and `ENGINE_DESTROYED`. Destroyed and invariant-failed sessions must not be retried; remove them from the UI and create a new handle only when the product has a valid recovery path.
 
 ```ts
 import {
-  NativeEditorV2NonRetryableError,
-  NativeEditorV2OperationError,
+  NativeEditorNonRetryableError,
+  NativeEditorOperationError,
 } from 'react-native-rich-text-editor';
 
 try {
@@ -152,11 +152,11 @@ try {
     command,
   });
 } catch (error) {
-  if (error instanceof NativeEditorV2NonRetryableError) {
+  if (error instanceof NativeEditorNonRetryableError) {
     reportFatalEditorSession(error);
     removeEditorFromScreen();
   } else if (
-    error instanceof NativeEditorV2OperationError &&
+    error instanceof NativeEditorOperationError &&
     error.code === 'REVISION_MISMATCH'
   ) {
     refreshFromCurrentHandleState();

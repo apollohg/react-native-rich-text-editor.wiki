@@ -74,7 +74,7 @@ type ExternalTextCompositionEndEvent = {
   outcome: 'committed' | 'cancelled';
   cause: ExternalTextCompositionEndCause;
   text: string;
-  error?: NativeEditorV2ErrorBase;
+  error?: NativeEditorErrorBase;
 };
 ```
 
