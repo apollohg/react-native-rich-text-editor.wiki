@@ -8,7 +8,7 @@ The instructions below cover changes since [1.0.3, released September 4, 2026](h
 
 ### Package and public API names
 
-Replace `@apollohg/react-native-prose-editor` with `react-native-rich-text-editor` in dependencies, imports, and the Expo config plugin. Keep only one installed package name, regenerate native projects where appropriate, and rebuild the native application. The rename retains the native module names. See [Installation](Installation).
+Replace `@apollohg/react-native-prose-editor` with `@apollohg/react-native-rich-text-editor` in dependencies, imports, and the Expo config plugin. Keep only one installed package name, regenerate native projects where appropriate, and rebuild the native application. The rename retains the native module names. See [Installation](Installation).
 
 Use `RichTextEditor` and `RichTextViewer`, and their corresponding `RichTextEditor*` / `RichTextViewer*` prop, ref, and event types. `NativeRichTextEditor`, `NativeProseViewer`, and their component-specific types remain deprecated aliases.
 
@@ -32,7 +32,7 @@ Public document, snapshot, collaboration, and error exports drop `V2`. Unlike th
 `EditorStyleSheet.create()` validates a typed map of document elements. Each element accepts an object or nested style arrays with conditional entries. Text styles inherit; padding, margins, backgrounds, and borders belong to their elements. React Native `style` continues to control the outer view.
 
 ```ts
-import { EditorStyleSheet } from 'react-native-rich-text-editor';
+import { EditorStyleSheet } from '@apollohg/react-native-rich-text-editor';
 
 const theme = EditorStyleSheet.create({
     content: { padding: 16, backgroundColor: '#ffffff' },

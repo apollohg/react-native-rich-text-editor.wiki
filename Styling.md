@@ -5,7 +5,7 @@ The current 2.0 API uses named, typed document styles. React Native `style` and 
 ## Create a document theme
 
 ```tsx
-import { EditorStyleSheet, RichTextEditor } from 'react-native-rich-text-editor';
+import { EditorStyleSheet, RichTextEditor } from '@apollohg/react-native-rich-text-editor';
 
 const theme = EditorStyleSheet.create({
     content: {

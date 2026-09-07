@@ -19,7 +19,7 @@ import {
   withMentionsSchema,
   type MentionSuggestion,
   type RichTextEditorRef,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 const schema = withMentionsSchema(defaultSchema);
 const descriptor = resolveDocumentDescriptor(schema);
@@ -141,7 +141,7 @@ Use `createMentionsAddon({ theme })` for inline-node overrides and suggestion co
 `RichTextViewer` automatically composes its schema with the standard mention node. Give its mention addon a display prefix and an `onPress` handler for application navigation.
 
 ```tsx
-import { createMentionsAddon, RichTextViewer } from 'react-native-rich-text-editor';
+import { createMentionsAddon, RichTextViewer } from '@apollohg/react-native-rich-text-editor';
 
 <RichTextViewer
   contentJSON={savedDocument}

@@ -7,7 +7,7 @@
 Supply exactly one of `contentJSON` or `contentHTML`. JSON may be a `DocumentJSON` object or an already serialized JSON string. Use the same schema that produced custom content.
 
 ```tsx
-import { RichTextViewer, type DocumentJSON } from 'react-native-rich-text-editor';
+import { RichTextViewer, type DocumentJSON } from '@apollohg/react-native-rich-text-editor';
 
 const content: DocumentJSON = {
   type: 'doc',
@@ -67,7 +67,7 @@ The final rendered element does not add its trailing block or list spacing to th
 For mentions, the viewer adds the standard mention schema node itself. Configure behavior with `createMentionsAddon()` in the `addons` array. `prefix` controls a rendered prefix override, while `trigger` is available when the document's mention convention needs to be declared. A mention becomes actionable only when `createMentionsAddon({ onPress })` is supplied. The callback receives the native document position, label, and parsed node attributes.
 
 ```tsx
-import { createMentionsAddon } from 'react-native-rich-text-editor';
+import { createMentionsAddon } from '@apollohg/react-native-rich-text-editor';
 
 <RichTextViewer
   contentJSON={content}

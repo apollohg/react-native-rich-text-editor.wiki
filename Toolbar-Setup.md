@@ -12,7 +12,7 @@ Except for the standalone component below, snippets assume `documentHandle` is t
 import {
   DEFAULT_EDITOR_TOOLBAR_ITEMS,
   RichTextEditor,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 <RichTextEditor
   documentHandle={documentHandle}
@@ -66,7 +66,7 @@ Items use schema names. A custom mark button requires that mark in the handle's 
 import {
   RichTextEditor,
   type EditorToolbarItem,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 const toolbarItems: readonly EditorToolbarItem[] = [
   { type: 'mark', mark: 'bold', label: 'Bold', icon: { type: 'default', id: 'bold' } },
@@ -158,7 +158,7 @@ import {
   type NativeEditorDocumentHandle,
   type RichTextEditorRef,
   type ReadonlyActiveState,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 const emptyActiveState: ReadonlyActiveState = {
   marks: {}, markAttrs: {}, nodes: {}, commands: {}, allowedMarks: [], insertableNodes: [],

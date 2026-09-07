@@ -54,7 +54,7 @@ There is no contentRevision, contentJSONRevision, contentId, containerWidth, men
 If native mention attrs cannot be decoded as a JSON object, the viewer calls onError with viewer / INVALID_MENTION_ATTRIBUTES and does not call the mention onPress handler.
 
 ~~~~tsx
-import { createMentionsAddon } from 'react-native-rich-text-editor';
+import { createMentionsAddon } from '@apollohg/react-native-rich-text-editor';
 
 <RichTextViewer
   contentJSON={article}

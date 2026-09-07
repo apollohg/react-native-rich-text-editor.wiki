@@ -31,7 +31,7 @@ Do not rename stored node types and assume the result is equivalent. Node names,
 import {
   defineSchema,
   resolveDocumentDescriptor,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 const articleSchema = defineSchema({
   nodes: {
@@ -162,7 +162,7 @@ import {
   withAtomsSchema,
   withImagesSchema,
   withMentionsSchema,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 const messageSchema = withAtomsSchema(
   withMentionsSchema(withImagesSchema(defaultSchema)),

@@ -17,7 +17,7 @@ The package uses Expo native-module autolinking and includes prebuilt iOS device
 ## Enable it on a view
 
 ```tsx
-import { EditorStyleSheet, RichTextEditor, RichTextViewer } from 'react-native-rich-text-editor';
+import { EditorStyleSheet, RichTextEditor, RichTextViewer } from '@apollohg/react-native-rich-text-editor';
 import { createCodeHighlightingAddon } from '@react-native-rich-text-editor/code-highlighting';
 
 const highlighting = createCodeHighlightingAddon({ theme: 'base16-ocean.dark' });
@@ -44,7 +44,7 @@ Combine highlighting with a mentions descriptor in the same flat array. Only one
 Set the code block's `language` attribute. For the built-in schemas (which use `codeBlock` for this node), a document can contain:
 
 ```ts
-import type { DocumentJSON } from 'react-native-rich-text-editor';
+import type { DocumentJSON } from '@apollohg/react-native-rich-text-editor';
 
 const savedDocument: DocumentJSON = {
     type: 'doc',

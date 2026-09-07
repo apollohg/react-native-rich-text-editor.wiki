@@ -26,7 +26,7 @@ import {
   RichTextEditor,
   type NativeEditorDocumentHandle,
   type LinkRequestContext,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 export function LinkEditor({ documentHandle }: { documentHandle: NativeEditorDocumentHandle }) {
   const [request, setRequest] = useState<LinkRequestContext | null>(null);
@@ -79,7 +79,7 @@ import {
   RichTextEditor,
   type NativeEditorDocumentHandle,
   type ImageRequestContext,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 async function uploadImage(): Promise<string | null> {
   // Pick, permission-check, and upload in your app.
@@ -129,7 +129,7 @@ Set the flat document `theme.image` style for image borders, padding, margins, c
 Allowing base64 data URLs in supported HTML paths is off by default and controlled by the handle's engine policy, not an editor prop:
 
 ```tsx
-import { createNativeEditorDocumentHandle } from 'react-native-rich-text-editor';
+import { createNativeEditorDocumentHandle } from '@apollohg/react-native-rich-text-editor';
 
 const documentHandle = createNativeEditorDocumentHandle({
   initialization: { type: 'localEmpty' },

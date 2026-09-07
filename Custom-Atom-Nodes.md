@@ -21,7 +21,7 @@ import {
   withAtomsSchema,
   type AtomComponentProps,
   type RichTextEditorRef,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 type CounterAttrs = { title: string; count: number };
 

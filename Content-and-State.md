@@ -9,7 +9,7 @@ import { useEffect, useMemo } from 'react';
 import {
   createNativeEditorDocumentHandle,
   RichTextEditor,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 export function DraftEditor() {
   const documentHandle = useMemo(
@@ -74,7 +74,7 @@ import {
   createNativeEditorDocumentHandle,
   RichTextEditor,
   type DocumentJSON,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 export function UncontrolledDraft({ save }: { save: (json: DocumentJSON) => void }) {
   const documentHandle = useMemo(
@@ -104,7 +104,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   createNativeEditorDocumentHandle,
   RichTextEditor,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 export function ControlledHtmlEditor() {
   const [html, setHtml] = useState('<p>Hello</p>');
@@ -185,7 +185,7 @@ import { useEffect, useMemo } from 'react';
 import {
   createNativeEditorDocumentHandle,
   useNativeEditorDocument,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 export function DocumentStatus() {
   const handle = useMemo(
@@ -219,7 +219,7 @@ import {
   RichTextEditor,
   type NativeEditorDocumentHandle,
   type RichTextEditorRef,
-} from 'react-native-rich-text-editor';
+} from '@apollohg/react-native-rich-text-editor';
 
 export function EditorActions({
   documentHandle,
