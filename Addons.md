@@ -26,7 +26,7 @@ For this example, create `documentHandle` with `schema: withMentionsSchema(defau
 | Capability | Factory and package | Editor / viewer behavior |
 | --- | --- | --- |
 | Mentions | `createMentionsAddon` from `@apollohg/react-native-rich-text-editor` | Editor suggestions and insertion callbacks; viewer prefixes and press callbacks; shared chip styling. |
-| Code syntax highlighting | `createCodeHighlightingAddon` from `@react-native-rich-text-editor/code-highlighting` | Native token highlighting in code blocks on both views. Optional package and native rebuild required. |
+| Code syntax highlighting | `createCodeHighlightingAddon` from `@apollohg/react-native-rich-text-editor-code-highlighting` | Native token highlighting in code blocks on both views. Optional package and native rebuild required. |
 
 `createMentionsAddon()` accepts an optional `MentionsAddonOptions` object. This includes editor trigger/suggestions/callbacks, `theme`, and viewer `prefix`/`onPress`. See [Mentions](Mentions) for the complete flow and [Code Syntax Highlighting](Code-Syntax-Highlighting) for installation and supported languages.
 

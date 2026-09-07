@@ -79,7 +79,7 @@ android.packagingOptions.excludes=**/armeabi/libjnidispatch.so,**/mips/libjnidis
 
 ## Optional syntax highlighting
 
-The code-highlighting addon is a separate native package, `@react-native-rich-text-editor/code-highlighting`, with a 2.x editor peer requirement. When using matching package versions, install both and rebuild the native app. Installing JavaScript alone is insufficient; the native provider and its syntax assets must be linked. See [Code Syntax Highlighting](Code-Syntax-Highlighting) for installation, configuration, and language metadata.
+The code-highlighting addon is a separate native package, `@apollohg/react-native-rich-text-editor-code-highlighting`, with a 2.x editor peer requirement. When using matching package versions, install both and rebuild the native app. Installing JavaScript alone is insufficient; the native provider and its syntax assets must be linked. See [Code Syntax Highlighting](Code-Syntax-Highlighting) for installation, configuration, and language metadata.
 
 ## Setup checklist
 

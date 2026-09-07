@@ -88,7 +88,7 @@ The editor handle still needs `withMentionsSchema(...)`; addons do not change it
 
 ### Optional native code highlighting
 
-The separate package is **`@react-native-rich-text-editor/code-highlighting`**, a scoped npm package, not a subpath of the core package. Import `createCodeHighlightingAddon`, create a descriptor with a supported theme, and include it in the addon array. Installing it requires a native app rebuild; the core package does not bundle syntect or grammar assets.
+The separate package is **`@apollohg/react-native-rich-text-editor-code-highlighting`**, a scoped npm package, not a subpath of the core package. Import `createCodeHighlightingAddon`, create a descriptor with a supported theme, and include it in the addon array. Installing it requires a native app rebuild; the core package does not bundle syntect or grammar assets.
 
 Set `codeBlock.attrs.language` in document JSON to select a supported language. Missing or unsupported languages and blocks exceeding highlighting work limits keep ordinary code styling. A missing native provider is an installation/configuration error. Token colors do not enter document history or collaboration updates. Inline code remains styled through `theme.inlineCode`.
 

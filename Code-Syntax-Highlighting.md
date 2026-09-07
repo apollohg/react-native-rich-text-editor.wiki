@@ -1,13 +1,13 @@
 # Code Syntax Highlighting
 
-`@react-native-rich-text-editor/code-highlighting` adds native syntax highlighting to code blocks in `RichTextEditor` and `RichTextViewer`. It is optional: the base editor renders code blocks without installing a highlighting engine. This page describes the current 2.0 source API; the addon requires a matching editor `>=2.0.0 <3` and Expo `>=52`.
+`@apollohg/react-native-rich-text-editor-code-highlighting` adds native syntax highlighting to code blocks in `RichTextEditor` and `RichTextViewer`. It is optional: the base editor renders code blocks without installing a highlighting engine. This page describes the current 2.0 source API; the addon requires the same editor version (`2.0.0` for this release) and Expo `>=52`.
 
 ## Install and rebuild
 
 When using the matching 2.0 packages:
 
 ```sh
-npm install @react-native-rich-text-editor/code-highlighting
+npm install @apollohg/react-native-rich-text-editor-code-highlighting
 ```
 
 Rebuild the native application after installation. In an Expo project with generated native projects, run your normal prebuild/native build workflow, for example `npx expo run:ios` or `npx expo run:android`; regenerate native projects as needed when adding the module. A JavaScript reload or an existing Expo Go binary cannot add this native provider. See [Installation](Installation).
@@ -18,7 +18,7 @@ The package uses Expo native-module autolinking and includes prebuilt iOS device
 
 ```tsx
 import { EditorStyleSheet, RichTextEditor, RichTextViewer } from '@apollohg/react-native-rich-text-editor';
-import { createCodeHighlightingAddon } from '@react-native-rich-text-editor/code-highlighting';
+import { createCodeHighlightingAddon } from '@apollohg/react-native-rich-text-editor-code-highlighting';
 
 const highlighting = createCodeHighlightingAddon({ theme: 'base16-ocean.dark' });
 const theme = EditorStyleSheet.create({
@@ -102,3 +102,7 @@ Remove the descriptor from a view's `addons` array to disable highlighting there
 ## Licenses and attribution
 
 Syntect is MIT-licensed. The addon also bundles third-party grammar/theme assets and dependencies with their own licenses. Its `THIRD_PARTY_NOTICES.md` preserves their license texts, copyright notices, and corresponding-source links; `RUST-STANDARD-LIBRARY-NOTICES.html` covers the Rust runtime. Include both with your app's open-source notices alongside the core editor's notices. See [Installation](Installation#third-party-notices-in-your-app).
+
+## Release versions
+
+The core and extensions release together with matching version numbers. Extensions remain separate optional packages: installing the core alone does not include the highlighting engine, native libraries, or grammar assets.
