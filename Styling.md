@@ -1,6 +1,6 @@
 # Styling
 
-The current 2.0 API uses named, typed document styles. React Native `style` and `containerStyle` lay out the outer view; `theme` controls content rendered by the native editor and viewer. The 1.x token shape is replaced by `EditorStyleSheet.create()` and the element map below.
+The 2.x API uses named, typed document styles. React Native `style` and `containerStyle` lay out the outer view; `theme` controls content rendered by the native editor and viewer. The 1.x token shape is replaced by `EditorStyleSheet.create()` and the element map below.
 
 ## Create a document theme
 
@@ -97,7 +97,7 @@ const theme = EditorStyleSheet.create({
 
 List container styles apply independently to bullet, ordered, and task lists. Use `listItem` and `taskItem` for item spacing, `listMarker` for bullets and numbering, and `taskCheckbox` for checkbox appearance and gap. `baseIndentMultiplier: 0` aligns top-level lists with the content edge while nested levels still add `indent`. Ordered numbering schemes cycle by nesting depth, including unordered and task-list ancestors.
 
-Surfaces and blocks support four border widths/colors, four corner radii, and `solid`, `dashed`, or `dotted` borders. Mention chips also accept full border styling through `theme.mention` or the mentions addon. Images support box styling and `contain`, `cover`, or `stretch`; their document dimensions and resizing behavior belong to the image attributes and `allowImageResizing` prop. See [Links and Images](Links-and-Images).
+Surfaces and blocks support four border widths/colors, four corner radii, and `solid`, `dashed`, or `dotted` borders. Mention chips also accept full border styling and padding through `theme.mention` or the mentions addon’s `theme.node`. Use `paddingHorizontal` and `paddingVertical` or individual edge values to control the space around the label; `padding: 0` removes the default chip padding. See [Mentions](Mentions#theme-the-editor-flow) for an example and platform defaults. Images support box styling and `contain`, `cover`, or `stretch`; their document dimensions and resizing behavior belong to the image attributes and `allowImageResizing` prop. See [Links and Images](Links-and-Images).
 
 Native font metrics can differ between iOS and Android. Font families must be available in the target app. Justified text is supported on iOS and Android API 26+; Android API 24–25 uses normal paragraph alignment without inter-word justification.
 

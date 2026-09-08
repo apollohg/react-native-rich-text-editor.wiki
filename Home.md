@@ -1,6 +1,6 @@
 # React Native Rich Text Editor
 
-> These pages describe the current **2.0.1** source. Follow [Migration Guide](Migration-Guide) for changes since 1.0.3 and upgrade steps. Features documented here are not all available in 1.0.3.
+> These pages describe **2.x**. Follow [Migration Guide](Migration-Guide) for changes since 1.0.3 and upgrade steps. Features documented here are not all available in 1.0.3.
 
 `@apollohg/react-native-rich-text-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, and Yjs collaboration.
 

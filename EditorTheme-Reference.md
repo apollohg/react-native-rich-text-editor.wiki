@@ -1,6 +1,6 @@
 # EditorTheme Reference
 
-The current 2.0 `EditorTheme` is a typed map of native document element styles plus a `toolbar` configuration. Use `EditorStyleSheet.create()` for exact property checking and runtime validation, or pass an `EditorTheme` to the editor/viewer. See [Styling](Styling) for examples.
+The 2.x `EditorTheme` is a typed map of native document element styles plus a `toolbar` configuration. Use `EditorStyleSheet.create()` for exact property checking and runtime validation, or pass an `EditorTheme` to the editor/viewer. See [Styling](Styling) for examples.
 
 ## Element styles
 
@@ -18,7 +18,7 @@ All elements are optional. Every element except `toolbar` accepts `EditorStylePr
 | `horizontalRule` | `EditorHorizontalRuleStyle` | Borders, margins, `backgroundColor`, `height`. |
 | `image` | `EditorImageStyle` | Box appearance and `resizeMode`. |
 | `link`, `inlineCode`, `bold`, `italic`, `underline`, `strike` | `EditorInlineStyle` | Typography and `backgroundColor`. |
-| `mention` | `EditorMentionStyle` | Inline typography/background plus borders. |
+| `mention` | `EditorMentionStyle` | Inline typography/background plus borders and padding. |
 | `placeholder` | `EditorTypographyStyle` | Placeholder typography. |
 | `toolbar` | `EditorToolbarTheme` | Toolbar configuration object; no style arrays. |
 
@@ -36,6 +36,7 @@ The style keys are semantic element names. They do not declare schema nodes or e
 | `EditorBoxStyle` | Surface fields plus margins. |
 | `EditorTextStyle` | Typography, box fields, `textAlign`. |
 | `EditorInlineStyle` | Typography, `backgroundColor`; no margin or padding. |
+| `EditorMentionStyle` | Inline fields plus borders and padding; no margins. |
 | `EditorCheckboxAppearance` | Borders, `backgroundColor`, `checkColor`; also used by `taskCheckbox.checked`. |
 
 The corner keys are `borderTopLeftRadius`, `borderTopRightRadius`, `borderBottomRightRadius`, and `borderBottomLeftRadius`. After array merging, specific edges override axis/all-edge shorthands; specific corners override `borderRadius`.
@@ -71,7 +72,7 @@ Schemes are `decimal`, `lowerAlpha`, `upperAlpha`, `lowerRoman`, and `upperRoman
 
 ## Mentions
 
-`theme.mention` sets base chip presentation. The mentions addon can supply `theme.node` overrides and suggestion UI styling. A persisted per-node `mentionTheme` takes precedence over the addon defaults for supplied fields. Mention borders, per-edge colors/widths, and corner radii render in both editor and viewer.
+`theme.mention` sets base chip presentation. The mentions addon can supply `theme.node` overrides and suggestion UI styling. A persisted per-node `mentionTheme` takes precedence over the addon defaults for supplied fields. Mention padding, borders, per-edge colors/widths, and corner radii render in both editor and viewer.
 
 | Export | Optional fields |
 | --- | --- |
@@ -79,6 +80,15 @@ Schemes are `decimal`, `lowerAlpha`, `upperAlpha`, `lowerRoman`, and `upperRoman
 | `EditorMentionNodeTheme` | `EditorMentionStyle` fields; deprecated `textColor` remains accepted for persisted themes. Prefer `color`. |
 | `EditorMentionSuggestionsTheme` | `backgroundColor`, `borderColor`, `borderWidth`, `borderRadius`, `shadowColor`, `option`. |
 | `EditorMentionSuggestionOptionTheme` | `textColor`, `secondaryTextColor`, `backgroundColor`, `borderColor`, `borderWidth`, `borderRadius`, `fontWeight`, `highlightedBackgroundColor`, `highlightedTextColor`. |
+
+`EditorMentionStyle` and addon `theme.node` accept `padding`, `paddingHorizontal`, `paddingVertical`, `paddingTop`, `paddingRight`, `paddingBottom`, and `paddingLeft`. Values are finite, nonnegative layout units; `0` removes padding on the selected edges. Specific edges override axis shorthands, which override `padding`. After normalization, each supplied edge overrides the corresponding edge from the lower-priority theme. Unspecified edges retain their inherited value or native default.
+
+| Native mention padding | Horizontal | Vertical |
+| --- | --- | --- |
+| iOS | `6` | `4` |
+| Android | `4` | `2` |
+
+Set explicit padding for matching insets across platforms. Border widths add to the chip insets separately. `theme.mention` supports style arrays; addon `theme.node` is a single object.
 
 Suggestion container fields apply to the JavaScript `EditorToolbar`; native keyboard toolbars style rows only. `option.textColor` remains the suggestion-row API even though node text uses `color`. See [Mentions](Mentions).
 

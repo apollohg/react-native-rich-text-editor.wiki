@@ -1,10 +1,10 @@
 # Code Syntax Highlighting
 
-`@apollohg/react-native-rich-text-editor-code-highlighting` adds native syntax highlighting to code blocks in `RichTextEditor` and `RichTextViewer`. It is optional: the base editor renders code blocks without installing a highlighting engine. This page describes the current 2.0 source API; the addon requires the same editor version (`2.0.1` for this release) and Expo `>=52`.
+`@apollohg/react-native-rich-text-editor-code-highlighting` adds native syntax highlighting to code blocks in `RichTextEditor` and `RichTextViewer`. It is optional: the base editor renders code blocks without installing a highlighting engine. This page covers the 2.x API; the addon requires a matching editor version and Expo `>=52`.
 
 ## Install and rebuild
 
-When using the matching 2.0 packages:
+When using matching 2.x packages:
 
 ```sh
 npm install @apollohg/react-native-rich-text-editor-code-highlighting

@@ -106,6 +106,11 @@ Use `createMentionsAddon({ theme })` for inline-node overrides and suggestion co
           color: '#124e78',
           backgroundColor: '#dcefff',
           fontWeight: '700',
+          paddingHorizontal: 8,
+          paddingVertical: 3,
+          borderWidth: 1,
+          borderColor: '#8fc4e8',
+          borderRadius: 6,
         },
         suggestions: {
           backgroundColor: '#ffffff',
@@ -121,7 +126,9 @@ Use `createMentionsAddon({ theme })` for inline-node overrides and suggestion co
 />
 ```
 
-`EditorMentionTheme.node` accepts inline typography, background, and full border fields, including per-edge widths/colors and corner radii. Borders render in both editor and viewer. Use `color` for node text; the old `textColor` alias remains accepted for persisted themes. `suggestions.option` styles each normal or highlighted row; its text field is still `textColor`. Suggestion container fields in `suggestions` apply to the React `EditorToolbar`, while native keyboard toolbars style rows only.
+`EditorMentionTheme.node` accepts inline typography, background, padding, and full border fields, including per-edge widths/colors and corner radii. Padding and borders render in both editor and viewer. Use `color` for node text; the old `textColor` alias remains accepted for persisted themes. `suggestions.option` styles each normal or highlighted row; its text field is still `textColor`. Suggestion container fields in `suggestions` apply to the React `EditorToolbar`, while native keyboard toolbars style rows only.
+
+Use `padding` for all sides, `paddingHorizontal` / `paddingVertical` for an axis, or `paddingTop`, `paddingRight`, `paddingBottom`, and `paddingLeft` for individual edges. Specific edges win over axis shorthands, which win over `padding`. Values must be finite and nonnegative; `padding: 0` removes all default chip padding. Omitted edges inherit from the base/addon theme, falling back to native defaults: horizontal `6` and vertical `4` on iOS, horizontal `4` and vertical `2` on Android. Set explicit values for matching insets across platforms. Borders add their widths separately. See [EditorTheme Reference](EditorTheme-Reference#mentions).
 
 ## Query and insertion callbacks
 
@@ -171,6 +178,6 @@ The press event contains the document position, the displayed label, and parsed 
 | `resolveSelectionAttrs` / `resolveTheme` | Synchronous selection-time attribute and per-mention theme resolvers. |
 | `onQueryChange` / `onSelect` | Query lifecycle and post-insertion callbacks. |
 
-The current 2.0 API uses a flat readonly addon array; duplicate mentions descriptors are rejected. Replace the descriptor when its suggestions or options change. See [Addons](Addons).
+The 2.x API uses a flat readonly addon array; duplicate mentions descriptors are rejected. Replace the descriptor when its suggestions or options change. See [Addons](Addons).
 
 For the type-level field definitions, see [Types and Events Reference](Types-and-Events-Reference).

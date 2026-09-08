@@ -1,6 +1,6 @@
 # Addons
 
-The current 2.0 editor and viewer accept `addons` as a flat readonly array of immutable descriptors. Use the addon factories instead of the previous `addons={{ mentions: … }}` configuration map.
+The 2.x editor and viewer accept `addons` as a flat readonly array of immutable descriptors. Use the addon factories instead of the previous `addons={{ mentions: … }}` configuration map.
 
 ```tsx
 import {

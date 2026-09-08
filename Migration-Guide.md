@@ -4,7 +4,7 @@ Use this guide when upgrading React Native Rich Text Editor. Migration instructi
 
 ## Upgrading from 1.0.3 to 2.x
 
-The instructions below cover changes since [1.0.3](https://github.com/apollohg/react-native-rich-text-editor/releases/tag/1.0.3) through the current **2.0.1** source. They describe the checked-in API; select matching package versions when upgrading. Document handles, native Yjs transport, the default snake_case list names, and the iOS 16.4 / Android API 24 minimums already existed in 1.0.3.
+The instructions below cover changes from [1.0.3](https://github.com/apollohg/react-native-rich-text-editor/releases/tag/1.0.3) to **2.x**; select matching package versions when upgrading. Document handles, native Yjs transport, the default snake_case list names, and the iOS 16.4 / Android API 24 minimums already existed in 1.0.3.
 
 ### Upgrade checklist
 
@@ -108,7 +108,7 @@ The editor handle still needs `withMentionsSchema(...)`; addons do not change it
 
 ### Optional native code highlighting
 
-The separate package is **`@apollohg/react-native-rich-text-editor-code-highlighting`**, a scoped npm package, not a subpath of the core package. Its current peer dependency requires editor **2.0.1** exactly; use matching editor and extension versions. Import `createCodeHighlightingAddon`, create a descriptor with a supported theme, and include it in the addon array. Installing it requires a native app rebuild; the core package does not bundle syntect or grammar assets.
+The separate package is **`@apollohg/react-native-rich-text-editor-code-highlighting`**, a scoped npm package, not a subpath of the core package. Use matching 2.x editor and extension versions to satisfy its editor peer dependency. Import `createCodeHighlightingAddon`, create a descriptor with a supported theme, and include it in the addon array. Installing it requires a native app rebuild; the core package does not bundle syntect or grammar assets.
 
 Set `codeBlock.attrs.language` in document JSON to select a supported language. Missing or unsupported languages and blocks exceeding highlighting work limits keep ordinary code styling. A missing native provider is an installation/configuration error. Token colors do not enter document history or collaboration updates. Inline code remains styled through `theme.inlineCode`.
 

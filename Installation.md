@@ -4,7 +4,7 @@ React Native Rich Text Editor contains native iOS and Android code built with Ex
 
 ## Migrating from the old package name
 
-Replace `@apollohg/react-native-prose-editor` with `@apollohg/react-native-rich-text-editor` in your dependencies, imports, and Expo config plugin entry. Install only one package name to avoid duplicate native modules, then regenerate and rebuild your native app using the steps below. The package rename retains native module names. The current 2.0.1 source also changes the theme and addon APIs and removes `V2` from public type names; follow [Migration Guide](Migration-Guide) when upgrading.
+Replace `@apollohg/react-native-prose-editor` with `@apollohg/react-native-rich-text-editor` in your dependencies, imports, and Expo config plugin entry. Install only one package name to avoid duplicate native modules, then regenerate and rebuild your native app using the steps below. The package rename retains native module names. Version 2.x also changes the theme and addon APIs and removes `V2` from public type names; follow [Migration Guide](Migration-Guide) when upgrading.
 
 Existing releases under the old name remain available. You can keep your current dependency and imports until you choose to migrate.
 
@@ -29,7 +29,7 @@ The Expo config plugin does not enable the New Architecture. It only adds the JN
 
 ## Version availability
 
-These docs target the current 2.0.1 source, including its stylesheet and addon APIs. Select the intended package version explicitly when upgrading; the 1.0.3 API differs. For local source builds, see [Development Workflow](Development-Workflow).
+These docs cover the 2.x stylesheet and addon APIs. Select the intended package version explicitly when upgrading; the 1.0.3 API differs. For local source builds, see [Development Workflow](Development-Workflow).
 
 ## Expo app
 
@@ -79,7 +79,7 @@ android.packagingOptions.excludes=**/armeabi/libjnidispatch.so,**/mips/libjnidis
 
 ## Optional syntax highlighting
 
-The code-highlighting addon is a separate native package, `@apollohg/react-native-rich-text-editor-code-highlighting`, whose current peer dependency requires editor 2.0.1 exactly. Install matching editor and extension versions and rebuild the native app. Installing JavaScript alone is insufficient; the native provider and its syntax assets must be linked. See [Code Syntax Highlighting](Code-Syntax-Highlighting) for installation, configuration, and language metadata.
+The code-highlighting addon is a separate native package, `@apollohg/react-native-rich-text-editor-code-highlighting`, whose peer dependency requires a matching editor version. Install matching editor and extension versions and rebuild the native app. Installing JavaScript alone is insufficient; the native provider and its syntax assets must be linked. See [Code Syntax Highlighting](Code-Syntax-Highlighting) for installation, configuration, and language metadata.
 
 ## Setup checklist
 
