@@ -1,6 +1,6 @@
 # Development Workflow
 
-These commands match the current 2.0.0 source. Choose targeted commands for the layer you changed; native test and device commands require the generated Rust artifacts for their platform.
+These commands match the current 2.0.1 source. Choose targeted commands for the layer you changed; native test and device commands require the generated Rust artifacts for their platform.
 
 ## Install and inspect
 

@@ -2,9 +2,18 @@
 
 Use this guide when upgrading React Native Rich Text Editor. Migration instructions are grouped by version transition and cover package names, public APIs, document schemas, and native rebuilds.
 
-## Upgrading from 1.x to 2.0
+## Upgrading from 1.0.3 to 2.x
 
-The instructions below cover changes since [1.0.3, released September 4, 2026](https://github.com/apollohg/react-native-rich-text-editor/releases/tag/1.0.3). The current source targets **2.0.0**, which is not yet a published GitHub release. Apply these steps when moving from 1.x to that source or its eventual release.
+The instructions below cover changes since [1.0.3](https://github.com/apollohg/react-native-rich-text-editor/releases/tag/1.0.3) through the current **2.0.1** source. They describe the checked-in API; select matching package versions when upgrading. Document handles, native Yjs transport, the default snake_case list names, and the iOS 16.4 / Android API 24 minimums already existed in 1.0.3.
+
+### Upgrade checklist
+
+1. Replace the package dependency and imports, and update the Expo plugin entry. Keep only the new package installed.
+2. Migrate theme entries and addon configuration using the mappings below. Rename removed public exports; component aliases can be migrated separately.
+3. Validate saved JSON against the intended schema and plan the room/snapshot migration before connecting upgraded clients.
+4. If using syntax highlighting, install the extension version matching the editor exactly.
+5. Regenerate Expo native projects or update the existing bare native projects and CocoaPods dependencies, then rebuild both platforms. A JavaScript-only update cannot install these native changes.
+6. Check persisted content, undo/redo, mentions, custom atoms, list spacing, and collaboration against the upgraded app.
 
 ### Package and public API names
 
@@ -12,17 +21,26 @@ Replace `@apollohg/react-native-prose-editor` with `@apollohg/react-native-rich-
 
 Use `RichTextEditor` and `RichTextViewer`, and their corresponding `RichTextEditor*` / `RichTextViewer*` prop, ref, and event types. `NativeRichTextEditor`, `NativeProseViewer`, and their component-specific types remain deprecated aliases.
 
-Public document, snapshot, collaboration, and error exports drop `V2`. Unlike the deprecated component names, the old `V2` exports are removed. Most names simply lose `V2`; these examples include the exceptions:
+Public document, snapshot, collaboration, and error exports drop `V2`. Unlike the deprecated component names, the old `V2` exports are removed. The complete root-export mapping is:
 
 | Previous export | Current export |
 | --- | --- |
 | `NativeEditorV2CreateConfig` | `NativeEditorCreateConfig` |
 | `NativeEditorV2EditorState` | `NativeEditorState` |
 | `NativeEditorV2AtomicRenderSnapshot` | `NativeEditorAtomicRenderSnapshot` |
+| `NativeEditorV2Initialization` | `NativeEditorInitialization` |
+| `NativeEditorV2PeerInfo` | `NativeEditorPeerInfo` |
+| `NativeEditorV2SnapshotMetadata` | `NativeEditorSnapshotMetadata` |
 | `NativeEditorV2RoomSnapshot` | `NativeEditorRoomSnapshot` |
 | `NativeEditorV2ErrorBase` | `NativeEditorErrorBase` |
 | `NativeEditorV2BoundaryError` | `NativeEditorEngineBoundaryError` |
 | `NativeEditorV2DocumentError` | `NativeEditorDocumentError` |
+| `NativeEditorV2OperationError` | `NativeEditorOperationError` |
+| `NativeEditorV2LifecycleError` | `NativeEditorLifecycleError` |
+| `NativeEditorV2SnapshotError` | `NativeEditorSnapshotError` |
+| `NativeEditorV2TransportError` | `NativeEditorTransportError` |
+| `NativeEditorV2NonRetryableError` | `NativeEditorNonRetryableError` |
+| `NativeEditorV2Error` | `NativeEditorError` |
 | `NATIVE_EDITOR_V2_NON_RETRYABLE_CODES` | `NATIVE_EDITOR_NON_RETRYABLE_CODES` |
 
 `NativeEditorBoundaryError` still denotes the separate prop-resolution boundary error. Internal native/FFI `v2` names remain implementation details. See [Document API Reference](Document-API-Reference) and [Production Limits and Errors](Production-Limits-and-Errors).
@@ -66,7 +84,7 @@ Translate existing themes explicitly; the old shape is no longer accepted:
 | Root `backgroundColor` / `borderRadius` | `content.backgroundColor` / `content.borderRadius` |
 | `placeholderColor` | `placeholder.color` |
 | `headings.h1` … `headings.h6` | `h1` … `h6` |
-| `links`, with `underline` | `link`, with `textDecorationLine` |
+| `links`, with `underline` | `link`, with `textDecorationLine: 'underline'` or `'none'` |
 | Text `spacingAfter` | Block `marginBottom` |
 | `blockquote.text` / `codeBlock.text` | Typography directly on `blockquote` / `codeBlock` |
 | Blockquote leading `borderWidth` / `borderColor` | Physical `borderLeftWidth` / `borderLeftColor`, or the desired side |
@@ -75,6 +93,8 @@ Translate existing themes explicitly; the old shape is no longer accepted:
 | `list.spacingAfter` / `list.itemSpacing` | List `marginBottom` / `listItem` and `taskItem` margins |
 | `list.markerColor` / `markerScale` / `markerGap` / `orderedMarker` | `listMarker.color` / `scale` / `gap` / `ordered` |
 | `horizontalRule.color` / `thickness` / `verticalMargin` | `horizontalRule.backgroundColor` / `height` / `marginVertical` |
+
+`toolbar` keeps its existing configuration. Move task-checkbox spacing to `taskCheckbox.gap`; `listMarker.gap` controls bullet and number spacing. Element names such as `bulletList` and `codeBlock` are style keys, independent of the document schema's node names.
 
 Base `text.lineHeight` now inherits into paragraphs. Recheck layouts that relied on the old exception. Borders support full and per-side widths/colors, corner radii, and solid/dashed/dotted styles. Images, code panels, list containers, placeholders, inline code, and mention chips have their own styles. Mention borders render in both editor and viewer. Justification works on iOS and Android API 26+; Android API 24/25 uses normal alignment.
 
@@ -88,7 +108,7 @@ The editor handle still needs `withMentionsSchema(...)`; addons do not change it
 
 ### Optional native code highlighting
 
-The separate package is **`@apollohg/react-native-rich-text-editor-code-highlighting`**, a scoped npm package, not a subpath of the core package. Import `createCodeHighlightingAddon`, create a descriptor with a supported theme, and include it in the addon array. Installing it requires a native app rebuild; the core package does not bundle syntect or grammar assets.
+The separate package is **`@apollohg/react-native-rich-text-editor-code-highlighting`**, a scoped npm package, not a subpath of the core package. Its current peer dependency requires editor **2.0.1** exactly; use matching editor and extension versions. Import `createCodeHighlightingAddon`, create a descriptor with a supported theme, and include it in the addon array. Installing it requires a native app rebuild; the core package does not bundle syntect or grammar assets.
 
 Set `codeBlock.attrs.language` in document JSON to select a supported language. Missing or unsupported languages and blocks exceeding highlighting work limits keep ordinary code styling. A missing native provider is an installation/configuration error. Token colors do not enter document history or collaboration updates. Inline code remains styled through `theme.inlineCode`.
 
@@ -110,6 +130,16 @@ Both native platforms support a bounded, self-contained SVG subset for image sou
 
 ### Schema and development migration
 
-The built-in code-block schema adds `language` with a `null` default. This changes schema fingerprints: older documents without the attribute can use the default, but snapshots and collaborative rooms still enforce schema compatibility. Coordinate client upgrades or supply a deliberately compatible schema. Preserve language metadata in custom schemas and JSON persistence; the addon itself does not change a schema. See [Schema Customization](Schema-Customization).
+The built-in `codeBlock` schema adds `language` with a `null` default, even when syntax highlighting is disabled. Declarative attribute constraints also participate in schema fingerprints. Older JSON without `language` can use the default, but an old binary snapshot does not become compatible merely by upgrading the package.
+
+Before switching schemas, export document JSON with the old schema and validate it under the new one. Migrate the server's room content and create matching snapshots under the new schema, with an explicit decision about retained undo/history and room lineage. Alternatively, keep the exact previous schema explicitly on every client and server until the migration is ready. Do not edit a snapshot's fingerprint to bypass validation or mix clients with incompatible schemas in the same room.
+
+Keep your existing schema naming convention: `tiptapCompatibleSchema` preserves camelCase list names, but its new language attribute still changes the fingerprint. Preserve language metadata in custom schemas and JSON persistence; the addon itself does not change a schema. See [Schema Customization](Schema-Customization).
 
 TypeScript, Rust, Swift, and Kotlin internals and tests have been split into focused modules. Build, validation, benchmark, example, and native test scripts also use updated names; use [Development Workflow](Development-Workflow) for the current commands and the separate highlighting build. Example native projects are generated through Expo Continuous Native Generation.
+
+### Awareness limits and recovery
+
+Retained remote awareness identities, including removal clocks, are now bounded to twice `limits.collaboration.maxAwarenessPeers`. The live-peer limit is unchanged. Long-running peer churn can trigger a retryable `TRANSPORT_AWARENESS_LIMIT_EXCEEDED` close; the native transport clears retained metadata and reconnects. Do not classify this code alone as permanently incompatible: live-peer or payload-limit violations can still close as incompatible.
+
+Remote removal clocks survive undo/redo, so stale presence cannot reappear after a history operation. Remote awareness JSON must also fit the same parsing depth as peer snapshots; unsupported nesting is rejected atomically instead of disappearing from the peer list. Keep custom awareness state shallow. See [Production Limits and Errors](Production-Limits-and-Errors).
