@@ -97,7 +97,7 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 | clearContent() | void | Authoritatively reset to the handle schema’s empty document, discard pending native input/composition, and clear history. |
 | getContent(), getContentJson(), getTextContent() | string, DocumentJSON, string | Read the current ready document. A not-ready room returns empty values. |
 | getCaretRect() | Promise<RichTextEditorCaretRect \| null> | Get editor-local x, y, width, height, editorWidth, and editorHeight; null means native layout has no caret geometry yet. |
-| undo(), redo() | void | Run the handle's undo or redo command. |
+| undo(), redo() | void | Undo or redo one history group. Paste and cut each create a separate undo step. See [Undo and redo](Content-and-State#undo-and-redo). |
 | canUndo(), canRedo() | boolean | Read the current ready history capability. |
 
 NativeEditorDocumentHandle policy can still reject an otherwise valid ref mutation, for example when readOnly is set. See [Production Limits and Errors](Production-Limits-and-Errors).

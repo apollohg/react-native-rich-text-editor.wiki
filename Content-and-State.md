@@ -149,6 +149,34 @@ A reset is applied even when clearing an already-empty engine document: pending 
 
 The binding recognizes a delayed controlled HTML or JSON echo of an earlier native callback. If the native document has already advanced, that stale echo is ignored instead of rolling back the newer edit or moving the caret.
 
+## Undo and redo
+
+Undo history belongs to the document handle. Views and `useNativeEditorDocument` bindings attached to the same handle use the same history. Call `editorRef.current?.undo()` and `editorRef.current?.redo()`, or use the corresponding methods from `useNativeEditorDocument`.
+
+One undo reverses one history group, which can contain more than one edit. Consecutive typing can be grouped; content-changing paste and cut actions create their own boundaries, separate from adjacent typing.
+
+### Clipboard history
+
+The following behaviour applies on both iOS and Android:
+
+| Action | Undo behaviour |
+| --- | --- |
+| Copy | Does not change document content or add an undo entry. |
+| Paste rich content | The entire insertion or selection replacement is one undo step, including its marks, nodes, and atom attributes. This also applies to supported content imported from external rich text sources. |
+| Paste plain text | The entire insertion or selection replacement is one undo step, including multiple lines. This applies to `pasteMode="plainText"` and explicit Paste as Plain Text. |
+| Cut | Copies the selection before deleting it. The deletion is one undo step; undo restores the deleted document content. |
+| Disabled paste or a paste that makes no document change | Does not add a paste undo entry. |
+
+For example, select an existing paragraph and paste two formatted paragraphs over it. One undo restores the original paragraph; one redo reapplies the pasted content. You do not need separate undo actions for deleting the selection and inserting its replacement. The same rule applies when pasting into a list item or blockquote.
+
+Undo and redo change the document; they do not restore previous system clipboard contents. If a clipboard interaction first commits pending keyboard or [external text composition](External-Text-Composition), that composition is a separate edit from the clipboard action.
+
+### Controls and history resets
+
+Use `onHistoryStateChange` to receive `{ canUndo, canRedo }` and enable your controls. The editor ref also exposes `canUndo()` and `canRedo()` for imperative checks. The default toolbar includes undo and redo; see [Toolbar Setup](Toolbar-Setup) for custom controls.
+
+Whole-document setters and controlled `valueJSONUpdateMode="replace"` retain history and create an undoable replacement. `clearContent()` and `valueJSONUpdateMode="reset"` clear history. See the controlled-content rules above before using a reset for an app-driven update. Remote collaboration updates do not become local undo entries.
+
 ## Change and state callbacks
 
 `onContentChange` and `onContentChangeJSON` emit the current engine snapshot after a document change. The editor also exposes focused state callbacks for UI outside the native view:
