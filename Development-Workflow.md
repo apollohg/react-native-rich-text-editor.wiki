@@ -70,7 +70,17 @@ npm run validate:security
 npm run validate:package
 ~~~~
 
-npm test runs Jest in-band with Watchman disabled. validate:security executes the security-contract validator. validate:package checks the viewer cutover, release security behavior, generated bindings, XCFramework contents, packed package, and publish lifecycle.
+npm test runs Jest in-band with Watchman disabled. validate:security executes the security-contract validator. validate:package lints Swift and Kotlin sources, then checks the viewer cutover, release security behavior, generated bindings, XCFramework contents, packed package, and publish lifecycle.
+
+## Native source linting
+
+~~~~sh
+npm run lint:ios
+npm run lint:kotlin
+npm run format:kotlin
+~~~~
+
+lint:ios and lint:kotlin gate every release: CI runs them per pull request and the publish workflow runs them again before the package is published. Both download a pinned, checksum-verified linter into .tmp on first use, so local and CI results match. lint:ios requires macOS. format:kotlin auto-corrects most ktlint findings.
 
 ## Rust benchmarks
 
