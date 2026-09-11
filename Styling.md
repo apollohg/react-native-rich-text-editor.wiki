@@ -101,6 +101,23 @@ Surfaces and blocks support four border widths/colors, four corner radii, and `s
 
 Native font metrics can differ between iOS and Android. Font families must be available in the target app. Justified text is supported on iOS and Android API 26+; Android API 24–25 uses normal paragraph alignment without inter-word justification.
 
+## Contextual rules by ancestry
+
+Flat element styles apply everywhere that element appears. Add `rules` to layer a style onto an element only inside a specific ancestor chain, such as a code block nested in a blockquote, or list markers inside a particular list.
+
+```ts
+const theme = EditorStyleSheet.create({
+    codeBlock: { fontFamily: 'monospace' },
+    listMarker: { color: '#64748b' },
+    rules: [
+        { path: ['blockquote', 'codeBlock'], style: { fontFamily: 'Courier-Bold' } },
+        { path: ['listItem', 'listMarker'], style: { color: '#2563eb' } },
+    ],
+});
+```
+
+`path` is an ordered, nonempty list of element names ending in the styled element, and it must match the element's ancestor chain contiguously — `['blockquote', 'paragraph']` will not reach a paragraph inside a list that is itself inside a blockquote; use `['blockquote', 'bulletList', 'listItem', 'paragraph']` for that. Rules apply in array order after the flat element style, so a later rule wins on shared properties. See [EditorTheme Reference](EditorTheme-Reference#contextual-rules-by-ancestry) for full matching and merge semantics.
+
 ## Toolbar appearance
 
 `theme.toolbar` styles both the React toolbar and native keyboard toolbar, with placement-specific behavior. Choose `custom` for caller-controlled chrome; `native` uses platform keyboard toolbar treatment. The React inline/standalone toolbar does not become a native keyboard accessory when you set `appearance`.

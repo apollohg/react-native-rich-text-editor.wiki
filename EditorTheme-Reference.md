@@ -20,6 +20,7 @@ All elements are optional. Every element except `toolbar` accepts `EditorStylePr
 | `link`, `inlineCode`, `bold`, `italic`, `underline`, `strike` | `EditorInlineStyle` | Typography and `backgroundColor`. |
 | `mention` | `EditorMentionStyle` | Inline typography/background plus borders and padding. |
 | `placeholder` | `EditorTypographyStyle` | Placeholder typography. |
+| `rules` | `readonly EditorStyleRule[]` | Ancestry-scoped style overrides layered on top of the elements above. |
 | `toolbar` | `EditorToolbarTheme` | Toolbar configuration object; no style arrays. |
 
 The style keys are semantic element names. They do not declare schema nodes or enable document features.
@@ -54,6 +55,33 @@ The corner keys are `borderTopLeftRadius`, `borderTopRightRadius`, `borderBottom
 Colors must be strings recognized by React Native's color processing, such as `#2563eb`, `rgba(37, 99, 235, 0.2)`, or `transparent`. Dynamic color objects and numeric colors are not accepted. Numbers must be finite. `fontSize`, `lineHeight`, checkbox `size`, and marker `scale` must be positive. Margins and `letterSpacing` may be negative; other numeric fields must be nonnegative. Undefined property values are omitted. Unknown elements/properties, invalid enums/colors/numbers, and cyclic arrays throw `TypeError` rather than being silently ignored.
 
 These are editor styles, not the complete React Native style API. Layout dimensions, flexbox, percentages, transforms, shadows, and registered numeric style IDs are unsupported here. Font families must be installed in the native app. Justification uses native layout on iOS and Android API 26+; API 24–25 renders normal paragraph alignment without inter-word justification.
+
+## Contextual rules by ancestry
+
+The flat element styles above apply uniformly wherever an element appears. `theme.rules` layers additional styles onto an element only when it sits inside a specific ancestor chain, for example a `codeBlock` nested in a `blockquote`, or a `listMarker` inside a particular `listItem`.
+
+```ts
+const theme = EditorStyleSheet.create({
+    codeBlock: { fontFamily: 'monospace' },
+    rules: [
+        { path: ['blockquote', 'codeBlock'], style: { fontFamily: 'Courier-Bold' } },
+        { path: ['listItem', 'listMarker'], style: { color: '#2563eb' } },
+    ],
+});
+```
+
+Each entry is `{ path, style }`:
+
+- `path` is a nonempty, ordered, readonly array of element names ending in the element the rule targets. The last entry fixes the accepted `style` shape, typed the same as that element's flat entry — a `listMarker` rule's `style` is `EditorListMarkerStyle`, a `codeBlock` rule's is `EditorTextStyle`, and so on.
+- `style` follows the same property validation and array-merge rules as a flat element style. A rule's `style` cannot itself contain `rules`.
+
+### Matching
+
+A rule matches an element when `path` is a **contiguous** suffix of that element's full ancestor chain, root to self. `['blockquote', 'paragraph']` matches a paragraph whose immediate parent is a `blockquote`. It does **not** match a paragraph reached through `blockquote > bulletList > listItem > paragraph`, because `bulletList`/`listItem` break the contiguous run — write the full intervening chain (`['blockquote', 'bulletList', 'listItem', 'paragraph']`) to reach through nested containers, or shorten `path` to `['listItem', 'paragraph']` to match any paragraph directly under a list item regardless of what contains the list.
+
+Rules are resolved after the flat element style, in `rules` array order: a later matching rule overrides properties set by an earlier matching rule or by the flat element style, using the same shallow-merge precedence as style arrays. Inline marks (`bold`, `italic`, `link`, `inlineCode`, `underline`, `strike`) can also be rule targets; their ancestor chain is the surrounding block stack, so a rule can style, for example, inline code differently only inside a blockquote or a list item.
+
+`rules` are resolved natively on both iOS and Android, for the editor and the viewer, so contextual styling stays consistent between editing and read-only rendering.
 
 ## Lists and task checkboxes
 
