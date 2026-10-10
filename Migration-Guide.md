@@ -2,6 +2,18 @@
 
 Use this guide when upgrading React Native Rich Text Editor. Migration instructions are grouped by version transition and cover package names, public APIs, document schemas, and native rebuilds.
 
+## Upgrading from 2.0.x to 2.1.0
+
+2.1.0 adds opt-in native collaborative tables. Rebuild the native app after updating the package; a JavaScript-only update does not install the new native support. If using the code-highlighting extension, keep its version matched to the editor.
+
+1. Extend the intended schema with `withTablesSchema()` before creating a document handle. For Tiptap names, explicitly use `{ preset: 'tiptap' }` with `tiptapCompatibleSchema`.
+2. Pass that same table-enabled schema to viewers and every collaboration peer. Adding table roles changes schema identity; migrate saved room snapshots/history deliberately. Omitting the table extension preserves the table-free schema contract.
+3. Use `runTableCommand()` for structural actions and handle typed asynchronous rejections. Cell selections use cell document positions rather than text anchor/head offsets.
+4. Set `theme.table.marginBottom` when content after a table needs spacing, and include an actual paragraph when users need to type there. Table configuration is a plain object rather than a style array.
+5. Choose `limits.resource.maxTableGridSlots` / viewer `resourceLimits.maxTableGridSlots` alongside the existing document budgets; the default is 25,000 projected slots.
+
+See [Tables](Tables) for setup and [Tables Reference](Tables-Reference) for the complete API.
+
 ## Upgrading from 1.0.3 to 2.x
 
 The instructions below cover changes from [1.0.3](https://github.com/apollohg/react-native-rich-text-editor/releases/tag/1.0.3) to **2.x**; select matching package versions when upgrading. Document handles, native Yjs transport, the default snake_case list names, and the iOS 16.4 / Android API 24 minimums already existed in 1.0.3.

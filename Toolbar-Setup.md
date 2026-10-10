@@ -1,5 +1,7 @@
 # Toolbar Setup
 
+From 2.1.0, table actions use native long-press menus on iOS and Android by default. They are separate from the formatting toolbar configured here: `RichTextEditor.tableToolbar={false}` disables table-action UI, while a render function supplies a custom React overlay. Programmatic insertion uses `runTableCommand({ type: 'insertTable' })`. See [Tables](Tables#native-menus-and-custom-toolbars) and [Tables Reference](Tables-Reference#table-toolbar).
+
 Start with the editor's built-in toolbar. Use `EditorToolbar` directly only when its layout must live outside the editor wrapper.
 
 Except for the standalone component below, snippets assume `documentHandle` is the long-lived handle created in [Getting Started](Getting-Started).

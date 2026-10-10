@@ -1,10 +1,10 @@
 # EditorTheme Reference
 
-The 2.x `EditorTheme` is a typed map of native document element styles plus a `toolbar` configuration. Use `EditorStyleSheet.create()` for exact property checking and runtime validation, or pass an `EditorTheme` to the editor/viewer. See [Styling](Styling) for examples.
+The 2.x `EditorTheme` is a typed map of native document element styles plus `toolbar` and, from 2.1.0, `table` configurations. Use `EditorStyleSheet.create()` for exact property checking and runtime validation, or pass an `EditorTheme` to the editor/viewer. See [Styling](Styling) for examples.
 
 ## Element styles
 
-All elements are optional. Every element except `toolbar` accepts `EditorStyleProp<T>`: an object, `false`, `null`, `undefined`, or a nested readonly array of these values. Later objects override earlier properties; this is a shallow property merge. `taskCheckbox.checked` also accepts style arrays. The whole theme is a named map, not an array.
+All elements are optional. Every element except the `toolbar` and `table` configurations accepts `EditorStyleProp<T>`: an object, `false`, `null`, `undefined`, or a nested readonly array of these values. Later objects override earlier properties; this is a shallow property merge. `taskCheckbox.checked` also accepts style arrays. The whole theme is a named map, not an array.
 
 | Element | Type | Purpose |
 | --- | --- | --- |
@@ -22,6 +22,7 @@ All elements are optional. Every element except `toolbar` accepts `EditorStylePr
 | `placeholder` | `EditorTypographyStyle` | Placeholder typography. |
 | `rules` | `readonly EditorStyleRule[]` | Ancestry-scoped style overrides layered on top of the elements above. |
 | `toolbar` | `EditorToolbarTheme` | Toolbar configuration object; no style arrays. |
+| `table` | `EditorTheme['table']` | Native grid configuration and outer margins; no style arrays. See [Tables Reference](Tables-Reference#table-appearance). |
 
 The style keys are semantic element names. They do not declare schema nodes or enable document features.
 
@@ -55,6 +56,12 @@ The corner keys are `borderTopLeftRadius`, `borderTopRightRadius`, `borderBottom
 Colors must be strings recognized by React Native's color processing, such as `#2563eb`, `rgba(37, 99, 235, 0.2)`, or `transparent`. Dynamic color objects and numeric colors are not accepted. Numbers must be finite. `fontSize`, `lineHeight`, checkbox `size`, and marker `scale` must be positive. Margins and `letterSpacing` may be negative; other numeric fields must be nonnegative. Undefined property values are omitted. Unknown elements/properties, invalid enums/colors/numbers, and cyclic arrays throw `TypeError` rather than being silently ignored.
 
 These are editor styles, not the complete React Native style API. Layout dimensions, flexbox, percentages, transforms, shadows, and registered numeric style IDs are unsupported here. Font families must be installed in the native app. Justification uses native layout on iOS and Android API 26+; API 24–25 renders normal paragraph alignment without inter-word justification.
+
+## Table appearance and spacing
+
+From 2.1.0, `theme.table` configures `minColumnWidth`, `cellPadding`, `borderWidth`, `borderColor`, `headerBackgroundColor`, `selectionColor`, `resizeHandleColor`, and all standard margin shorthands/edges. Use `table.marginBottom` to add space before the block after a table. That space is layout, so an editable insertion point requires an actual following paragraph.
+
+`table` is a plain configuration object and is not an `EditorStyleMap` ancestry-rule target. Ordinary block/inline styles continue to control rich content inside cells. See [Tables](Tables#style-tables-and-add-spacing) for a complete example and [Tables Reference](Tables-Reference#table-appearance) for defaults and validation.
 
 ## Contextual rules by ancestry
 

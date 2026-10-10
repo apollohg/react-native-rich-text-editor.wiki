@@ -1,5 +1,7 @@
 # Viewer
 
+From 2.1.0, native table rendering is enabled by passing the source document's table-enabled schema, such as `withTablesSchema(defaultSchema)`. The viewer shares `theme.table` appearance/margins and `resourceLimits.maxTableGridSlots` with the editor. See [Tables](Tables#render-tables-in-the-viewer) for a complete example.
+
 `RichTextViewer` is the read-only Fabric renderer for HTML and ProseMirror JSON. It prepares and measures native layout directly; it does not create an editable document handle. The viewer is New Architecture-only and requires a host with a finite positive width.
 
 ## Render one source

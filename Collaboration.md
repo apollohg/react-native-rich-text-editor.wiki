@@ -197,4 +197,6 @@ For exact public types, see [Types and Events Reference](Types-and-Events-Refere
 
 ## Upgrading schemas across clients
 
+From 2.1.0, tables use the same shared document and editor bindings, including remote cell-rectangle decorations. Enable the same table roles/node names on every peer and viewer; adding table roles changes the schema fingerprint and requires a deliberate room/snapshot migration. Native table appearance is local presentation. For direct bridge awareness, use `createNativeEditorLocalAwarenessCellSelection()` rather than a selection literal. See [Tables](Tables#collaboration-and-upgrades) and [Tables Reference](Tables-Reference#collaboration-awareness).
+
 The current built-in code-block schema adds a nullable `language` attribute, which changes its fingerprint. Upgrade room participants together or keep an explicitly compatible schema; do not bypass snapshot or room schema checks. Syntax-highlighting colors are local presentation and need not match between participants. See [Schema Customization](Schema-Customization) and [Migration Guide](Migration-Guide).

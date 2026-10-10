@@ -2,7 +2,7 @@
 
 > These pages describe **2.x**. Follow [Migration Guide](Migration-Guide) for changes since 1.0.3 and upgrade steps. Features documented here are not all available in 1.0.3.
 
-`@apollohg/react-native-rich-text-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, and Yjs collaboration.
+`@apollohg/react-native-rich-text-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, and Yjs collaboration. **2.1.0 adds opt-in native collaborative [tables](Tables).**
 
 Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once, choose its initial document and engine policy there, mount `RichTextEditor` with it, and destroy it when its owner unmounts.
 
@@ -24,6 +24,7 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 | Change typography, document spacing, or toolbar chrome | [Styling](Styling) |
 | Add formatting controls or place a toolbar inline | [Toolbar Setup](Toolbar-Setup) |
 | Prompt for a URL or pick, upload, and insert an image | [Links and Images](Links-and-Images) |
+| Add tables, edit rows/columns, or set spacing after a table | [Tables](Tables) |
 | Render an interactive application component as a document node | [Custom Atom Nodes](Custom-Atom-Nodes) |
 | Display and revise provisional text inside the editor | [External Text Composition](External-Text-Composition) |
 
@@ -45,6 +46,7 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 - [RichTextViewer Reference](RichTextViewer-Reference)
 - [EditorToolbar Reference](EditorToolbar-Reference)
 - [EditorTheme Reference](EditorTheme-Reference)
+- [Tables Reference](Tables-Reference)
 - [Document API Reference](Document-API-Reference)
 - [Types and Events Reference](Types-and-Events-Reference)
 

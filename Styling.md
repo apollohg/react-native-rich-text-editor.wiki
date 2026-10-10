@@ -118,6 +118,12 @@ const theme = EditorStyleSheet.create({
 
 `path` is an ordered, nonempty list of element names ending in the styled element, and it must match the element's ancestor chain contiguously — `['blockquote', 'paragraph']` will not reach a paragraph inside a list that is itself inside a blockquote; use `['blockquote', 'bulletList', 'listItem', 'paragraph']` for that. Rules apply in array order after the flat element style, so a later rule wins on shared properties. See [EditorTheme Reference](EditorTheme-Reference#contextual-rules-by-ancestry) for full matching and merge semantics.
 
+## Table appearance and spacing
+
+From 2.1.0, use `theme.table` for native grid appearance and outer table margins. Set `table.marginBottom` to separate the next paragraph from the bottom of a table. Margins add layout space rather than document content; include a real paragraph when users need to type after a table.
+
+The `table` entry is a configuration object rather than a style array. It supports minimum column width, cell padding, border/header/selection/resize colors, and margin shorthands. Cell typography uses the ordinary document styles. See [Tables](Tables#style-tables-and-add-spacing) and [Tables Reference](Tables-Reference#table-appearance).
+
 ## Toolbar appearance
 
 `theme.toolbar` styles both the React toolbar and native keyboard toolbar, with placement-specific behavior. Choose `custom` for caller-controlled chrome; `native` uses platform keyboard toolbar treatment. The React inline/standalone toolbar does not become a native keyboard accessory when you set `appearance`.

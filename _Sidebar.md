@@ -13,6 +13,7 @@
 - [Styling](Styling)
 - [Toolbar Setup](Toolbar-Setup)
 - [Links and Images](Links-and-Images)
+- [Tables](Tables)
 - [Addons](Addons)
 - [Code Syntax Highlighting](Code-Syntax-Highlighting)
 - [Mentions](Mentions)
@@ -32,6 +33,7 @@
 - [RichTextViewer Reference](RichTextViewer-Reference)
 - [EditorToolbar Reference](EditorToolbar-Reference)
 - [EditorTheme Reference](EditorTheme-Reference)
+- [Tables Reference](Tables-Reference)
 - [Document API Reference](Document-API-Reference)
 - [Types and Events Reference](Types-and-Events-Reference)
 

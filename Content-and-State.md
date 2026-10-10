@@ -179,6 +179,8 @@ Whole-document setters and controlled `valueJSONUpdateMode="replace"` retain his
 
 ## Change and state callbacks
 
+From 2.1.0, tables persist through the same HTML/JSON APIs when the handle uses a table-enabled schema. `onSelectionChange` can report a cell rectangle with `anchorCell`/`headCell`, and `onTableSelectionGeometryChange` reports transient window-coordinate geometry separately. See [Tables](Tables#html-json-and-clipboard) and [Tables Reference](Tables-Reference#selection-geometry).
+
 `onContentChange` and `onContentChangeJSON` emit the current engine snapshot after a document change. The editor also exposes focused state callbacks for UI outside the native view:
 
 | Callback | Use it for |

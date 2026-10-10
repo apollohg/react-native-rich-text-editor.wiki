@@ -84,7 +84,7 @@ The hook returns empty getters and false history capability while a room is Awai
 | SchemaNodeSpec / SchemaMarkSpec | Public authoring specs with attrs, DOM rules, roles/content, and schema options. |
 | ParseDOMRule / DOMOutputSpec / AttributeDOMOutputSpec | Declarative HTML parsing, static output, and attribute-driven output types. |
 | SchemaDefinition | nodes: NodeSpec[]; marks: MarkSpec[]. |
-| NodeSpec | Compiled name, content, role; optional group, attrs, htmlTag, html, json, isVoid, allowUndeclaredAttrs. |
+| NodeSpec | Compiled name, content, role; optional tableRole, group, attrs, htmlTag, html, json, isVoid, allowUndeclaredAttrs. |
 | MarkSpec | name; optional attrs, excludes, htmlTag, allowUndeclaredAttrs. |
 | NodeHtmlRules | Void-node HTML tag plus optional staticAttrs and attrMap. |
 | NodeJSONProjection | Public JSON type and optional fixed attrs for a compiled native node variant. |
@@ -95,6 +95,7 @@ The hook returns empty getters and false history capability while a room is Awai
 | ImageNodeAttributes | src required; alt, title, width, height optional and nullable. |
 | imageNodeSpec(name?) | Returns the standard void block image specification; name defaults to image. |
 | withImagesSchema(schema) | Appends the standard image node only when one named image is absent. |
+| withTablesSchema(schema, options?) / TABLE_NODE_NAMES | Opt-in table roles and ProseMirror/Tiptap/custom node names, from 2.1.0. See [Tables Reference](Tables-Reference#schema-helpers). |
 | buildDocumentFragmentJson(content, descriptor?) | Creates a fragment root using the resolved document node name, doc by default. |
 | buildImageFragmentJson(attrs, descriptor?) | Creates a one-image fragment for insertContentJson. |
 
@@ -113,7 +114,7 @@ EditorImageLoadingPolicy has optional positive-safe-integer fields maxSourceByte
 | resolveEditorImageLoadingPolicy(policy?) | Applies defaults or throws NativeEditorBoundaryError IMAGE_POLICY_INVALID for a non-positive, unsafe, or over-ceiling value. |
 | ResolvedEditorImageLoadingPolicy | The required, validated version of the image policy. |
 
-EditorResourceLimits contains maxInputBytes, maxDocumentNodes, maxDocumentDepth, maxSchemaNodes, maxSchemaExpressionBytes, maxCollaborationMessageBytes, and maxEncodedStateBytes. DEFAULT_EDITOR_RESOURCE_LIMITS resolves to 20 MiB, 100000 nodes, depth 256, 1024 schema nodes, 64 KiB schema-expression bytes, 10 MiB collaboration-message bytes, and 50 MiB encoded-state bytes. HARD_EDITOR_RESOURCE_LIMITS is respectively 64 MiB, 1000000, 1024, 10000, 1 MiB, 64 MiB, and 256 MiB.
+EditorResourceLimits contains maxInputBytes, maxDocumentNodes, maxDocumentDepth, maxSchemaNodes, maxSchemaExpressionBytes, maxCollaborationMessageBytes, maxEncodedStateBytes, and (from 2.1.0) maxTableGridSlots. DEFAULT_EDITOR_RESOURCE_LIMITS resolves to 20 MiB, 100000 nodes, depth 256, 1024 schema nodes, 64 KiB schema-expression bytes, 10 MiB collaboration-message bytes, 50 MiB encoded-state bytes, and 25000 projected table grid slots. HARD_EDITOR_RESOURCE_LIMITS is respectively 64 MiB, 1000000, 1024, 10000, 1 MiB, 64 MiB, 256 MiB, and 4000000 grid slots. The table bounds are also exported as DEFAULT_MAX_TABLE_GRID_SLOTS and HARD_MAX_TABLE_GRID_SLOTS.
 
 EditorEditingLimits offers maxOperationsPerTransaction, maxUndoGroups, maxUndoRetainedUnits, and maxDerivedOutputBytes. EditorCollaborationLimits offers maxFramesPerMessage, maxFrameBytes, maxAggregateResponseBytes, maxAwarenessPeers, maxAwarenessPeerBytes, maxAwarenessBytes, maxPendingOutboxMessages, maxPendingOutboxBytes, maxPendingDependencyUpdateBytes, and maxPendingDependencyUpdateWork.
 

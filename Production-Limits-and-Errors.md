@@ -36,6 +36,9 @@ Each supplied value must be a positive safe integer no larger than its hard ceil
 | `maxSchemaExpressionBytes` | 64 KiB | 1 MiB | Total content-expression input. |
 | `maxCollaborationMessageBytes` | 10 MiB | 64 MiB | One native collaboration message. |
 | `maxEncodedStateBytes` | 50 MiB | 256 MiB | Encoded collaboration state or snapshot payload. |
+| `maxTableGridSlots` | 25,000 | 4,000,000 | Projected slots across all tables, including spans, gaps, and nested tables; available from 2.1.0. |
+
+`DEFAULT_MAX_TABLE_GRID_SLOTS` and `HARD_MAX_TABLE_GRID_SLOTS` export the table bounds. Grid admission exceeding the budget reports `DOCUMENT_LIMIT_EXCEEDED` with `details.phase: 'tableGrid'` and decimal-string `limit`/`actual` fields. Some table commands are refused before admission and instead reject with `COMMAND_NOT_APPLICABLE`; handle the actual error domain/code. See [Tables Reference](Tables-Reference#resource-limits-and-errors).
 
 Use limits appropriate to the product rather than copying the hard ceilings. For example, an issue-comment editor can cap documents far below a long-form publishing editor; a collaboration room also needs an encoded-state budget that accommodates its expected history. A lower cap can reject formerly accepted documents, so keep limits stable for a persisted document family and communicate migrations explicitly.
 

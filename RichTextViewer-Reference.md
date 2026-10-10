@@ -20,7 +20,7 @@ RichTextViewerBaseProps extends React Native ViewProps, so ordinary view props s
 | Prop | Type | Status / default | Behavior |
 | --- | --- | --- | --- |
 | schema | SchemaDefinition | Optional; defaultSchema plus mention node | Schema used to parse and render. Give the same custom schema that produced the content. The viewer composes the standard mention node and registered atom definitions automatically. |
-| theme | EditorTheme | Optional | Flat document style slots, with arrays supported per slot. Mention addon styling uses createMentionsAddon({ theme: { node: ... } }). |
+| theme | EditorTheme | Optional | Flat document styles, with arrays supported per ordinary element; table/toolbar configurations are plain objects. Mention addon styling uses createMentionsAddon({ theme: { node: ... } }). |
 | style and other ViewProps | ViewProps | Optional | Layout, background, accessibility, and other ordinary Fabric-view props forwarded through RichTextViewerBaseProps. |
 | allowBase64Images | boolean | false | Enables the viewer configuration's data-image policy for supported HTML paths. |
 | imageLoadingPolicy | EditorImageLoadingPolicy | Optional | Native image fetch/decode budget. |
@@ -81,6 +81,8 @@ import { createMentionsAddon } from '@apollohg/react-native-rich-text-editor';
 - `readOnly={false}` still requires an update handler. The atom receives the supplied readOnly flag even when the handler is absent, but updateAttrs then rejects with `not-applicable`.
 - The final rendered element does not add trailing block or list spacing to the measured height.
 - The viewer has no editable ref, selection callbacks, toolbar, document revision, or collaboration transport.
+
+From 2.1.0, tables render natively when `schema` contains the table roles, for example `withTablesSchema(defaultSchema)`. Use the same schema/node naming that produced the content. `theme.table` is a plain configuration object for grid appearance and margins, and `resourceLimits.maxTableGridSlots` bounds projected table geometry. The viewer remains read-only and has no table command or table-toolbar API. See [Tables](Tables#render-tables-in-the-viewer).
 
 ## Related pages
 

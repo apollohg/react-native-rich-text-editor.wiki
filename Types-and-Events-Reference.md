@@ -7,7 +7,7 @@ This is the lookup page for package-root shared state, custom atom, collaboratio
 | Export | Fields / meaning |
 | --- | --- |
 | DocumentJSON | Open record. Its valid shape is determined by the handle schema. |
-| Selection | type: text, node, or all; optional anchor/head/pos document positions and optional anchorScalar/headScalar/posScalar native scalar positions. |
+| Selection | type: text, node, all, or (from 2.1.0) cell; optional anchor/head/pos document positions, anchorScalar/headScalar/posScalar native scalar positions, and anchorCell/headCell cell document positions. |
 | ActiveState | marks, markAttrs, nodes, commands boolean/name records plus allowedMarks and insertableNodes arrays. |
 | ReadonlyActiveState | Recursively immutable ActiveState supplied by atomic render snapshots and editor callbacks. |
 | HistoryState | canUndo and canRedo booleans. |
@@ -41,6 +41,12 @@ Render blocks are native implementation payloads carried by the root-exported sn
 
 Most applications use only `defineAtomNode`, `withAtomsSchema`, `AtomComponentProps`, `AtomUpdateAttrsError`, and `RichTextEditor.atoms` / `RichTextViewer.atoms`. See [Custom Atom Nodes](Custom-Atom-Nodes) for the complete lifecycle and persistence contract.
 
+## Tables
+
+From 2.1.0, root exports include `TableCommand`, `TableCellSelection`, `TableSelectionGeometry`, `TableDirection`, `TableEdge`, `TableHeaderTarget`, `TableCellStep`, `TableRole`, `TableNamingPreset`, `TableNodeNames`, and `TablesSchemaOptions`. `Selection` supports cell rectangles, and `RemoteSelectionDecoration.cellRectangle` carries remote cell positions.
+
+Schema helpers, all command fields, `TableToolbar`/`useTableToolbar` exports, geometry identity, theme configuration, and grid limits are documented in [Tables Reference](Tables-Reference). See [Tables](Tables) for complete integration examples.
+
 ## External text composition
 
 These types are exported from the package root:
@@ -56,7 +62,7 @@ See [External Text Composition](External-Text-Composition) for availability, lif
 
 ## Local awareness
 
-createNativeEditorLocalAwarenessSelection(anchor, head) creates the opaque, runtime-verified NativeEditorLocalAwarenessSelection used by NativeEditorLocalAwarenessIntent.
+createNativeEditorLocalAwarenessSelection(anchor, head) creates an opaque, runtime-verified text selection. From 2.1.0, createNativeEditorLocalAwarenessCellSelection(anchorCell, headCell) creates the corresponding cell rectangle. Both return NativeEditorLocalAwarenessSelection for NativeEditorLocalAwarenessIntent.
 
 | NativeEditorLocalAwarenessIntent field | Meaning |
 | --- | --- |
@@ -64,7 +70,7 @@ createNativeEditorLocalAwarenessSelection(anchor, head) creates the opaque, runt
 | focused | **Required** local focus state. |
 | selection omitted | Retain the sticky cursor Rust already owns. Use for focus-only or state-only updates. |
 | selection: null | Publish presence without a cursor. |
-| selection: factory result | Publish validated anchor/head positions for the current document. |
+| selection: factory result | Publish validated text anchor/head or cell anchorCell/headCell document positions. |
 
 Do not construct a selection object literal. The factory's provenance is checked before native publication.
 

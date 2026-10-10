@@ -37,6 +37,7 @@ All props below are declared by RichTextEditorProps. The component also accepts 
 | onContentChange | (html: string) => void | Optional | Receives the current HTML after a content change. |
 | onContentChangeJSON | (json: DocumentJSON) => void | Optional | Receives the current ProseMirror JSON after a content change. |
 | onSelectionChange | (selection: Selection) => void | Optional | Receives engine document positions. |
+| onTableSelectionGeometryChange | (geometry: TableSelectionGeometry \| null) => void | Optional; 2.1.0+ | Current native table-selection rectangles in window coordinates, or null when cleared. See [Tables Reference](Tables-Reference#selection-geometry). |
 | onActiveStateChange | (state: ReadonlyActiveState) => void | Optional | Receives marks, nodes, available commands, allowed marks, and insertable nodes for the current selection. |
 | onHistoryStateChange | (state: HistoryState) => void | Optional | Receives undo and redo availability. |
 | onFocus | () => void | Optional | Called when the native editor gains focus. |
@@ -52,6 +53,8 @@ All props below are declared by RichTextEditorProps. The component also accepts 
 | virtualizeAtoms | boolean | false | Uses the native scroll viewport to unmount offscreen React atom renderers. |
 | atomViewport | AtomViewport | Optional | Explicit `{ y, height, overscan? }` range in native atom-layout coordinates; overrides the native viewport. Overscan defaults to 200 points. See [Custom Atom Nodes](Custom-Atom-Nodes#renderer-recovery-and-large-documents). |
 | remoteSelections | readonly RemoteSelectionDecoration[] | Optional | Awareness decorations for other participants. The collaboration hook creates these for you. |
+| tableDirection | TableDirection (`ltr` \| `rtl`) | Optional; 2.1.0+ | Overrides native table layout direction for this editor. |
+| tableToolbar | false \| ((state: TableToolbarState) => ReactNode) | Optional; 2.1.0+ | Unset uses native table edit menus on iOS/Android. false disables table-action UI; a renderer supplies the positioned React overlay. See [Tables](Tables#native-menus-and-custom-toolbars). |
 
 ### Controlled-content rules
 
@@ -99,6 +102,7 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 | getCaretRect() | Promise<RichTextEditorCaretRect \| null> | Get editor-local x, y, width, height, editorWidth, and editorHeight; null means native layout has no caret geometry yet. |
 | undo(), redo() | void | Undo or redo one history group. Paste and cut each create a separate undo step. See [Undo and redo](Content-and-State#undo-and-redo). |
 | canUndo(), canRedo() | boolean | Read the current ready history capability. |
+| runTableCommand(command: TableCommand) | Promise<void> | Run a table command against the mounted editor and current selection. Await completion and handle typed rejections. See [Tables Reference](Tables-Reference#commands). |
 
 NativeEditorDocumentHandle policy can still reject an otherwise valid ref mutation, for example when readOnly is set. See [Production Limits and Errors](Production-Limits-and-Errors).
 
@@ -135,6 +139,7 @@ Base64 acceptance is creation-time policy on the handle, while imageLoadingPolic
 | anchor, head | Remote document positions. |
 | color | Selection and caret color. |
 | name?, avatarUrl?, isFocused? | Optional presence presentation. |
+| cellRectangle? | `{ anchorCell, headCell }` engine cell positions for a remote table rectangle, available from 2.1.0. |
 
 Use the remoteSelections from useYjsCollaboration rather than recreating it from a separate JavaScript collaboration store.
 
@@ -146,6 +151,8 @@ Link is disabled without a permitted link mark and onRequestLink. Image is disab
 
 ## Related pages
 
+- [Tables](Tables)
+- [Tables Reference](Tables-Reference)
 - [Content and State](Content-and-State)
 - [Toolbar Setup](Toolbar-Setup)
 - [Links and Images](Links-and-Images)

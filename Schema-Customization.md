@@ -80,6 +80,7 @@ const articleDescriptor = resolveDocumentDescriptor(articleSchema);
 | `group` | Space-separated content groups such as `block` or `inline`. |
 | `attrs` | Declared persisted attributes. An `AttrSpec` without `default` is required. |
 | `role` | Optional native semantic role. Common `doc`, `paragraph`, and `text` shapes are inferred; use `heading` for an attribute-projected heading. |
+| `tableRole` | From 2.1.0: `table`, `row`, `cell`, or `header_cell`, identifying table behavior independently of public node names. |
 | `parseDOM` | Declarative input tag rules with optional fixed attrs. |
 | `toDOM` | One static `[tag]` or `[tag, 0]` output, or an attribute-driven output projection. |
 | `html` | `NodeHtmlRules` for lossless custom void-node attributes. |
@@ -143,7 +144,7 @@ interface NodeHtmlRules {
 | Type | Important fields |
 | --- | --- |
 | `SchemaDefinition` | `nodes: NodeSpec[]`, `marks: MarkSpec[]` |
-| `NodeSpec` | `name`, `content`, `role`, optional `group`, `attrs`, `htmlTag`, `html`, `json`, `isVoid`, `allowUndeclaredAttrs` |
+| `NodeSpec` | `name`, `content`, `role`, optional `tableRole`, `group`, `attrs`, `htmlTag`, `html`, `json`, `isVoid`, `allowUndeclaredAttrs` |
 | `MarkSpec` | `name`, optional `attrs`, `excludes`, `htmlTag`, `allowUndeclaredAttrs` |
 | `NodeJSONProjection` | Public `type` and optional fixed `attrs` for a compiled native variant. |
 | `AttrSpec` | Optional `default`, `type`, `enum`, `min`, and `max`; omitting `default` makes the attribute required. |
@@ -151,6 +152,12 @@ interface NodeHtmlRules {
 Attribute types are `string`, `number`, `boolean`, `object`, or `array`. Bounds require a compatible explicit type and apply to numeric values, Unicode string lengths, or array lengths. Enum values must share one JSON type. Constraints validate defaults, imports, and mutation candidates and contribute to the schema fingerprint. For inferred component and fragment types, see [Custom Atom Nodes](Custom-Atom-Nodes).
 
 `allowUndeclaredAttrs` is an escape hatch, not a convenience setting. Use it only when arbitrary persisted metadata is a deliberate part of the node or mark contract. Atom definitions do not allow it.
+
+## Table extension
+
+From 2.1.0, `withTablesSchema(defaultSchema)` adds the four ProseMirror-named table roles without mutating the base schema. The built-in presets remain table-free unless extended. For Tiptap-named stored content, use `withTablesSchema(tiptapCompatibleSchema, { preset: 'tiptap' })`; the table preset is not inferred from the base schema. `options.names` can supply all four custom names.
+
+Adding table roles changes the schema fingerprint, including for an otherwise table-free document. Choose the extended schema before creating the handle, use it for every viewer/peer, and migrate room snapshots deliberately. Conflicting or incomplete role declarations are rejected. See [Tables](Tables#prosemirror-tiptap-and-custom-names) and [Tables Reference](Tables-Reference#schema-helpers).
 
 ## Mention, image, and atom extensions
 
