@@ -19,9 +19,9 @@ Each compiled preset also has a keyed authoring form: `defaultSchemaSpec`, `pros
 
 `tiptapCompatibleSchema` also includes `taskList` and `taskItem`. Task items contain `paragraph block*`, support nested lists, and declare a boolean `checked` attribute defaulting to `false`. For the default/ProseMirror schema, use `withTaskListSchema(defaultSchema)` and pass the result to both the handle and viewer. The helper adds missing task nodes without replacing existing declarations. `TASK_LIST_NODE_NAME` and `TASK_ITEM_NODE_NAME` are exported for commands and document construction.
 
-Use JSON to preserve task-list semantics when saving and reloading. The current HTML parser maps shared `ul`/`li` tags to ordinary bullet lists; Tiptap task-list HTML round trips are not supported.
+Task-list HTML round trips use Tiptap's `data-type` discriminators, `data-checked` attributes, and checkbox label/content wrappers. An empty `data-checked` value or `"true"` means checked; any other value or a missing attribute means unchecked. Plain `ul`/`li` markup remains an ordinary bullet list. Yjs stores `checked` as a boolean.
 
-Adding these task nodes changes the Tiptap preset's collaboration fingerprint. Peers and persisted snapshots must use matching schemas; migrate existing content into a new compatible room/snapshot or retain the previous schema explicitly during migration. The default/ProseMirror preset is unchanged unless you opt in through the helper.
+Adding these task nodes and their HTML rules changes the Tiptap preset's collaboration fingerprint. Peers and persisted snapshots must use matching schemas; migrate existing content into a new compatible room/snapshot or retain the previous schema explicitly during migration. The default/ProseMirror preset is unchanged unless you opt in through the helper.
 
 Both presets now declare `codeBlock.attrs.language` with a default of `null`. Set it in JSON to record the code language; optional syntax coloring is configured through an addon, not through a different node type. See [Code Syntax Highlighting](Code-Syntax-Highlighting).
 
@@ -89,7 +89,7 @@ const articleDescriptor = resolveDocumentDescriptor(articleSchema);
 | `tableRole` | From 2.1.0: `table`, `row`, `cell`, or `header_cell`, identifying table behavior independently of public node names. |
 | `parseDOM` | Declarative input tag rules with optional fixed attrs. |
 | `toDOM` | One static `[tag]` or `[tag, 0]` output, or an attribute-driven output projection. |
-| `html` | `NodeHtmlRules` for lossless custom void-node attributes. |
+| `html` | `NodeHtmlRules` for tag discriminators and mapped attributes on void or container nodes. |
 | `isVoid` | Marks a node with no editable content. |
 | `allowUndeclaredAttrs` | Explicit pass-through opt-in for undeclared JSON metadata. |
 
@@ -129,9 +129,9 @@ The switch attribute must be declared and use one consistent scalar type. When `
 
 The related public types are `ParseDOMRule`, `DOMOutputSpec`, `AttributeDOMOutputSpec`, and `NodeJSONProjection`.
 
-## Declarative HTML rules for void nodes
+## Declarative HTML rules
 
-`NodeHtmlRules` supports lossless attributes on custom void nodes:
+`NodeHtmlRules` supports mapped attributes on void and container nodes. Containers retain their child content during parsing and serialization:
 
 ```ts
 interface NodeHtmlRules {
@@ -141,7 +141,7 @@ interface NodeHtmlRules {
 }
 ```
 
-`staticAttrs` must provide a discriminator that identifies the void node when parsing. `attrMap` maps every declared JSON attribute to a unique HTML attribute without colliding with the discriminator. Prefer `defineAtomNode()` for component-backed atoms because it validates safe tags, fills default `data-*` mappings, and rejects incomplete, ambiguous, or colliding rules. See [Custom Atom Nodes](Custom-Atom-Nodes).
+`staticAttrs` must provide a discriminator that identifies the node before tag-only fallback when parsing. `attrMap` maps every declared JSON attribute to a unique HTML attribute without colliding with the discriminator. Prefer `defineAtomNode()` for component-backed atoms because it validates safe tags, fills default `data-*` mappings, and rejects incomplete, ambiguous, or colliding rules. See [Custom Atom Nodes](Custom-Atom-Nodes).
 
 ## Compiled schema types
 
