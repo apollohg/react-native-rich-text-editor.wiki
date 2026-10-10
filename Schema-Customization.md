@@ -17,6 +17,12 @@ The old root export `tiptapSchema` was replaced by `tiptapCompatibleSchema`. Exi
 
 Each compiled preset also has a keyed authoring form: `defaultSchemaSpec`, `prosemirrorSchemaSpec`, and `tiptapCompatibleSchemaSpec`.
 
+`tiptapCompatibleSchema` also includes `taskList` and `taskItem`. Task items contain `paragraph block*`, support nested lists, and declare a boolean `checked` attribute defaulting to `false`. For the default/ProseMirror schema, use `withTaskListSchema(defaultSchema)` and pass the result to both the handle and viewer. The helper adds missing task nodes without replacing existing declarations. `TASK_LIST_NODE_NAME` and `TASK_ITEM_NODE_NAME` are exported for commands and document construction.
+
+Use JSON to preserve task-list semantics when saving and reloading. The current HTML parser maps shared `ul`/`li` tags to ordinary bullet lists; Tiptap task-list HTML round trips are not supported.
+
+Adding these task nodes changes the Tiptap preset's collaboration fingerprint. Peers and persisted snapshots must use matching schemas; migrate existing content into a new compatible room/snapshot or retain the previous schema explicitly during migration. The default/ProseMirror preset is unchanged unless you opt in through the helper.
+
 Both presets now declare `codeBlock.attrs.language` with a default of `null`. Set it in JSON to record the code language; optional syntax coloring is configured through an addon, not through a different node type. See [Code Syntax Highlighting](Code-Syntax-Highlighting).
 
 Adding `language` changes the compiled schema fingerprint even for documents with no code blocks. Existing JSON can be loaded under the new schema after validating the content, but collaboration snapshots created with the old schema must not be treated as compatible. Migrate persisted content into a new compatible room/snapshot and decide how to handle old history, or keep the previous schema explicitly until every peer and stored snapshot is migrated. Coordinate custom attribute constraints the same way.
