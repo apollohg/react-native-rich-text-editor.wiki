@@ -2,12 +2,6 @@
 
 React Native Rich Text Editor contains native iOS and Android code built with Expo Modules. Use an Expo development build or a bare React Native app with Expo Modules configured. It does not run in Expo Go.
 
-## Migrating from the old package name
-
-Replace `@apollohg/react-native-prose-editor` with `@apollohg/react-native-rich-text-editor` in your dependencies, imports, and Expo config plugin entry. Install only one package name to avoid duplicate native modules, then regenerate and rebuild your native app using the steps below. The package rename retains native module names. Version 2.x also changes the theme and addon APIs and removes `V2` from public type names; follow [Migration Guide](Migration-Guide) when upgrading.
-
-Existing releases under the old name remain available. You can keep your current dependency and imports until you choose to migrate.
-
 ## Compatibility
 
 - Expo 52 or later
@@ -26,10 +20,6 @@ newArchEnabled=true
 ```
 
 The Expo config plugin does not enable the New Architecture. It only adds the JNA packaging exclusions described below.
-
-## Version availability
-
-These docs cover the 2.x stylesheet and addon APIs. Select the intended package version explicitly when upgrading; the 1.0.3 API differs. For local source builds, see [Development Workflow](Development-Workflow).
 
 ## Expo app
 

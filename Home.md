@@ -1,14 +1,12 @@
 # React Native Rich Text Editor
 
-> These pages describe **2.x**. Follow [Migration Guide](Migration-Guide) for changes since 1.0.3 and upgrade steps. Features documented here are not all available in 1.0.3.
-
 `@apollohg/react-native-rich-text-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, and Yjs collaboration. **2.1.0 adds opt-in native collaborative [tables](Tables).**
 
 Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once, choose its initial document and engine policy there, mount `RichTextEditor` with it, and destroy it when its owner unmounts.
 
 ## Start here
 
-1. [Review the migration guide](Migration-Guide), then [install the package](Installation) and make a development build.
+1. [Install the package](Installation) and make a development build.
 2. [Mount a first editor](Getting-Started) with an HTML or JSON-initialized handle.
 3. [Choose a content and state path](Content-and-State) before connecting persistence or React state.
 4. [Style the editor](Styling) and [configure the toolbar](Toolbar-Setup).

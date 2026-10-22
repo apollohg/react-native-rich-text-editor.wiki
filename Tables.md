@@ -277,4 +277,4 @@ Configure `limits.resource.maxTableGridSlots` when creating the handle, or `reso
 
 The package exports `DEFAULT_MAX_TABLE_GRID_SLOTS` and `HARD_MAX_TABLE_GRID_SLOTS`. Keep document node, byte, depth, and collaboration limits appropriate for the same content. These budgets also constrain imported and remote documents; raising the grid budget alone does not remove other limits.
 
-See [Production Limits and Errors](Production-Limits-and-Errors) for configuration and typed failures, and [Migration Guide](Migration-Guide#upgrading-from-20x-to-210) for upgrade steps.
+See [Production Limits and Errors](Production-Limits-and-Errors) for configuration and typed failures.

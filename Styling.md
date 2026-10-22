@@ -1,6 +1,6 @@
 # Styling
 
-The 2.x API uses named, typed document styles. React Native `style` and `containerStyle` lay out the outer view; `theme` controls content rendered by the native editor and viewer. The 1.x token shape is replaced by `EditorStyleSheet.create()` and the element map below.
+The API uses named, typed document styles. React Native `style` and `containerStyle` lay out the outer view; `theme` controls content rendered by the native editor and viewer. Use `EditorStyleSheet.create()` and the element map below to define a theme.
 
 ## Create a document theme
 

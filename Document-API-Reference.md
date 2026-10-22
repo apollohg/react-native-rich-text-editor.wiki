@@ -99,7 +99,7 @@ The hook returns empty getters and false history capability while a room is Awai
 | buildDocumentFragmentJson(content, descriptor?) | Creates a fragment root using the resolved document node name, doc by default. |
 | buildImageFragmentJson(attrs, descriptor?) | Creates a one-image fragment for insertContentJson. |
 
-The previous `tiptapSchema` root export was replaced by `tiptapCompatibleSchema`. New handles use snake_case names by default; pass the compatibility schema explicitly when reading existing camelCase documents.
+Handles use snake_case names by default; pass `tiptapCompatibleSchema` explicitly for camelCase documents.
 
 Schema identity is persistence and collaboration identity. Keep schema, fragmentName, and resource policy compatible for every writer, viewer, and saved room snapshot. See [Schema Customization](Schema-Customization) and [Custom Atom Nodes](Custom-Atom-Nodes).
 

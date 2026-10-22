@@ -6,7 +6,7 @@ See [Getting Started](Getting-Started) for the smallest setup, [Content and Stat
 
 ## Props
 
-All props below are declared by RichTextEditorProps. The component also accepts no legacy initialContent, initialJSON, schema, maxLength, resourceLimits, allowBase64Images, readOnly, inputFilter, or autoDetectLinks props.
+All props below are declared by RichTextEditorProps.
 
 | Prop | Type | Status / default | Behavior |
 | --- | --- | --- | --- |

@@ -3,7 +3,6 @@
 ### Start
 
 - [Home](Home)
-- [Migration Guide](Migration-Guide)
 - [Installation](Installation)
 - [Getting Started](Getting-Started)
 

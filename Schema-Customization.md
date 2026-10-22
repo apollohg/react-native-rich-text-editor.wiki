@@ -2,9 +2,9 @@
 
 A schema is the document contract for a handle. It determines valid JSON and HTML, empty-document construction, commands, serialized output, viewer rendering, and collaboration snapshot compatibility. Choose it before creating a `NativeEditorDocumentHandle`; it cannot be changed for that handle later.
 
-## Built-in schemas and migration
+## Built-in schemas
 
-`defaultSchema` is the default for handles and viewers. It is the same object as `prosemirrorSchema`, uses ProseMirror `snake_case` list and void-node names, and retains `codeBlock` for code blocks. `tiptapCompatibleSchema` preserves the former camelCase list and void-node names for existing stored content.
+`defaultSchema` is the default for handles and viewers. It is the same object as `prosemirrorSchema`, uses ProseMirror `snake_case` list and void-node names, and retains `codeBlock` for code blocks. `tiptapCompatibleSchema` uses Tiptap-compatible camelCase list and void-node names.
 
 | Preset | Lists | Void nodes |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ A schema is the document contract for a handle. It determines valid JSON and HTM
 
 Both presets expose `doc`, `paragraph`, `heading`, `blockquote`, `codeBlock`, and `text`, plus the marks `bold`, `italic`, `underline`, `strike`, and `link`. A heading is represented publicly as `{ type: 'heading', attrs: { level: 1..6 } }`; the schema projection maps it to the native `h1` through `h6` variants.
 
-The old root export `tiptapSchema` was replaced by `tiptapCompatibleSchema`. Existing camelCase documents must pass that schema explicitly to every handle and viewer. New documents can omit `schema` or use `defaultSchema`.
+For camelCase documents, pass `tiptapCompatibleSchema` explicitly to every handle and viewer. For snake_case documents, omit `schema` or use `defaultSchema`.
 
 Each compiled preset also has a keyed authoring form: `defaultSchemaSpec`, `prosemirrorSchemaSpec`, and `tiptapCompatibleSchemaSpec`.
 
@@ -21,11 +21,7 @@ Each compiled preset also has a keyed authoring form: `defaultSchemaSpec`, `pros
 
 Task-list HTML round trips use Tiptap's `data-type` discriminators, `data-checked` attributes, and checkbox label/content wrappers. An empty `data-checked` value or `"true"` means checked; any other value or a missing attribute means unchecked. Plain `ul`/`li` markup remains an ordinary bullet list. Yjs stores `checked` as a boolean.
 
-Adding these task nodes and their HTML rules changes the Tiptap preset's collaboration fingerprint. Peers and persisted snapshots must use matching schemas; migrate existing content into a new compatible room/snapshot or retain the previous schema explicitly during migration. The default/ProseMirror preset is unchanged unless you opt in through the helper.
-
-Both presets now declare `codeBlock.attrs.language` with a default of `null`. Set it in JSON to record the code language; optional syntax coloring is configured through an addon, not through a different node type. See [Code Syntax Highlighting](Code-Syntax-Highlighting).
-
-Adding `language` changes the compiled schema fingerprint even for documents with no code blocks. Existing JSON can be loaded under the new schema after validating the content, but collaboration snapshots created with the old schema must not be treated as compatible. Migrate persisted content into a new compatible room/snapshot and decide how to handle old history, or keep the previous schema explicitly until every peer and stored snapshot is migrated. Coordinate custom attribute constraints the same way.
+Both presets declare `codeBlock.attrs.language` with a default of `null`. Set it in JSON to record the code language; optional syntax coloring is configured through an addon, not through a different node type. See [Code Syntax Highlighting](Code-Syntax-Highlighting).
 
 Do not rename stored node types and assume the result is equivalent. Node names, mark names, projections, attributes, and HTML rules are part of schema identity and the collaboration fingerprint.
 

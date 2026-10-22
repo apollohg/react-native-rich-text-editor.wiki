@@ -1,6 +1,6 @@
 # EditorTheme Reference
 
-The 2.x `EditorTheme` is a typed map of native document element styles plus `toolbar` and, from 2.1.0, `table` configurations. Use `EditorStyleSheet.create()` for exact property checking and runtime validation, or pass an `EditorTheme` to the editor/viewer. See [Styling](Styling) for examples.
+`EditorTheme` is a typed map of native document element styles plus `toolbar` and, from 2.1.0, `table` configurations. Use `EditorStyleSheet.create()` for exact property checking and runtime validation, or pass an `EditorTheme` to the editor/viewer. See [Styling](Styling) for examples.
 
 ## Element styles
 
@@ -150,19 +150,3 @@ Placement offsets remain caller-controlled. Native chrome can override custom pa
 The standalone React `EditorToolbar` defaults to height `40`, white background, separator/border `#E5E5EA`, idle button `#666666`, active `#007AFF`, disabled `#C7C7CC`, transparent idle fill, active fill `rgba(0, 122, 255, 0.12)`, and button radius `6`. Without a disabled fill, disabled buttons retain their active or idle fill. `showTopBorder` resolves from its prop, then theme, then `true`; `RichTextEditor` inline placement defaults it to `false`.
 
 Every toolbar leaf or group may set `buttonStyle: EditorToolbarButtonStyle` to override icon size, idle/active/disabled colors and fills, and border radius for that button. See [EditorToolbar Reference](EditorToolbar-Reference#per-button-style).
-
-## Updating a 1.x theme
-
-| Previous token | Current element style |
-| --- | --- |
-| Root `backgroundColor`, `borderRadius`, `contentInsets` | `content.backgroundColor`, `content.borderRadius`, `content.padding*`. |
-| `headings.h1`–`headings.h6` | `h1`–`h6`. |
-| `spacingAfter` | Corresponding block/list `marginBottom`. |
-| `blockquote.text`, `codeBlock.text` | Typography directly on `blockquote` / `codeBlock`. |
-| `blockquote.indent`, `markerGap` | Express the quote's box with padding and borders. |
-| `list` | Separate `bulletList`, `orderedList`, `taskList`, `listItem`, `taskItem`, `listMarker`, and `taskCheckbox`. |
-| `links.underline` | `link.textDecorationLine: 'underline'`. |
-| `horizontalRule.color`, `thickness`, `verticalMargin` | `backgroundColor`, `height`, `marginVertical`. |
-| `placeholderColor` | `placeholder.color`. |
-
-The old token map is not a supported alias for the new TypeScript API. Geometry expressed with the new box model may need visual adjustment on each platform.
