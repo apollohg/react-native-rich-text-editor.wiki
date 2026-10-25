@@ -156,3 +156,7 @@ This policy applies when supported HTML paths parse or replace content, includin
 Both platforms use bounded native loading and decoding for data URLs and remote HTTP(S) images. Invalid, oversized, timed-out, unsupported, or failed sources do not become usable image pixels. For portable production behavior, upload picked local media and insert a controlled HTTPS URL rather than relying on an arbitrary device-local URI.
 
 For global document/resource limits and error handling, see [Production Limits and Errors](Production-Limits-and-Errors). For putting the buttons in the toolbar, see [Toolbar Setup](Toolbar-Setup).
+
+## Link edges and paste
+
+Built-in links use `inclusive: false`: typing at a link boundary no longer extends the link, while typing inside it remains linked. Explicit `setLink()` still applies link formatting. Inline paste retains the incoming content's marks rather than inheriting unrelated destination formatting. Custom schemas can configure mark inclusivity; see [Schema Customization](Schema-Customization#mark-boundary-behaviour).

@@ -147,3 +147,16 @@ pod install
 | Example configuration/native dependencies | npm run prebuild:example, then run the required platform. |
 
 For public-API behavior see [Document API Reference](Document-API-Reference); for platform boundaries see [Architecture](Architecture).
+
+## Native build optimisation and test-host reuse
+
+Release Rust builds use optimisation level 2, ThinLTO, and one codegen unit; native stripping reduces packaged binaries. Rebuild bindings and both platform artifacts together when changing native APIs.
+
+CI splits validation into parallel jobs, caches native build inputs, uses organisation Linux runners, and shares a compiled iOS test host. iOS test actions can be selected with `NATIVE_EDITOR_IOS_TEST_ACTION`: `test` (default), `build-for-testing`, or `test-without-building`. For example:
+
+```sh
+NATIVE_EDITOR_IOS_TEST_ACTION=build-for-testing npm run test:ios
+NATIVE_EDITOR_IOS_TEST_ACTION=test-without-building npm run test:ios -- -only-testing:NativeEditorTests/RenderBridgeTests
+```
+
+Reuse requires matching build inputs, scheme, destination, and derived data. Rebuild the test host after source or dependency changes. The CI composite action preserves the generated project/Pods caches and checks host inputs before reuse.

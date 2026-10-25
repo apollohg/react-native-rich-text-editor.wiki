@@ -29,11 +29,13 @@ All props below are declared by RichTextEditorProps.
 | showToolbar | boolean | true | Shows the configured formatting toolbar while editing. |
 | toolbarPlacement | keyboard \| inline | keyboard | keyboard uses the platform native toolbar above the keyboard. inline uses the React EditorToolbar below the editor view. |
 | toolbarItems | readonly EditorToolbarItem[] | DEFAULT_EDITOR_TOOLBAR_ITEMS | Ordered item configuration. Schema capability and supplied callbacks decide whether a button is enabled. |
+| renderToolbarIcon | EditorToolbarIconRenderer | Optional; 2.2.0+ | Custom inline React icons; keyboard toolbars use image descriptors. See [Toolbar Setup](Toolbar-Setup#custom-icons). |
 | onToolbarAction | (key: string) => void | Optional | Receives an action item key. Action items are application behavior, not engine commands. |
 | onRequestLink | (context: LinkRequestContext) => void | Optional | Called by a link item. The host collects a URL and calls the captured context method. |
 | onRequestImage | (context: ImageRequestContext) => void | Optional | Called by an image item. The host chooses or uploads a source and calls insertImage. |
 | imageLoadingPolicy | EditorImageLoadingPolicy | Optional | Per-view budget for native data-URL and remote image loading. See [Production Limits and Errors](Production-Limits-and-Errors). |
 | allowImageResizing | boolean | true | Shows native resize handles for a selected image. It does not affect insertion or rendering. |
+| onDocumentChange | (event: NativeEditorDocumentChangeEvent) => void | Optional; 2.2.0+ | Revision/origin notification without content export; excludes initial readiness. |
 | onContentChange | (html: string) => void | Optional | Receives the current HTML after a content change. |
 | onContentChangeJSON | (json: DocumentJSON) => void | Optional | Receives the current ProseMirror JSON after a content change. |
 | onSelectionChange | (selection: Selection) => void | Optional | Receives engine document positions. |
@@ -87,6 +89,8 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 | supportsExternalTextComposition() | boolean | Whether the mounted and bound native editor supports external text composition. |
 | beginExternalTextComposition(options?) | Promise<ExternalTextCompositionSession> | Begin provisional text composition at the current text selection. |
 | toggleMark(markType) | void | Toggle a schema mark, such as bold. |
+| setMark(markType, attrs), unsetMark(markType) | void | Apply/update a schema mark with attributes or remove it; available from 2.2.0. |
+| setTextAlign(align), unsetTextAlign() | void | Set paragraph/heading alignment or restore theme inheritance; available from 2.2.0. |
 | setLink(href), unsetLink() | void | Apply or remove the link mark on the current selection. |
 | toggleBlockquote() | void | Toggle a blockquote wrapper. |
 | toggleHeading(level) | void | Toggle heading level 1 through 6. |
@@ -98,7 +102,9 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 | insertContentHtml(html), insertContentJson(doc) | void | Insert an HTML or JSON fragment at the current selection. |
 | setContent(html), setContentJson(doc) | void | Replace the complete document with an undoable boundary. |
 | clearContent() | void | Authoritatively reset to the handle schema’s empty document, discard pending native input/composition, and clear history. |
-| getContent(), getContentJson(), getTextContent() | string, DocumentJSON, string | Read the current ready document. A not-ready room returns empty values. |
+| getContent(), getContentJson(), getTextContent() | string, DocumentJSON, string | Read the current ready document. Text concatenates text nodes without added block separators or atom labels and preserves literal characters without HTML escaping. A not-ready room returns empty values. |
+| getIsEmpty() | boolean | Engine document emptiness, independent of native rendering. |
+| getContentMarkdown(options?) | string | Export CommonMark or GFM; see [Content and State](Content-and-State). |
 | getCaretRect() | Promise<RichTextEditorCaretRect \| null> | Get editor-local x, y, width, height, editorWidth, and editorHeight; null means native layout has no caret geometry yet. |
 | undo(), redo() | void | Undo or redo one history group. Paste and cut each create a separate undo step. See [Undo and redo](Content-and-State#undo-and-redo). |
 | canUndo(), canRedo() | boolean | Read the current ready history capability. |

@@ -8,7 +8,7 @@ This is the lookup page for package-root shared state, custom atom, collaboratio
 | --- | --- |
 | DocumentJSON | Open record. Its valid shape is determined by the handle schema. |
 | Selection | type: text, node, all, or (from 2.1.0) cell; optional anchor/head/pos document positions, anchorScalar/headScalar/posScalar native scalar positions, and anchorCell/headCell cell document positions. |
-| ActiveState | marks, markAttrs, nodes, commands boolean/name records plus allowedMarks and insertableNodes arrays. |
+| ActiveState | textAlign (`TextAlign`, `mixed`, or null), marks, markAttrs, nodes, commands boolean/name records plus allowedMarks and insertableNodes arrays. |
 | ReadonlyActiveState | Recursively immutable ActiveState supplied by atomic render snapshots and editor callbacks. |
 | HistoryState | canUndo and canRedo booleans. |
 | EditorUpdate | renderElements; optional renderBlocks and renderPatch; selection, activeState, historyState; optional documentVersion. |
@@ -18,6 +18,8 @@ This is the lookup page for package-root shared state, custom atom, collaboratio
 | CollaborationPeer | clientId string, isLocal boolean, state record or null. |
 
 Render blocks are native implementation payloads carried by the root-exported snapshot and patch types. They are not a React component tree or a second document format. Use DocumentJSON for persistence and editor/viewer content.
+
+`TextAlign` is `'left' | 'center' | 'right'`. `NativeEditorDocumentChangeEvent` contains `documentRevision: string` and `origin: NativeEditorDocumentOrigin` (`nativeView`, `jsApi`, `remoteCollaboration`, `history`, `restore`, or `import`). See [Content and State](Content-and-State#lightweight-document-notifications).
 
 ## Custom atoms
 

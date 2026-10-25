@@ -268,3 +268,20 @@ export function EditorActions({
 ```
 
 Call the ref from a button or another event handler: `focus()`, `toggleMark('bold')`, `setLink(href)`, `insertImage(src, attrs)`, and `clearContent()` are common examples. The full ref provides focus/blur, mark/link/blockquote/heading/list commands, list indent/outdent, node/text/HTML/JSON/image insertion, whole-document HTML/JSON setters, getters, caret geometry, and undo/redo. See [RichTextEditor Reference](RichTextEditor-Reference) for the complete method list and [Links and Images](Links-and-Images) for link/image workflows.
+
+## Lightweight document notifications
+
+From 2.2.0, `onDocumentChange` is available on `RichTextEditor` and `useNativeEditorDocument`. It reports `{ documentRevision, origin }` when a new ready revision is observed, including local edits, controlled updates, history changes, and remote collaboration. It does not fire for initial readiness, selection-only updates, or repeated observations of the same revision. Rebinding to a different handle establishes a new baseline.
+
+```tsx
+<RichTextEditor
+    documentHandle={documentHandle}
+    onDocumentChange={({ documentRevision, origin }) => {
+        markDraftDirty(documentRevision, origin);
+    }}
+/>
+```
+
+Here `markDraftDirty` is your application's dirty-state handler. Read `getContentJson()` or `getContent()` when your save action runs. With no controlled value and no HTML/JSON content callback, the binding avoids exporting content during revision refreshes. Adding `onDocumentChange` does not eliminate exports required by a controlled value or `onContentChange`/`onContentChangeJSON`. It is a revision notification, not a transport trigger or a snapshot payload.
+
+`getTextContent()` now queries the document directly: it concatenates text nodes without markup, atom labels, or additional block separators. Literal `&` and `<` remain literal characters, not HTML entities. Use `getIsEmpty()` for the engine's emptiness decision; an image-only document can have empty text while still containing content. Both queries work without a mounted renderer. While awaiting a room document, text is empty and `getIsEmpty()` returns true.

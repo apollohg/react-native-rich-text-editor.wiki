@@ -53,6 +53,8 @@ The corner keys are `borderTopLeftRadius`, `borderTopRightRadius`, `borderBottom
 | `borderStyle` | `solid`, `dashed`, `dotted`. |
 | `image.resizeMode` | `contain`, `cover`, `stretch`; native default is `contain`. |
 
+From 2.2.0, persisted paragraph/heading `textAlign` overrides theme alignment until reset to null. Document commands accept only `left`, `center`, and `right`; theme-only `auto` and `justify` are not persisted alignment values. Similarly, `textStyle.color` overrides inherited text colour. See [Text Colour and Alignment](Styling#text-colour).
+
 Colors must be strings recognized by React Native's color processing, such as `#2563eb`, `rgba(37, 99, 235, 0.2)`, or `transparent`. Dynamic color objects and numeric colors are not accepted. Numbers must be finite. `fontSize`, `lineHeight`, checkbox `size`, and marker `scale` must be positive. Margins and `letterSpacing` may be negative; other numeric fields must be nonnegative. Undefined property values are omitted. Unknown elements/properties, invalid enums/colors/numbers, and cyclic arrays throw `TypeError` rather than being silently ignored.
 
 These are editor styles, not the complete React Native style API. Layout dimensions, flexbox, percentages, transforms, shadows, and registered numeric style IDs are unsupported here. Font families must be installed in the native app. Justification uses native layout on iOS and Android API 26+; API 24–25 renders normal paragraph alignment without inter-word justification.
@@ -149,4 +151,4 @@ Placement offsets remain caller-controlled. Native chrome can override custom pa
 
 The standalone React `EditorToolbar` defaults to height `40`, white background, separator/border `#E5E5EA`, idle button `#666666`, active `#007AFF`, disabled `#C7C7CC`, transparent idle fill, active fill `rgba(0, 122, 255, 0.12)`, and button radius `6`. Without a disabled fill, disabled buttons retain their active or idle fill. `showTopBorder` resolves from its prop, then theme, then `true`; `RichTextEditor` inline placement defaults it to `false`.
 
-Every toolbar leaf or group may set `buttonStyle: EditorToolbarButtonStyle` to override icon size, idle/active/disabled colors and fills, and border radius for that button. See [EditorToolbar Reference](EditorToolbar-Reference#per-button-style).
+Every toolbar leaf or group may set `buttonStyle: EditorToolbarButtonStyle` to override width/minimum width (2.2.0+), icon size, idle/active/disabled colors and fills, and border radius for that button. See [EditorToolbar Reference](EditorToolbar-Reference#per-button-style).

@@ -19,6 +19,7 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 | Create an editor in an Expo or bare React Native app | [Installation](Installation) and [Getting Started](Getting-Started) |
 | Start from or persist HTML / ProseMirror JSON | [Content and State](Content-and-State) |
 | Control the editor from buttons outside it | [Content and State](Content-and-State) and [Toolbar Setup](Toolbar-Setup) |
+| Apply text colour or paragraph/heading alignment | [Text Colour and Alignment](Styling#text-colour) |
 | Change typography, document spacing, or toolbar chrome | [Styling](Styling) |
 | Add formatting controls or place a toolbar inline | [Toolbar Setup](Toolbar-Setup) |
 | Prompt for a URL or pick, upload, and insert an image | [Links and Images](Links-and-Images) |

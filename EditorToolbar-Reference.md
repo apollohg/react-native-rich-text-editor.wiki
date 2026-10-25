@@ -16,6 +16,8 @@ EditorToolbar is the React Native toolbar component for a layout outside RichTex
 | onToggleMark(mark) | Optional | Generic mark handler. It takes precedence over the standard mark fallbacks. |
 | onToggleListType(listType) | Optional | Generic list handler. It takes precedence over list fallbacks. |
 | onToggleHeading(level) | Optional | Required for heading items to be actionable. |
+| onSetTextAlign(align) | Optional; 2.2.0+ | Handler for textAlign items; accepts TextAlign or null to restore theme inheritance. |
+| renderToolbarIcon | Optional; 2.2.0+ | EditorToolbarIconRenderer for React icons; undefined keeps the default, null hides the icon. |
 | onInsertNodeType(nodeType) | Optional | Generic node handler. It takes precedence over standard node fallbacks. |
 | onRunCommand(command) | Optional | Generic command handler. It takes precedence over command fallbacks. |
 | onToolbarAction(key) | Optional | Handler for application action items. |
@@ -36,6 +38,7 @@ EditorToolbarItem is a leaf item, a group, or a separator. A leaf and a group ca
 | mark | mark, label, icon | Toggle an arbitrary schema mark. |
 | link | label, icon | Opens onRequestLink and reflects the link mark state. |
 | image | label, icon | Opens onRequestImage when image insertion is allowed. |
+| textAlign | align, label, icon | Set left/center/right or null to restore inherited alignment. |
 | heading | level, label, icon | Toggle h1 through h6. |
 | blockquote | label, icon | Toggle blockquote. |
 | list | listType, label, icon | Toggle a snake_case or legacy camelCase bullet/ordered list. |
@@ -73,6 +76,8 @@ On iOS, menu groups use a vertical menu anchored to the group button. Pressing t
 
 | Field | State / use |
 | --- | --- |
+| `width` | Requested button width in layout units; positive finite values. |
+| `minWidth` | Minimum button width; increases width when larger. Positive finite values. |
 | `iconSize` | Icon size in layout units. |
 | `color` | Idle icon color. |
 | `backgroundColor` | Idle fill. |
@@ -91,10 +96,11 @@ EditorToolbarIcon is serializable so it can cross to the native keyboard toolbar
 | Variant | Shape | Behavior |
 | --- | --- | --- |
 | default | type: default; id: EditorToolbarDefaultIconId | Package-supplied cross-platform icon. |
+| image | type: image; source; tintable?; fallbackText? | Bundled require asset or URI with optional width/height/scale; React and native toolbars. Tint defaults to true. |
 | glyph | type: glyph; text: string | Literal glyph fallback. |
 | platform | type: platform; ios?, android?, fallbackText? | iOS uses EditorToolbarSFSymbolIcon (type sfSymbol; name); Android uses EditorToolbarMaterialIcon (type material; name); fallbackText is used when no matching mapping resolves. |
 
-EditorToolbarDefaultIconId values are bold, italic, underline, strike, link, image, h1, h2, h3, h4, h5, h6, blockquote, bulletList, orderedList, indentList, outdentList, lineBreak, horizontalRule, undo, and redo.
+EditorToolbarDefaultIconId values are alignLeft, alignCenter, alignRight, alignReset, bold, italic, underline, strike, link, image, h1, h2, h3, h4, h5, h6, blockquote, bulletList, orderedList, indentList, outdentList, lineBreak, horizontalRule, undo, and redo.
 
 ## Native editor integration
 
@@ -106,3 +112,7 @@ For RichTextEditor, use toolbarItems plus its request callbacks. keyboard placem
 - [RichTextEditor Reference](RichTextEditor-Reference)
 - [EditorTheme Reference](EditorTheme-Reference)
 - [Links and Images](Links-and-Images)
+
+## Custom icon renderer contract
+
+`EditorToolbarIconRenderer` receives `EditorToolbarIconRenderProps`: `icon`, resolved `key`, `size`, `color`, `isActive`, and `isDisabled`. Group child keys use `groupKey:childKey`. Return a React node to replace the icon, `undefined` for built-in rendering, or `null` for no icon. This applies to React inline/standalone toolbars only. Use `EditorToolbarImageIcon` for native keyboard toolbars; see [Toolbar Setup](Toolbar-Setup#custom-icons).

@@ -11,7 +11,7 @@ A schema is the document contract for a handle. It determines valid JSON and HTM
 | `defaultSchema` / `prosemirrorSchema` | `bullet_list`, `ordered_list`, `list_item` | `hard_break`, `horizontal_rule`, `image` |
 | `tiptapCompatibleSchema` | `bulletList`, `orderedList`, `listItem` | `hardBreak`, `horizontalRule`, `image` |
 
-Both presets expose `doc`, `paragraph`, `heading`, `blockquote`, `codeBlock`, and `text`, plus the marks `bold`, `italic`, `underline`, `strike`, and `link`. A heading is represented publicly as `{ type: 'heading', attrs: { level: 1..6 } }`; the schema projection maps it to the native `h1` through `h6` variants.
+Both presets expose `doc`, `paragraph`, `heading`, `blockquote`, `codeBlock`, and `text`, plus the marks `bold`, `italic`, `underline`, `strike`, `code`, `link`, and (from 2.2.0) `textStyle`. A heading is represented publicly as `{ type: 'heading', attrs: { level: 1..6 } }`; the schema projection maps it to the native `h1` through `h6` variants.
 
 For camelCase documents, pass `tiptapCompatibleSchema` explicitly to every handle and viewer. For snake_case documents, omit `schema` or use `defaultSchema`.
 
@@ -89,7 +89,7 @@ const articleDescriptor = resolveDocumentDescriptor(articleSchema);
 | `isVoid` | Marks a node with no editable content. |
 | `allowUndeclaredAttrs` | Explicit pass-through opt-in for undeclared JSON metadata. |
 
-`SchemaMarkSpec` supports `attrs`, `excludes`, `parseDOM`, `toDOM`, and `allowUndeclaredAttrs`. Custom mark HTML output is restricted to inert supported tags: `span`, `strong`, `em`, `u`, `s`, `code`, `a`, `sub`, `sup`, and `mark`.
+`SchemaMarkSpec` supports `attrs`, `excludes`, `inclusive`, `parseDOM`, `toDOM`, and `allowUndeclaredAttrs`. Custom mark HTML output is restricted to inert supported tags: `span`, `strong`, `em`, `u`, `s`, `code`, `a`, `sub`, `sup`, and `mark`.
 
 `content` supports node or group symbols, sequences, alternatives, parentheses, and `?`, `*`, `+`, `{n}`, and `{min,max}` quantifiers. A valid schema has exactly one document role and one text role and can construct a valid empty document.
 
@@ -147,7 +147,7 @@ interface NodeHtmlRules {
 | --- | --- |
 | `SchemaDefinition` | `nodes: NodeSpec[]`, `marks: MarkSpec[]` |
 | `NodeSpec` | `name`, `content`, `role`, optional `tableRole`, `group`, `attrs`, `htmlTag`, `html`, `json`, `isVoid`, `allowUndeclaredAttrs` |
-| `MarkSpec` | `name`, optional `attrs`, `excludes`, `htmlTag`, `allowUndeclaredAttrs` |
+| `MarkSpec` | `name`, optional `attrs`, `excludes`, `inclusive`, `htmlTag`, `allowUndeclaredAttrs` |
 | `NodeJSONProjection` | Public `type` and optional fixed `attrs` for a compiled native variant. |
 | `AttrSpec` | Optional `default`, `type`, `enum`, `min`, and `max`; omitting `default` makes the attribute required. |
 
@@ -218,3 +218,9 @@ The helpers set the document-root type; they do not make an undeclared node vali
 - Keep `maxSchemaNodes` and `maxSchemaExpressionBytes` large enough for the schema while staying within the hard bounds in [Production Limits and Errors](Production-Limits-and-Errors).
 
 For handle construction and schema exports, see [Document API Reference](Document-API-Reference).
+
+## Mark boundary behaviour
+
+From 2.2.0, `SchemaMarkSpec` and compiled `MarkSpec` accept `inclusive?: boolean` (default true). It controls whether typing at a mark's edge inherits the mark. Both built-in schemas set `link.inclusive` to false, so typing after a link does not extend it. Typing inside the link still inherits it; explicit mark commands can set formatting for new input. Custom marks retain inclusive behaviour unless configured otherwise. Inclusivity participates in schema identity.
+
+The presets also now include `textStyle` with `color: { default: null }` and `textAlign: { default: null, enum: [null, 'left', 'center', 'right'] }` on paragraphs and headings. These change the preset fingerprints. Existing custom schemas need explicit declarations to support the new formatting. See [Text Colour and Alignment](Styling#text-colour) and [schema compatibility across clients](Collaboration#schema-compatibility-across-clients).

@@ -150,3 +150,77 @@ const theme = EditorStyleSheet.create({
 `keyboardOffset` and `horizontalInset` position the keyboard-hosted toolbar. `marginTop` and `showTopBorder` concern the React toolbar. Native appearance may override supplied border widths, radii, and paint; use the [EditorTheme Reference](EditorTheme-Reference#toolbar) for platform differences. Each toolbar leaf or group can override its button with `buttonStyle`; see [Toolbar Setup](Toolbar-Setup).
 
 Mention suggestion controls use `createMentionsAddon({ theme: { suggestions: … } })`. Container styling applies to the React toolbar; native keyboard toolbars style suggestion rows. See [Mentions](Mentions). For optional token colors inside code blocks, see [Code Syntax Highlighting](Code-Syntax-Highlighting).
+
+## Default heading typography
+
+Headings receive default typography even when no theme is supplied: h1–h6 use sizes 32, 28, 24, 21, 19, and 17 respectively, with weight 700. Explicit heading theme overrides remain supported. This applies to native editor and viewer rendering.
+
+## Text colour
+
+Both built-in schemas include the `textStyle` mark with a nullable `color` attribute. Use the editor ref to apply or remove it at the current selection:
+
+```ts
+editorRef.current?.setMark('textStyle', { color: '#2563eb' });
+editorRef.current?.unsetMark('textStyle');
+```
+
+`setMark(markType, attrs)` and `unsetMark(markType)` work with schema marks generally. A range applies the change to selected text; a caret sets the formatting for subsequent typing. Use `activeState.markAttrs.textStyle?.color` to inspect the active colour and `activeState.allowedMarks` to decide whether the mark is available. There is no built-in colour picker: use an application `action` toolbar item and call the ref after choosing a colour. See [Toolbar Setup](Toolbar-Setup#external-focus-preserving-controls) to preserve the selection when using external controls.
+
+Accepted colour strings include CSS named colours, `transparent`, 3/4/6/8-digit hex, and numeric-channel `rgb()`/`rgba()` forms. Values are canonicalised to lowercase `#rrggbbaa`, including alpha. Percentage RGB channels, HSL, CSS variables, and `currentColor` are not supported. Invalid colour values in document mutations are rejected.
+
+```json
+{
+  "type": "text",
+  "text": "Blue text",
+  "marks": [{ "type": "textStyle", "attrs": { "color": "#2563ebff" } }]
+}
+```
+
+HTML imports recognise supported inline `color` declarations and exports preserve colour with styled spans. JSON, undo/redo, clipboard, and Yjs updates retain the mark. A document colour overrides the inherited text colour; removing the mark restores theme styling. Markdown export preserves unsupported presentation through HTML fallback.
+
+For a keyed custom schema, add this entry to `marks` before calling `defineSchema()`:
+
+```ts
+textStyle: {
+    attrs: { color: { default: null } },
+    parseDOM: [{ tag: 'span' }],
+    toDOM: ['span', 0],
+},
+```
+
+## Paragraph and heading alignment
+
+```ts
+editorRef.current?.setTextAlign('center');
+editorRef.current?.unsetTextAlign();
+```
+
+The exported `TextAlign` type is `'left' | 'center' | 'right'`. Commands apply to eligible paragraphs and headings at the caret or across the selection, including those inside lists, blockquotes, and table cells. They do not align a table itself, change its direction, or apply to code blocks and atoms. Changes participate in undo/redo and collaboration.
+
+Paragraph and heading JSON stores `attrs.textAlign`; its default is `null`. Explicit document alignment overrides the theme. `unsetTextAlign()` resets the attribute to `null` so the theme takes effect again. HTML uses `text-align`; Markdown uses HTML fallback for explicitly aligned blocks, while inherited alignment retains ordinary paragraph/heading Markdown.
+
+`activeState.textAlign` reports an explicit alignment, `null` for inherited/no eligible alignment, or `'mixed'` when eligible selected blocks differ. This is stored document state, not the final visual alignment after theme resolution. `activeState.commands.setTextAlign` indicates whether alignment is available.
+
+Add controls explicitly; the default toolbar has no alignment buttons:
+
+```ts
+import { type EditorToolbarItem } from '@apollohg/react-native-rich-text-editor';
+
+const alignmentItems: readonly EditorToolbarItem[] = [
+    { type: 'textAlign', align: 'left', label: 'Align left', icon: { type: 'default', id: 'alignLeft' } },
+    { type: 'textAlign', align: 'center', label: 'Align centre', icon: { type: 'default', id: 'alignCenter' } },
+    { type: 'textAlign', align: 'right', label: 'Align right', icon: { type: 'default', id: 'alignRight' } },
+    { type: 'textAlign', align: null, label: 'Reset alignment', icon: { type: 'default', id: 'alignReset' } },
+];
+```
+
+Pass these as `toolbarItems`, or combine them with your existing items. `RichTextEditor` wires the commands for both keyboard and inline placement. A standalone `EditorToolbar` also needs `onSetTextAlign`:
+
+```tsx
+onSetTextAlign={(align) => {
+    if (align === null) editorRef.current?.unsetTextAlign();
+    else editorRef.current?.setTextAlign(align);
+}}
+```
+
+Custom paragraph/heading declarations must include `textAlign: { default: null, enum: [null, 'left', 'center', 'right'] }` in their attributes and retain paragraph/heading semantics and HTML mapping. For projected headings, keep `level` as well. A generic block attribute with the same name does not make arbitrary nodes alignable. Persisted `justify` is rejected; theme justification remains available independently.

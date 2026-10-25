@@ -64,11 +64,12 @@ useNativeEditorDocument(options) is the headless binding for an existing handle.
 | value, valueJSON | Optional controlled HTML or JSON. HTML wins when both exist. |
 | valueJSONUpdateMode | replace (default) or reset. replace is undoable; reset discards pending native input/composition and clears history. |
 | revisionSignal | Optional string or null that forces an engine refresh, commonly a collaboration documentRevision. |
+| onDocumentChange | `(event: NativeEditorDocumentChangeEvent) => void`; observed revision/origin changes, including controlled and remote writes, without content export. No initial-readiness event. |
 | onContentChange, onContentChangeJSON | Content callbacks for externally observed changes. |
 | onHistoryStateChange | Undo/redo capability callback. |
 | onLocalCommit | Application notification after a successful local mutation. |
 
-UseNativeEditorDocumentReturn contains isReady, documentState, documentRevision, documentOrigin, historyState, refresh, getContent, getContentJson, getTextContent, setContent, setContentJson, clearContent, undo, redo, canUndo, and canRedo.
+UseNativeEditorDocumentReturn contains isReady, documentState, documentRevision, documentOrigin, historyState, refresh, getContent, getContentJson, getContentMarkdown, getIsEmpty, getTextContent, setContent, setContentJson, clearContent, undo, redo, canUndo, and canRedo.
 
 The hook returns empty getters and false history capability while a room is AwaitRemote. A controlled apply that loses a revision race refreshes and re-applies against the fresh engine revision; it never retries against guessed positions.
 

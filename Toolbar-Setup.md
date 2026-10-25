@@ -163,6 +163,7 @@ import {
 } from '@apollohg/react-native-rich-text-editor';
 
 const emptyActiveState: ReadonlyActiveState = {
+  textAlign: null,
   marks: {}, markAttrs: {}, nodes: {}, commands: {}, allowedMarks: [], insertableNodes: [],
 };
 
@@ -213,3 +214,39 @@ export function StandaloneToolbarEditor({
 Standalone `EditorToolbar` preserves the associated editor's focus by default. Set `preserveEditorFocus={false}` only when it is not associated with an editor or you intentionally manage focus yourself. The generic handlers above take precedence over the specific built-in handlers for matching items.
 
 For the complete item union, icon descriptors, and handler precedence, see [EditorToolbar Reference](EditorToolbar-Reference).
+
+## Custom icons
+
+From 2.2.0, use `renderToolbarIcon` on `RichTextEditor` with `toolbarPlacement="inline"`, or on standalone `EditorToolbar`, to render icons from your application's chosen React icon library. The callback receives the resolved button state and presentation:
+
+```tsx
+renderToolbarIcon={({ icon, size, color }) => {
+    if (icon.type === 'default' && icon.id === 'bold') {
+        return <YourBoldIcon size={size} color={color} />;
+    }
+    return undefined;
+}}
+```
+
+`YourBoldIcon` represents a component supplied by your app. Return `undefined` to retain built-in rendering or `null` to hide an icon. The package no longer relies on `@expo/vector-icons` for its React toolbar; install and import your preferred library in your application if needed.
+
+Native keyboard toolbars cannot render React components. Use an image descriptor for either placement:
+
+```ts
+const boldItem = {
+    type: 'mark',
+    mark: 'bold',
+    label: 'Bold',
+    icon: {
+        type: 'image',
+        source: require('./assets/bold.png'),
+        tintable: true,
+        fallbackText: 'B',
+    },
+    buttonStyle: { width: 48, minWidth: 44 },
+} satisfies EditorToolbarItem;
+```
+
+Import `EditorToolbarItem` from the package. `source` also accepts `{ uri, width?, height?, scale? }`. The default `tintable: true` applies the resolved idle/active/disabled icon colour; set it to false for original artwork colours. `fallbackText` supplies a glyph if loading fails; its default is `?`. Bundled bitmap assets are a portable choice for native toolbars. An icon library that only returns React/SVG components needs an image asset for keyboard placement.
+
+`width` and `minWidth` are per-button overrides on leaves and group buttons. `minWidth` is a floor on the requested width; omitted values preserve existing sizing. These options apply to React and native toolbars. Alignment item examples are in [Text Colour and Alignment](Styling#text-colour).
