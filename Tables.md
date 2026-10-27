@@ -208,6 +208,8 @@ See [Tables Reference](Tables-Reference#table-appearance) for defaults and valid
 
 Tables use the normal content APIs: initialize with `localHtml`/`localJson`, read `getContent()`/`getContentJson()`, or persist `onContentChange`/`onContentChangeJSON` results. No separate table document store is needed.
 
+Markdown export is also available through `getContentMarkdown()`. With `{ flavor: 'gfm' }`, a table uses pipe syntax only when it has a header row and simple, unmerged cells. Other table shapes use HTML fallback; CommonMark exports tables as HTML. See [Markdown export](Content-and-State#markdown-export).
+
 JSON follows the selected node names. A cell has block content and the attributes `colspan` (default `1`), `rowspan` (default `1`), and `colwidth` (default `null`). For interoperability, author width arrays with one slot per spanned column: a nonnegative integer width or `null`. Both `0` and `null` represent an unspecified width. HTML `data-colwidth="0,140"` imports as `[null, 140]`, so preserve null slots when persisting JSON. A minimal ProseMirror-named document is:
 
 ```json

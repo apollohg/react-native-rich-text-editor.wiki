@@ -21,6 +21,8 @@ Render blocks are native implementation payloads carried by the root-exported sn
 
 `TextAlign` is `'left' | 'center' | 'right'`. `NativeEditorDocumentChangeEvent` contains `documentRevision: string` and `origin: NativeEditorDocumentOrigin` (`nativeView`, `jsApi`, `remoteCollaboration`, `history`, `restore`, or `import`). See [Content and State](Content-and-State#lightweight-document-notifications).
 
+`MarkdownFlavor` is `'commonmark' | 'gfm'`; `MarkdownExportOptions` has an optional `flavor` field. The default is CommonMark. See [Markdown export](Content-and-State#markdown-export).
+
 ## Custom atoms
 
 | Export | Contract |

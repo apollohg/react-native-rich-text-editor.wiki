@@ -52,6 +52,10 @@ The factory is the only way to obtain an authentic handle. Its public members ar
 
 The bridge can get current state/content/snapshots, produce a render snapshot, replace a document, apply low-level input/commands/local API operations, set selection, undo/redo, export or restore a snapshot, configure transport, and publish awareness. Low-level request record types are intentionally not package-root exports; high-level UI should use [Content and State](Content-and-State), [RichTextEditor Reference](RichTextEditor-Reference), and [Collaboration](Collaboration) instead.
 
+From 2.1.2, `bridge.applyCommand(...)` returns a `{ type: 'notApplicable' }` outcome when a valid command cannot apply at the current selection. Inspect the outcome before treating the command as a mutation. Malformed requests and other failures still use typed errors. The toolbar uses active-state command availability to disable unavailable actions; `runTableCommand()` reports an inapplicable table request as `NativeEditorOperationError` with `COMMAND_NOT_APPLICABLE`.
+
+`bridge.getDocumentMarkdown(options?)` exports the current document as CommonMark by default or GFM with `{ flavor: 'gfm' }`. `MarkdownExportOptions` and `MarkdownFlavor` are package-root types. See [Markdown export](Content-and-State#markdown-export) for supported syntax and HTML fallback.
+
 NativeEditorState contains documentState, transportState, renderState, documentRevision, documentOrigin, stateRevision, canUndo, and canRedo. Revisions are decimal strings. documentOrigin is nativeView, jsApi, remoteCollaboration, history, restore, or import. documentState is LocalReady, AwaitRemote, or RoomReady. transportState is Detached, Disconnected, Connecting, Handshaking, Synchronized, Incompatible, Destroying, or Destroyed. renderState is Loading or Ready.
 
 ## useNativeEditorDocument
@@ -69,7 +73,7 @@ useNativeEditorDocument(options) is the headless binding for an existing handle.
 | onHistoryStateChange | Undo/redo capability callback. |
 | onLocalCommit | Application notification after a successful local mutation. |
 
-UseNativeEditorDocumentReturn contains isReady, documentState, documentRevision, documentOrigin, historyState, refresh, getContent, getContentJson, getContentMarkdown, getIsEmpty, getTextContent, setContent, setContentJson, clearContent, undo, redo, canUndo, and canRedo.
+UseNativeEditorDocumentReturn contains isReady, documentState, documentRevision, documentOrigin, historyState, refresh, getContent, getContentJson, getContentMarkdown, getIsEmpty, getTextContent, setContent, setContentJson, clearContent, undo, redo, canUndo, and canRedo. `getContentMarkdown` uses the same flavor options as the bridge and returns an empty string while the room document is not ready.
 
 The hook returns empty getters and false history capability while a room is AwaitRemote. A controlled apply that loses a revision race refreshes and re-applies against the fresh engine revision; it never retries against guessed positions.
 

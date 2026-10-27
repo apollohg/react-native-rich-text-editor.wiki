@@ -48,12 +48,14 @@ EditorToolbarItem is a leaf item, a group, or a separator. A leaf and a group ca
 
 Every leaf may also have `key`, `placement`, and `buttonStyle`. `EditorToolbarGroupChildItem` is exactly `EditorToolbarLeafItem`: groups cannot nest groups or separators.
 
-`EditorToolbarGroupItem` has type `group`, a required key, label, icon, items, and optional presentation, placement, and `buttonStyle` for the group button.
+`EditorToolbarGroupItem` has type `group`, a required key, label, icon, items, and optional presentation, disclosure, iconSource, placement, and `buttonStyle` for the group button.
 
 | EditorToolbarGroupPresentation | Behavior |
 | --- | --- |
 | expand | Default. Pressing the group expands its action-resolvable child buttons into the toolbar. |
 | menu | Opens a menu containing its action-resolvable child buttons. |
+
+From 2.2.1, `EditorToolbarGroupDisclosure` is `"up" | "down" | "none"`. The default `"down"` draws a downward chevron on the group button; `"up"` reverses it, and `"none"` hides it. `EditorToolbarGroupIconSource` is `"static" | "activeChild"` and defaults to `"static"`. With `"activeChild"`, exactly one active child supplies the group icon; zero or multiple active children retain the group's own `icon`. Both options work on the React toolbar and native iOS/Android keyboard toolbars.
 
 The group is active if any child is active or it is open; it is disabled only when every child is disabled. A child placement overrides the group placement when an expand group renders that child.
 

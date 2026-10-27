@@ -1,6 +1,6 @@
 # React Native Rich Text Editor
 
-`@apollohg/react-native-rich-text-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, and Yjs collaboration. **2.1.0 adds opt-in native collaborative [tables](Tables).**
+`@apollohg/react-native-rich-text-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, [Markdown export](Content-and-State#markdown-export), configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, [tables](Tables), and Yjs collaboration.
 
 Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once, choose its initial document and engine policy there, mount `RichTextEditor` with it, and destroy it when its owner unmounts.
 
@@ -17,7 +17,7 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 | I want to… | Read |
 | --- | --- |
 | Create an editor in an Expo or bare React Native app | [Installation](Installation) and [Getting Started](Getting-Started) |
-| Start from or persist HTML / ProseMirror JSON | [Content and State](Content-and-State) |
+| Start from or persist HTML / ProseMirror JSON, or export Markdown | [Content and State](Content-and-State) |
 | Control the editor from buttons outside it | [Content and State](Content-and-State) and [Toolbar Setup](Toolbar-Setup) |
 | Apply text colour or paragraph/heading alignment | [Text Colour and Alignment](Styling#text-colour) |
 | Change typography, document spacing, or toolbar chrome | [Styling](Styling) |

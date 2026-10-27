@@ -105,7 +105,7 @@ const toolbarItems: readonly EditorToolbarItem[] = [
 
 ## Grouped controls
 
-Groups reduce a long toolbar to one slot. Their children must be actionable items: groups cannot contain another group or a separator. `presentation` defaults to `"expand"`; `"menu"` opens the children in a menu instead.
+Groups reduce a long toolbar to one slot. Their children must be actionable items: groups cannot contain another group or a separator. `presentation` defaults to `"expand"`; `"menu"` opens the children in a menu instead. From 2.2.1, `disclosure` controls the group button's chevron (`"down"` by default, `"up"`, or `"none"`), and `iconSource: "activeChild"` uses the active child's icon when exactly one child is active. With zero or multiple active children, the group keeps its own icon.
 
 On iOS, menu groups open as a vertical menu anchored to the group button. Tapping the same button closes it; tapping another menu group switches directly to that menu.
 
@@ -117,6 +117,8 @@ const toolbarItems: readonly EditorToolbarItem[] = [
     label: 'Headings',
     icon: { type: 'glyph', text: 'H' },
     presentation: 'menu',
+    disclosure: 'down',
+    iconSource: 'activeChild',
     items: [
       { type: 'heading', level: 1, label: 'Heading 1', icon: { type: 'default', id: 'h1' } },
       { type: 'heading', level: 2, label: 'Heading 2', icon: { type: 'default', id: 'h2' } },

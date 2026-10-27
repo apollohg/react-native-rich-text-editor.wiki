@@ -181,7 +181,7 @@ Whole-document setters and controlled `valueJSONUpdateMode="replace"` retain his
 
 From 2.1.0, tables persist through the same HTML/JSON APIs when the handle uses a table-enabled schema. `onSelectionChange` can report a cell rectangle with `anchorCell`/`headCell`, and `onTableSelectionGeometryChange` reports transient window-coordinate geometry separately. See [Tables](Tables#html-json-and-clipboard) and [Tables Reference](Tables-Reference#selection-geometry).
 
-`onContentChange` and `onContentChangeJSON` emit the current engine snapshot after a document change. The editor also exposes focused state callbacks for UI outside the native view:
+`onContentChange` and `onContentChangeJSON` emit the current engine snapshot after a document change. The editor also exposes focused state callbacks for UI outside the native view. From 2.1.2, `onActiveStateChange` fires once when a document first binds, using that document's actual state:
 
 | Callback | Use it for |
 | --- | --- |
@@ -204,7 +204,7 @@ See [Types and Events Reference](Types-and-Events-Reference) for their complete 
 
 ## `useNativeEditorDocument`
 
-`useNativeEditorDocument` is the headless retained-document binding for an existing handle. It never creates or destroys that handle. It exposes readiness, document state, revision and origin, HTML/JSON/text getters, `setContent`, `setContentJson`, `clearContent`, undo/redo, and `refresh()`.
+`useNativeEditorDocument` is the headless retained-document binding for an existing handle. It never creates or destroys that handle. It exposes readiness, document state, revision and origin, HTML/JSON/Markdown/text getters, `setContent`, `setContentJson`, `clearContent`, undo/redo, and `refresh()`.
 
 `documentOrigin` is `nativeView`, `jsApi`, `remoteCollaboration`, `history`, `restore`, or `import`. It is `null` while the document is not ready.
 
@@ -285,3 +285,15 @@ From 2.2.0, `onDocumentChange` is available on `RichTextEditor` and `useNativeEd
 Here `markDraftDirty` is your application's dirty-state handler. Read `getContentJson()` or `getContent()` when your save action runs. With no controlled value and no HTML/JSON content callback, the binding avoids exporting content during revision refreshes. Adding `onDocumentChange` does not eliminate exports required by a controlled value or `onContentChange`/`onContentChangeJSON`. It is a revision notification, not a transport trigger or a snapshot payload.
 
 `getTextContent()` now queries the document directly: it concatenates text nodes without markup, atom labels, or additional block separators. Literal `&` and `<` remain literal characters, not HTML entities. Use `getIsEmpty()` for the engine's emptiness decision; an image-only document can have empty text while still containing content. Both queries work without a mounted renderer. While awaiting a room document, text is empty and `getIsEmpty()` returns true.
+
+## Markdown export
+
+From 2.1.1, the editor ref and `useNativeEditorDocument` expose `getContentMarkdown(options?)`. The handle bridge also exposes `getDocumentMarkdown(options?)`. These methods export the current document synchronously. The default flavor is CommonMark; request GitHub Flavored Markdown for task markers, strikethrough, and eligible pipe tables. With an editor ref or a `useNativeEditorDocument` result named `document`:
+
+```ts
+const markdown = editorRef.current?.getContentMarkdown();
+const gfm = editorRef.current?.getContentMarkdown({ flavor: 'gfm' });
+const headlessGfm = document.getContentMarkdown({ flavor: 'gfm' });
+```
+
+`MarkdownExportOptions` accepts only `flavor?: 'commonmark' | 'gfm'`. Standard paragraphs, headings, lists, blockquotes, code, links, images, and hard breaks use Markdown syntax where their schema semantics allow it. Unsupported formatting, custom nodes, mentions, and tables that cannot be represented as simple GFM pipe tables use HTML fallback to preserve content and attributes. CommonMark also uses HTML fallback for GFM-only constructs. Export reads document state without creating an edit, history entry, or collaboration update. A hook or editor ref awaiting a room document returns an empty string.

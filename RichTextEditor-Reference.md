@@ -40,7 +40,7 @@ All props below are declared by RichTextEditorProps.
 | onContentChangeJSON | (json: DocumentJSON) => void | Optional | Receives the current ProseMirror JSON after a content change. |
 | onSelectionChange | (selection: Selection) => void | Optional | Receives engine document positions. |
 | onTableSelectionGeometryChange | (geometry: TableSelectionGeometry \| null) => void | Optional; 2.1.0+ | Current native table-selection rectangles in window coordinates, or null when cleared. See [Tables Reference](Tables-Reference#selection-geometry). |
-| onActiveStateChange | (state: ReadonlyActiveState) => void | Optional | Receives marks, nodes, available commands, allowed marks, and insertable nodes for the current selection. |
+| onActiveStateChange | (state: ReadonlyActiveState) => void | Optional | Receives marks, nodes, available commands, allowed marks, and insertable nodes for the current selection; fires with the document's actual state on first bind. |
 | onHistoryStateChange | (state: HistoryState) => void | Optional | Receives undo and redo availability. |
 | onFocus | () => void | Optional | Called when the native editor gains focus. |
 | onBlur | () => void | Optional | Called when the native editor loses focus. |
@@ -104,7 +104,7 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 | clearContent() | void | Authoritatively reset to the handle schema’s empty document, discard pending native input/composition, and clear history. |
 | getContent(), getContentJson(), getTextContent() | string, DocumentJSON, string | Read the current ready document. Text concatenates text nodes without added block separators or atom labels and preserves literal characters without HTML escaping. A not-ready room returns empty values. |
 | getIsEmpty() | boolean | Engine document emptiness, independent of native rendering. |
-| getContentMarkdown(options?) | string | Export CommonMark or GFM; see [Content and State](Content-and-State). |
+| getContentMarkdown(options?) | string | Export CommonMark by default or GFM with `{ flavor: 'gfm' }`; see [Markdown export](Content-and-State#markdown-export). |
 | getCaretRect() | Promise<RichTextEditorCaretRect \| null> | Get editor-local x, y, width, height, editorWidth, and editorHeight; null means native layout has no caret geometry yet. |
 | undo(), redo() | void | Undo or redo one history group. Paste and cut each create a separate undo step. See [Undo and redo](Content-and-State#undo-and-redo). |
 | canUndo(), canRedo() | boolean | Read the current ready history capability. |
