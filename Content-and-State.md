@@ -52,6 +52,20 @@ Choose exactly one handle initialization:
 }
 ```
 
+`localHtml` and `localJson` also accept `selection: 'start' | 'end'`. The caret starts at the beginning of the first text block by default; pass `'end'` to open existing content ready to continue typing, typically with `<RichTextEditor autoFocus />`:
+
+```ts
+{
+  initialization: {
+    type: 'localHtml',
+    html: savedHtml,
+    selection: 'end',
+  },
+}
+```
+
+Placing the initial caret is not a document change and adds no undo history. A later controlled `value` or `valueJSON` that differs from the engine's content replaces the document and moves the caret back to the start.
+
 The handle initialization establishes the first local document. It is not an editor prop and is not reapplied on rerender. When the mounted editor is controlled, the current content source has this precedence:
 
 | Priority | Source |

@@ -29,9 +29,11 @@ NativeEditorInitialization is a discriminated union:
 | type | Fields | Use |
 | --- | --- | --- |
 | localEmpty | none | Start with the active schema's valid empty document. |
-| localJson | json: DocumentJSON | Start with schema-valid JSON. |
-| localHtml | html: string | Start by parsing HTML with the handle schema and policy. |
+| localJson | json: DocumentJSON, selection? | Start with schema-valid JSON. |
+| localHtml | html: string, snapshotScope?, selection? | Start by parsing HTML with the handle schema and policy. |
 | room | documentId, lineageId, snapshot? | Start a Yjs room. Without a snapshot it stays AwaitRemote until the server's accepted document arrives. |
+
+selection is a NativeEditorInitialSelection: 'start' (default) places the caret at the start of the first text block; 'end' places it at the end of the last text block, so an editor opened on existing content (for example with autoFocus) continues typing after it. Placing the caret is not a document change and adds no undo history.
 
 NativeEditorRoomSnapshot is metadata: NativeEditorSnapshotMetadata and encodedState: Uint8Array. Metadata contains formatVersion, documentId, lineageId, fragmentName, and schemaFingerprint. All five must match the receiving room when a snapshot is restored or used at creation.
 

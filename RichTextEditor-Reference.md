@@ -20,7 +20,7 @@ All props below are declared by RichTextEditorProps.
 | valueJSONUpdateMode | replace \| reset | replace | replace creates an undoable replacement boundary; reset discards pending native input/composition, authoritatively replaces content, and clears history. |
 | placeholder | string | Optional | Empty-editor hint text. `theme.placeholder` controls its typography and color within the first block’s content insets. |
 | editable | boolean | true | Per-view interaction gate. false prevents mutations from this view, while controlled updates and selection flow remain possible. It does not change the handle policy. |
-| autoFocus | boolean | false | Requests focus when the native view mounts. |
+| autoFocus | boolean | false | Requests focus when the native view mounts. The caret keeps the handle's initial selection; set `selection: 'end'` on `localHtml`/`localJson` initialization to focus at the end of existing content. |
 | autoCapitalize | none \| sentences \| words \| characters | native editor default (sentences) | Native keyboard capitalization mode. |
 | autoCorrect | boolean | platform editor default | Native keyboard autocorrection setting. |
 | keyboardType | RichTextEditorKeyboardType | platform default | Native keyboard layout. See the input values below. |
