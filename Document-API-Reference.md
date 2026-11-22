@@ -24,6 +24,8 @@ const handle = createNativeEditorDocumentHandle({
 | policy | object | Optional engine policy: maxLength?, readOnly?, inputFilter?, allowBase64Images?. |
 | limits | object | Optional creation-time limits: resource?, editing?, collaboration?. |
 
+maxLength counts Unicode scalars and limits local editing only: typing, pasting, and commands are rejected with DOCUMENT_LIMIT_EXCEEDED when they would make the document longer than the limit. Content longer than the limit still loads, whether it comes from initialization, setContent/setContentJson, undo/redo, or a collaboration peer. An over-limit document accepts edits that keep it the same length or shorten it.
+
 NativeEditorInitialization is a discriminated union:
 
 | type | Fields | Use |
