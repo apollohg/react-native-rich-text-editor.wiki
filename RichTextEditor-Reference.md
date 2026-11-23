@@ -85,7 +85,7 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 
 | Method | Result | Behavior |
 | --- | --- | --- |
-| focus(), blur() | void | Move native focus. |
+| focus(), blur() | void | Move native focus. A focused editor is also React Native's focused text input, so `Keyboard.dismiss()` blurs it and hides the keyboard as it does for a `TextInput`. |
 | supportsExternalTextComposition() | boolean | Whether the mounted and bound native editor supports external text composition. |
 | beginExternalTextComposition(options?) | Promise<ExternalTextCompositionSession> | Begin provisional text composition at the current text selection. |
 | toggleMark(markType) | void | Toggle a schema mark, such as bold. |

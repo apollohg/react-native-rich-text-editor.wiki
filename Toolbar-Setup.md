@@ -58,7 +58,7 @@ const sendButtonRef = useRef<View>(null);
 </>;
 ```
 
-Pass a readonly array of refs when several controls should preserve focus. Explicit calls to `blur()` still dismiss the editor.
+Pass a readonly array of refs when several controls should preserve focus. Explicit calls to `blur()` and `Keyboard.dismiss()` still dismiss the editor.
 
 ## Custom item list
 
