@@ -281,7 +281,7 @@ export function EditorActions({
 }
 ```
 
-Call the ref from a button or another event handler: `focus()`, `toggleMark('bold')`, `setLink(href)`, `insertImage(src, attrs)`, and `clearContent()` are common examples. The full ref provides focus/blur, mark/link/blockquote/heading/list commands, list indent/outdent, node/text/HTML/JSON/image insertion, whole-document HTML/JSON setters, getters, caret geometry, and undo/redo. See [RichTextEditor Reference](RichTextEditor-Reference) for the complete method list and [Links and Images](Links-and-Images) for link/image workflows.
+Call the ref from a button or another event handler: `focus()`, `toggleMark('bold')`, `setLink(href)`, `insertImage(src, attrs)`, and `clearContent()` are common examples. The full ref provides focus/blur, mark/link/blockquote/heading/paragraph/list commands, list indent/outdent, node/text/HTML/JSON/image insertion, whole-document HTML/JSON setters, getters, caret geometry, and undo/redo. See [RichTextEditor Reference](RichTextEditor-Reference) for the complete method list and [Links and Images](Links-and-Images) for link/image workflows.
 
 ## Lightweight document notifications
 

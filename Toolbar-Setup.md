@@ -120,12 +120,29 @@ const toolbarItems: readonly EditorToolbarItem[] = [
     disclosure: 'down',
     iconSource: 'activeChild',
     items: [
-      { type: 'heading', level: 1, label: 'Heading 1', icon: { type: 'default', id: 'h1' } },
-      { type: 'heading', level: 2, label: 'Heading 2', icon: { type: 'default', id: 'h2' } },
+      {
+        type: 'paragraph',
+        label: 'Normal text',
+        icon: { type: 'default', id: 'paragraph' },
+      },
+      {
+        type: 'heading',
+        level: 1,
+        label: 'Heading 1',
+        icon: { type: 'default', id: 'h1' },
+      },
+      {
+        type: 'heading',
+        level: 2,
+        label: 'Heading 2',
+        icon: { type: 'default', id: 'h2' },
+      },
     ],
   },
 ];
 ```
+
+The `paragraph` item turns every selected heading or code block back into a paragraph, so a text-style menu does not need to track the active heading level. It shows as active while the selection starts in a paragraph. The same command is available as `setParagraph()` on the editor ref.
 
 ## Link and image items
 
@@ -199,6 +216,7 @@ export function StandaloneToolbarEditor({
         onRedo={() => editorRef.current?.redo()}
         onToggleMark={(mark) => editorRef.current?.toggleMark(mark)}
         onToggleHeading={(level) => editorRef.current?.toggleHeading(level)}
+        onSetParagraph={() => editorRef.current?.setParagraph()}
         onToggleListType={(listType) => editorRef.current?.toggleList(listType)}
         onInsertNodeType={(nodeType) => editorRef.current?.insertNode(nodeType)}
         onRunCommand={(command) => {

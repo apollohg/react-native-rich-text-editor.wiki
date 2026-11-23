@@ -94,6 +94,7 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 | setLink(href), unsetLink() | void | Apply or remove the link mark on the current selection. |
 | toggleBlockquote() | void | Toggle a blockquote wrapper. |
 | toggleHeading(level) | void | Toggle heading level 1 through 6. |
+| setParagraph() | void | Turn every selected text block, such as a heading or code block, into a paragraph. Does nothing when the selection is already all paragraphs. |
 | toggleList(listType) | void | Toggle a list whose schema name is supplied by the caller. |
 | indentListItem(), outdentListItem() | void | Change the current list-item nesting. |
 | insertNode(nodeType) | void | Insert a void node with its schema defaults, such as `horizontal_rule` or a custom atom. |

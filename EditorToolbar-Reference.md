@@ -16,6 +16,7 @@ EditorToolbar is the React Native toolbar component for a layout outside RichTex
 | onToggleMark(mark) | Optional | Generic mark handler. It takes precedence over the standard mark fallbacks. |
 | onToggleListType(listType) | Optional | Generic list handler. It takes precedence over list fallbacks. |
 | onToggleHeading(level) | Optional | Required for heading items to be actionable. |
+| onSetParagraph() | Optional | Required for paragraph items to be actionable. |
 | onSetTextAlign(align) | Optional; 2.2.0+ | Handler for textAlign items; accepts TextAlign or null to restore theme inheritance. |
 | renderToolbarIcon | Optional; 2.2.0+ | EditorToolbarIconRenderer for React icons; undefined keeps the default, null hides the icon. |
 | onInsertNodeType(nodeType) | Optional | Generic node handler. It takes precedence over standard node fallbacks. |
@@ -40,6 +41,7 @@ EditorToolbarItem is a leaf item, a group, or a separator. A leaf and a group ca
 | image | label, icon | Opens onRequestImage when image insertion is allowed. |
 | textAlign | align, label, icon | Set left/center/right or null to restore inherited alignment. |
 | heading | level, label, icon | Toggle h1 through h6. |
+| paragraph | label, icon | Turn the selected blocks into paragraphs. Active while the selection starts in a paragraph, and enabled when active or when `activeState.commands.setParagraph` is true. |
 | blockquote | label, icon | Toggle blockquote. |
 | list | listType, label, icon | Toggle a snake_case or legacy camelCase bullet/ordered list. |
 | command | command, label, icon | Run indentList, outdentList, undo, or redo. |
@@ -102,7 +104,7 @@ EditorToolbarIcon is serializable so it can cross to the native keyboard toolbar
 | glyph | type: glyph; text: string | Literal glyph fallback. |
 | platform | type: platform; ios?, android?, fallbackText? | iOS uses EditorToolbarSFSymbolIcon (type sfSymbol; name); Android uses EditorToolbarMaterialIcon (type material; name); fallbackText is used when no matching mapping resolves. |
 
-EditorToolbarDefaultIconId values are alignLeft, alignCenter, alignRight, alignReset, bold, italic, underline, strike, link, image, h1, h2, h3, h4, h5, h6, blockquote, bulletList, orderedList, indentList, outdentList, lineBreak, horizontalRule, undo, and redo.
+EditorToolbarDefaultIconId values are alignLeft, alignCenter, alignRight, alignReset, bold, italic, underline, strike, link, image, h1, h2, h3, h4, h5, h6, paragraph, blockquote, bulletList, orderedList, indentList, outdentList, lineBreak, horizontalRule, undo, and redo.
 
 ## Native editor integration
 
