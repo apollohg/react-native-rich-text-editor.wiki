@@ -86,6 +86,7 @@ const articleDescriptor = resolveDocumentDescriptor(articleSchema);
 | `parseDOM` | Declarative input tag rules with optional fixed attrs. |
 | `toDOM` | One static `[tag]` or `[tag, 0]` output, or an attribute-driven output projection. |
 | `html` | `NodeHtmlRules` for tag discriminators and mapped attributes on void or container nodes. |
+| `htmlClassMap` | Maps attribute values to HTML classes for import and export; see [Attribute classes](#attribute-classes). |
 | `isVoid` | Marks a node with no editable content. |
 | `allowUndeclaredAttrs` | Explicit pass-through opt-in for undeclared JSON metadata. |
 
@@ -139,6 +140,45 @@ interface NodeHtmlRules {
 
 `staticAttrs` must provide a discriminator that identifies the node before tag-only fallback when parsing. `attrMap` maps every declared JSON attribute to a unique HTML attribute without colliding with the discriminator. Prefer `defineAtomNode()` for component-backed atoms because it validates safe tags, fills default `data-*` mappings, and rejects incomplete, ambiguous, or colliding rules. See [Custom Atom Nodes](Custom-Atom-Nodes).
 
+## Attribute classes
+
+`htmlClassMap` maps attribute values to HTML classes, for content written by an editor that stores formatting as classes. Each key is a declared attribute, and each entry maps one of its values to a class name. Any node can declare one. On a heading declared through `toDOM` cases, the map applies to every level.
+
+This schema reads and writes Quill's alignment classes on paragraphs and headings:
+
+```ts
+import { defineSchema, tiptapCompatibleSchemaSpec } from '@apollohg/react-native-rich-text-editor';
+
+const quillAlignment = {
+  textAlign: {
+    left: 'ql-align-left',
+    center: 'ql-align-center',
+    right: 'ql-align-right',
+  },
+};
+
+const schema = defineSchema({
+  ...tiptapCompatibleSchemaSpec,
+  nodes: {
+    ...tiptapCompatibleSchemaSpec.nodes,
+    paragraph: {
+      ...tiptapCompatibleSchemaSpec.nodes.paragraph,
+      htmlClassMap: quillAlignment,
+    },
+    heading: {
+      ...tiptapCompatibleSchemaSpec.nodes.heading,
+      htmlClassMap: quillAlignment,
+    },
+  },
+});
+```
+
+On import, an element with a mapped class gets that attribute value, so `<p class="ql-align-center">Hi</p>` loads as a centred paragraph. Other classes on the element are ignored. An inline `text-align` style on the same element takes precedence over a class, as it does in CSS.
+
+On export, a value with a mapped class is written as that class instead of its usual HTML form, so the content goes back to the other editor unchanged. A value without a mapping is written as before; for example, an unmapped alignment is still written as `style="text-align:…"`. Markdown export uses the same rules wherever it falls back to HTML.
+
+Each mapped value must be valid for its attribute, so a mapping for `justify` is rejected because persisted alignment supports only `left`, `center`, and `right`. Class names must be non-empty, contain no whitespace, and be unique within the node. A node that already uses the `class` attribute, as a declared attribute or in its `html` rules, cannot also declare `htmlClassMap`. A schema that breaks these rules fails to load. The map changes only HTML import and export, not documents, so it does not affect the schema fingerprint.
+
 ## Compiled schema types
 
 `SchemaDefinition`, `NodeSpec`, and `MarkSpec` are the lower-level serializable forms sent to the native engine. `defineSchema()` produces them and should be the ordinary authoring path.
@@ -146,7 +186,7 @@ interface NodeHtmlRules {
 | Type | Important fields |
 | --- | --- |
 | `SchemaDefinition` | `nodes: NodeSpec[]`, `marks: MarkSpec[]` |
-| `NodeSpec` | `name`, `content`, `role`, optional `tableRole`, `group`, `attrs`, `htmlTag`, `html`, `json`, `isVoid`, `allowUndeclaredAttrs` |
+| `NodeSpec` | `name`, `content`, `role`, optional `tableRole`, `group`, `attrs`, `htmlTag`, `html`, `htmlClassMap`, `json`, `isVoid`, `allowUndeclaredAttrs` |
 | `MarkSpec` | `name`, optional `attrs`, `excludes`, `inclusive`, `htmlTag`, `allowUndeclaredAttrs` |
 | `NodeJSONProjection` | Public `type` and optional fixed `attrs` for a compiled native variant. |
 | `AttrSpec` | Optional `default`, `type`, `enum`, `min`, and `max`; omitting `default` makes the attribute required. |

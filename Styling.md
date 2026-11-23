@@ -197,7 +197,7 @@ editorRef.current?.unsetTextAlign();
 
 The exported `TextAlign` type is `'left' | 'center' | 'right'`. Commands apply to eligible paragraphs and headings at the caret or across the selection, including those inside lists, blockquotes, and table cells. They do not align a table itself, change its direction, or apply to code blocks and atoms. Changes participate in undo/redo and collaboration.
 
-Paragraph and heading JSON stores `attrs.textAlign`; its default is `null`. Explicit document alignment overrides the theme. `unsetTextAlign()` resets the attribute to `null` so the theme takes effect again. HTML uses `text-align`; Markdown uses HTML fallback for explicitly aligned blocks, while inherited alignment retains ordinary paragraph/heading Markdown.
+Paragraph and heading JSON stores `attrs.textAlign`; its default is `null`. Explicit document alignment overrides the theme. `unsetTextAlign()` resets the attribute to `null` so the theme takes effect again. HTML uses `text-align`, or classes when the schema declares an `htmlClassMap` (see [Attribute classes](Schema-Customization#attribute-classes)); Markdown uses HTML fallback for explicitly aligned blocks, while inherited alignment retains ordinary paragraph/heading Markdown.
 
 `activeState.textAlign` reports an explicit alignment, `null` for inherited/no eligible alignment, or `'mixed'` when eligible selected blocks differ. This is stored document state, not the final visual alignment after theme resolution. `activeState.commands.setTextAlign` indicates whether alignment is available.
 

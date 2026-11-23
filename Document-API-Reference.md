@@ -93,9 +93,10 @@ The hook returns empty getters and false history capability while a room is Awai
 | SchemaNodeSpec / SchemaMarkSpec | Public authoring specs with attrs, DOM rules, roles/content, and schema options. |
 | ParseDOMRule / DOMOutputSpec / AttributeDOMOutputSpec | Declarative HTML parsing, static output, and attribute-driven output types. |
 | SchemaDefinition | nodes: NodeSpec[]; marks: MarkSpec[]. |
-| NodeSpec | Compiled name, content, role; optional tableRole, group, attrs, htmlTag, html, json, isVoid, allowUndeclaredAttrs. |
+| NodeSpec | Compiled name, content, role; optional tableRole, group, attrs, htmlTag, html, htmlClassMap, json, isVoid, allowUndeclaredAttrs. |
 | MarkSpec | name; optional attrs, excludes, htmlTag, allowUndeclaredAttrs. |
 | NodeHtmlRules | Void-node HTML tag plus optional staticAttrs and attrMap. |
+| NodeHtmlClassMap | Attribute name to a map of attribute values to HTML class names; see [Attribute classes](Schema-Customization#attribute-classes). |
 | NodeJSONProjection | Public JSON type and optional fixed attrs for a compiled native node variant. |
 | AttrSpec | Optional default, type, enum, min, and max. An attribute without a default is required. Constraints participate in schema validation and fingerprints; see [Schema Customization](Schema-Customization). |
 | ResolvedDocumentSchema | schema, documentNodeName, emptyDocument. Returned by resolveDocumentDescriptor. |
