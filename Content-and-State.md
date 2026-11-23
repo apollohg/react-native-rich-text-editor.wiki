@@ -298,7 +298,14 @@ From 2.2.0, `onDocumentChange` is available on `RichTextEditor` and `useNativeEd
 
 Here `markDraftDirty` is your application's dirty-state handler. Read `getContentJson()` or `getContent()` when your save action runs. With no controlled value and no HTML/JSON content callback, the binding avoids exporting content during revision refreshes. Adding `onDocumentChange` does not eliminate exports required by a controlled value or `onContentChange`/`onContentChangeJSON`. It is a revision notification, not a transport trigger or a snapshot payload.
 
-`getTextContent()` now queries the document directly: it concatenates text nodes without markup, atom labels, or additional block separators. Literal `&` and `<` remain literal characters, not HTML entities. Use `getIsEmpty()` for the engine's emptiness decision; an image-only document can have empty text while still containing content. Both queries work without a mounted renderer. While awaiting a room document, text is empty and `getIsEmpty()` returns true.
+`getTextContent(options?)` queries the document directly. It returns the text without markup or atom labels, and literal `&` and `<` stay literal characters, not HTML entities. By default, text blocks are joined with nothing between them, so `<p>Hello.</p><p>World</p>` reads as `Hello.World`. Pass `blockSeparator` to put a string between text blocks:
+
+```tsx
+const paragraphs = editorRef.current?.getTextContent({ blockSeparator: '\n' }).split('\n');
+const headless = document.getTextContent({ blockSeparator: '\n\n' });
+```
+
+The separator goes before every text block except the first: each paragraph, heading, and code block, including those nested in lists, blockquotes, and table cells. Empty paragraphs count, so splitting on the separator returns one entry per text block. Hard breaks and line breaks inside a code block are not text blocks and add nothing. A result larger than the editor's derived output limit throws `DOCUMENT_LIMIT_EXCEEDED`. Use `getIsEmpty()` for the engine's emptiness decision; an image-only document can have empty text while still containing content. Both queries work without a mounted renderer. While awaiting a room document, text is empty and `getIsEmpty()` returns true.
 
 ## Markdown export
 

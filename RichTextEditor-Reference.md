@@ -103,7 +103,8 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 | insertContentHtml(html), insertContentJson(doc) | void | Insert an HTML or JSON fragment at the current selection. |
 | setContent(html), setContentJson(doc) | void | Replace the complete document with an undoable boundary. |
 | clearContent() | void | Authoritatively reset to the handle schema’s empty document, discard pending native input/composition, and clear history. |
-| getContent(), getContentJson(), getTextContent() | string, DocumentJSON, string | Read the current ready document. Text concatenates text nodes without added block separators or atom labels and preserves literal characters without HTML escaping. A not-ready room returns empty values. |
+| getContent(), getContentJson() | string, DocumentJSON | Read the current ready document. A not-ready room returns empty values. |
+| getTextContent(options?) | string | Read the document text without markup or atom labels, preserving literal characters without HTML escaping. Pass `{ blockSeparator: '\n' }` to put a separator between text blocks; see [Content and State](Content-and-State#lightweight-document-notifications). A not-ready room returns an empty string. |
 | getIsEmpty() | boolean | Engine document emptiness, independent of native rendering. |
 | getContentMarkdown(options?) | string | Export CommonMark by default or GFM with `{ flavor: 'gfm' }`; see [Markdown export](Content-and-State#markdown-export). |
 | getCaretRect() | Promise<RichTextEditorCaretRect \| null> | Get editor-local x, y, width, height, editorWidth, and editorHeight; null means native layout has no caret geometry yet. |

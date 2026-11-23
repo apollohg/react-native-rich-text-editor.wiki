@@ -23,6 +23,8 @@ Render blocks are native implementation payloads carried by the root-exported sn
 
 `MarkdownFlavor` is `'commonmark' | 'gfm'`; `MarkdownExportOptions` has an optional `flavor` field. The default is CommonMark. See [Markdown export](Content-and-State#markdown-export).
 
+`TextContentOptions` has an optional `blockSeparator` string that `getTextContent` puts between text blocks. The default is no separator.
+
 ## Custom atoms
 
 | Export | Contract |

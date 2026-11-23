@@ -77,7 +77,7 @@ useNativeEditorDocument(options) is the headless binding for an existing handle.
 | onHistoryStateChange | Undo/redo capability callback. |
 | onLocalCommit | Application notification after a successful local mutation. |
 
-UseNativeEditorDocumentReturn contains isReady, documentState, documentRevision, documentOrigin, historyState, refresh, getContent, getContentJson, getContentMarkdown, getIsEmpty, getTextContent, setContent, setContentJson, clearContent, undo, redo, canUndo, and canRedo. `getContentMarkdown` uses the same flavor options as the bridge and returns an empty string while the room document is not ready.
+UseNativeEditorDocumentReturn contains isReady, documentState, documentRevision, documentOrigin, historyState, refresh, getContent, getContentJson, getContentMarkdown, getIsEmpty, getTextContent, setContent, setContentJson, clearContent, undo, redo, canUndo, and canRedo. `getContentMarkdown` uses the same flavor options as the bridge and returns an empty string while the room document is not ready. `getTextContent(options?)` accepts `{ blockSeparator?: string }`, as does `bridge.getDocumentText(options?)`.
 
 The hook returns empty getters and false history capability while a room is AwaitRemote. A controlled apply that loses a revision race refreshes and re-applies against the fresh engine revision; it never retries against guessed positions.
 
