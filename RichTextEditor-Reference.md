@@ -18,6 +18,7 @@ All props below are declared by RichTextEditorProps.
 | valueJSON | DocumentJSON | Optional | Controlled ProseMirror JSON when value is absent. It is normalized against the handle schema before use. |
 | valueJSONRevision | string | Optional | Stable revision hint for a controlled JSON value. Use it to avoid serializing an equivalent recreated object on every render. |
 | valueJSONUpdateMode | replace \| reset | replace | replace creates an undoable replacement boundary; reset discards pending native input/composition, authoritatively replaces content, and clears history. |
+| allowFontScaling | boolean | true | Scales editor text, line heights and letter spacing with the system text size (Dynamic Type on iOS, font size on Android) and follows live size changes. Indents and block spacing keep their theme values. false keeps theme sizes fixed. |
 | placeholder | string | Optional | Empty-editor hint text. `theme.placeholder` controls its typography and color within the first block’s content insets. |
 | editable | boolean | true | Per-view interaction gate. false prevents mutations from this view, while controlled updates and selection flow remain possible. It does not change the handle policy. |
 | autoFocus | boolean | false | Requests focus when the native view mounts. The caret keeps the handle's initial selection; set `selection: 'end'` on `localHtml`/`localJson` initialization to focus at the end of existing content. |
