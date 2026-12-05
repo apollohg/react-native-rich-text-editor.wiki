@@ -34,7 +34,9 @@ npm run build:rust:ios
 npm run build:rust:android
 ~~~~
 
-build:rust first regenerates UniFFI Swift/Kotlin bindings, then builds iOS and Android artifacts. The repository resolves Rust 1.95.0 through rust/toolchain.sh. The iOS build creates and copies ios/EditorCore.xcframework; Android builds arm64-v8a, armeabi-v7a, x86, and x86_64 shared libraries under rust/android.
+build:rust first regenerates UniFFI Swift/Kotlin bindings, then builds iOS and Android artifacts. The repository resolves Rust 1.95.0 through rust/toolchain.sh. The iOS build prelinks each slice, writes rust/ios/EditorCore.xcframework.tar.xz and expands it into ios/EditorCore.xcframework; Android builds arm64-v8a, armeabi-v7a, x86, and x86_64 shared libraries under rust/android and compresses each to libeditor_core.so.xz.
+
+The npm package ships only the compressed forms. CocoaPods expands the XCFramework when it evaluates the podspec (rust/expand-ios-xcframework.sh), and Gradle expands the libraries for the requested reactNativeArchitectures into android/build/editor-core-jni (expandEditorCoreLibraries).
 
 The iOS flow needs the corresponding Rust iOS targets and Xcode command-line tools. The Android flow needs cargo-ndk, the corresponding Rust Android targets, and an Android NDK available to cargo-ndk. Native test wrappers stop early with a build:rust:ios or build:rust:android instruction when their required artifacts are missing.
 
