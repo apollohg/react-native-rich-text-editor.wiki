@@ -22,6 +22,7 @@
 - [Collaboration](Collaboration)
 - [External Text Composition](External-Text-Composition)
 - [Custom Atom Nodes](Custom-Atom-Nodes)
+- [Inline Content Nodes](Inline-Content-Nodes)
 - [Schema Customization](Schema-Customization)
 - [Viewer](Viewer)
 - [Production Limits and Errors](Production-Limits-and-Errors)

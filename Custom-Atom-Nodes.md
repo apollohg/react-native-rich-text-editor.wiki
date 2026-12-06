@@ -146,7 +146,7 @@ Updates also create normal undo entries and local commits. On a room handle, the
 
 ### Update failures
 
-Editor update failures and viewer validation/lifecycle failures reject with `AtomUpdateAttrsError`. Errors thrown by an application updater or viewer persistence handler propagate unchanged. `AtomUpdateAttrsError.code` is:
+Editor update failures and viewer validation/lifecycle failures reject with `AtomUpdateAttrsError`, which extends `EditorNodeUpdateError`. [Inline content nodes](Inline-Content-Nodes#update-a-node) reject with `InlineNodeUpdateError`, which shares the same four codes. Errors thrown by an application updater or viewer persistence handler propagate unchanged. `AtomUpdateAttrsError.code` is:
 
 | Code | Meaning |
 | --- | --- |
@@ -284,7 +284,7 @@ Virtualization is opt-in:
 
 ## Current limits
 
-- Atoms are block-level void nodes; inline views and editable custom prose containers are not supported.
+- Atoms are block-level void nodes; inline views and editable custom prose containers are not supported. For styled, pressable inline text that is stored in the document, see [Inline Content Nodes](Inline-Content-Nodes).
 - Components own their visual accessibility and interactive children. Use ordinary React Native controls and meaningful labels.
 - Viewer persistence is controlled by the app; it has no editor history or document mutations.
 

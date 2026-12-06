@@ -223,6 +223,27 @@ const messageSchema = withAtomsSchema(
 
 The image helpers remain `IMAGE_NODE_NAME`, `ImageNodeAttributes`, `imageNodeSpec()`, `withImagesSchema()`, and `buildImageFragmentJson()`. The standard image has required `src` and nullable `alt`, `title`, `width`, and `height` attributes.
 
+## Inline content nodes
+
+A node with `group: 'inline'` and `content: 'text*'` is an inline content node. `role: 'inline'` is inferred from the group, and `isVoid` stays unset. The editor and viewer render it as a styled, pressable box. Insert it with `insertContentJson()`, style it with `theme.inlineNodes`, and keep it identical to the Tiptap `Node.create` declaration so stored documents interoperate.
+
+```ts
+const schema = defineSchema({
+  ...prosemirrorSchemaSpec,
+  nodes: {
+    ...prosemirrorSchemaSpec.nodes,
+    tag: {
+      group: 'inline',
+      content: 'text*',
+      role: 'inline',
+      attrs: { id: { default: null } },
+    },
+  },
+});
+```
+
+See [Inline Content Nodes](Inline-Content-Nodes) for the complete contract. Unlike `mention`, which is a void node, its text is real document content.
+
 ## Build fragments against the active root
 
 `insertContentJson()` accepts a document fragment. For a custom root, resolve its descriptor and reuse it:

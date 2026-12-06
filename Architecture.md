@@ -40,6 +40,8 @@ Native interaction commits update the shared session. JavaScript-driven engine u
 
 Custom atoms cross this boundary as block void nodes. Rust owns their schema, positions, declared attributes, HTML/JSON conversion, transactions, history, and collaboration state. The native editor reserves measured positions in its text layout, while React mounts the registered component as a native child at each position. `updateAttrs()` routes back through a revision-guarded engine command; the component is presentation, not a second document authority. See [Custom Atom Nodes](Custom-Atom-Nodes).
 
+Inline content nodes are non-void inline schema nodes whose text is real document content. Rust owns their storage, which matches Tiptap's `XmlElement` holding `XmlText`, and their positions, transactions, history, and collaboration state. The engine also owns the rendered character sequence: it emits the node's text between a start edge and an end edge, counts both in the position map, and brackets the node's render elements with `inlineNodeStart` and `inlineNodeEnd`. Native code sizes the edge characters to the box's side padding plus border, draws nothing for them, and inserts only the text the engine gives it. Document positions inside a node map to rendered offsets exactly, but a rendered offset never maps back to a position inside the node. Each platform slices the box where the text wraps, and `updateInlineNode()` routes back through a revision-guarded engine command. See [Inline Content Nodes](Inline-Content-Nodes).
+
 ## Rust core and bridge contract
 
 rust/editor-core is the semantic authority. Its schema, model, selection, serialization, transform, render, Yjs engine, collaboration runtime, document API, session registry, and ffi_v2 modules are compiled into the editor-core native library.
@@ -60,7 +62,7 @@ The editor asks Rust for prepared render blocks and state. Platform editor views
 
 RichTextViewer takes a different path. Its Fabric component accepts one HTML or JSON source plus serialized schema/theme/configuration, compiles/prepares native layout, measures against its width, draws the result, and publishes native interactions. The viewer has its own prepared-layout registries and caches; it never binds an editable document handle.
 
-Both editor and viewer can mount registered React atom components. The viewer combines prepared native prose with measured React atom hosts; optional `onUpdateAtomAttrs` proposals let the application update its controlled source. It creates no editable session or undo history. Missing renderers retain the native fallback. See [Custom Atom Nodes](Custom-Atom-Nodes).
+Both editor and viewer can mount registered React atom components. The viewer combines prepared native prose with measured React atom hosts; optional `onUpdateAtomAttrs` proposals let the application update its controlled source. It creates no editable session or undo history. Missing renderers retain the native fallback. See [Custom Atom Nodes](Custom-Atom-Nodes). The viewer compiles inline content nodes into the same start and end elements and reports presses only when `onPressInlineNode` is supplied.
 
 The C++ PreparedProseViewer shadow-node support participates in Fabric measurement, while Android and iOS retain platform-specific layout/drawing/accessibility code. This is why the viewer requires the New Architecture and a finite positive width. See [Viewer](Viewer).
 

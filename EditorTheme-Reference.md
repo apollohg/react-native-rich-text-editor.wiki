@@ -19,6 +19,7 @@ All elements are optional. Every element except the `toolbar` and `table` config
 | `image` | `EditorImageStyle` | Box appearance and `resizeMode`. |
 | `link`, `inlineCode`, `bold`, `italic`, `underline`, `strike` | `EditorInlineStyle` | Typography and `backgroundColor`. |
 | `mention` | `EditorMentionStyle` | Inline typography/background plus borders and padding. |
+| `inlineNodes` | `Record<string, EditorStyleProp<EditorInlineNodeStyle>>` | Box style for each inline content node type, keyed by node name. See [Inline content nodes](#inline-content-nodes). |
 | `placeholder` | `EditorTypographyStyle` | Placeholder typography. |
 | `rules` | `readonly EditorStyleRule[]` | Ancestry-scoped style overrides layered on top of the elements above. |
 | `toolbar` | `EditorToolbarTheme` | Toolbar configuration object; no style arrays. |
@@ -39,6 +40,7 @@ The style keys are semantic element names. They do not declare schema nodes or e
 | `EditorTextStyle` | Typography, box fields, `textAlign`. |
 | `EditorInlineStyle` | Typography, `backgroundColor`; no margin or padding. |
 | `EditorMentionStyle` | Inline fields plus borders and padding; no margins. |
+| `EditorInlineNodeStyle` | Alias of `EditorMentionStyle`, used by `theme.inlineNodes`. |
 | `EditorCheckboxAppearance` | Borders, `backgroundColor`, `checkColor`; also used by `taskCheckbox.checked`. |
 
 The corner keys are `borderTopLeftRadius`, `borderTopRightRadius`, `borderBottomRightRadius`, and `borderBottomLeftRadius`. After array merging, specific edges override axis/all-edge shorthands; specific corners override `borderRadius`.
@@ -128,6 +130,25 @@ Schemes are `decimal`, `lowerAlpha`, `upperAlpha`, `lowerRoman`, and `upperRoman
 Set explicit padding for matching insets across platforms. Border widths add to the chip insets separately. `theme.mention` supports style arrays; addon `theme.node` is a single object.
 
 Suggestion container fields apply to the JavaScript `EditorToolbar`; native keyboard toolbars style rows only. `option.textColor` remains the suggestion-row API even though node text uses `color`. See [Mentions](Mentions).
+
+## Inline content nodes
+
+`theme.inlineNodes` maps a schema node name to an `EditorInlineNodeStyle`, which has the fields of `EditorMentionStyle`. Each entry is a style prop, so arrays are accepted. `EditorStyleSheet.create()` validates every entry and throws with the failing path, such as `inlineNodes.tag.borderRadius`. The viewer uses the same entries.
+
+```ts
+const theme = EditorStyleSheet.create({
+  inlineNodes: {
+    tag: {
+      color: '#124e78',
+      backgroundColor: '#dcefff',
+      borderRadius: 6,
+      paddingHorizontal: 6,
+    },
+  },
+});
+```
+
+A node type without an entry uses `backgroundColor: '#7878801f'`, `borderRadius: 6`, and `paddingHorizontal: 4`, with no border and no vertical padding. Text inherits the surrounding typography. Styling is per node type, not per instance. See [Inline Content Nodes](Inline-Content-Nodes).
 
 ## Toolbar
 

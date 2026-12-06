@@ -99,6 +99,8 @@ List container styles apply independently to bullet, ordered, and task lists. Us
 
 Surfaces and blocks support four border widths/colors, four corner radii, and `solid`, `dashed`, or `dotted` borders. Mention chips also accept full border styling and padding through `theme.mention` or the mentions addon’s `theme.node`. Use `paddingHorizontal` and `paddingVertical` or individual edge values to control the space around the label; `padding: 0` removes the default chip padding. See [Mentions](Mentions#theme-the-editor-flow) for an example and platform defaults. Images support box styling and `contain`, `cover`, or `stretch`; their document dimensions and resizing behavior belong to the image attributes and `allowImageResizing` prop. See [Links and Images](Links-and-Images).
 
+Inline content nodes take the same inline typography, background, border, corner, and padding fields through `theme.inlineNodes`, keyed by node name. The box wraps with the text and grows the lines it occupies when it has vertical padding or borders. See [Inline Content Nodes](Inline-Content-Nodes#style-a-node).
+
 Native font metrics can differ between iOS and Android. Font families must be available in the target app. Justified text is supported on iOS and Android API 26+; Android API 24–25 uses normal paragraph alignment without inter-word justification.
 
 ## Contextual rules by ancestry

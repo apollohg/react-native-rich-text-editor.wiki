@@ -87,6 +87,26 @@ import { createMentionsAddon } from '@apollohg/react-native-rich-text-editor';
 
 The mention addon’s `theme.node` supplies the viewer's base mention style. A `mentionTheme` attribute already stored on an individual mention overrides that base appearance for the mention. If native data sends malformed mention attributes, `onPress` is skipped and `onError` receives non-fatal `INVALID_MENTION_ATTRIBUTES`.
 
+Inline content nodes are actionable only when `onPressInlineNode` is supplied. The callback receives the node type, document position, parsed attributes, and the node's text.
+
+```tsx
+<RichTextViewer
+  contentJSON={content}
+  schema={schema}
+  theme={theme}
+  onPressInlineNode={({ nodeType, docPos, attrs, text }) => {
+    openTag({
+      nodeType,
+      docPos,
+      id: String(attrs.id),
+      text,
+    });
+  }}
+/>
+```
+
+Style the nodes with `theme.inlineNodes`. If native data sends attributes that are not a JSON object, `onPressInlineNode` is skipped and `onError` receives non-fatal `INVALID_INLINE_NODE_ATTRIBUTES`. See [Inline Content Nodes](Inline-Content-Nodes).
+
 ## Images, fonts, and errors
 
 `renderImages` defaults to `true`. Set it to `false` for text-only or low-bandwidth views; image blocks remain part of layout but no image resources are requested. `allowBase64Images` defaults to `false` and controls data-image admission in supported HTML parsing paths. It does not gate JSON image sources; native loading limits still apply to either source. `imageLoadingPolicy` applies bounded fetch, queue, timeout, byte, decode-size, and concurrency rules; [Production Limits and Errors](Production-Limits-and-Errors) lists its defaults and hard ceilings.
@@ -113,7 +133,7 @@ Increment `fontEnvironmentRevision` when the app changes an external font enviro
 
 Prepared layouts are also separated by effective light/dark appearance and accessibility contrast. On iOS, remote image pixels are retained for the visible viewport and refreshed as a direct UIKit or Fabric viewer moves through an ancestor scroll view.
 
-The native accessibility tree follows document and inline order. Headings expose heading traits, images expose their `alt` text, and actionable links and mentions use their shaped local geometry. A replacement layout cannot activate stale interaction targets.
+The native accessibility tree follows document and inline order. Headings expose heading traits, images expose their `alt` text, and actionable links, mentions, and inline content nodes use their shaped local geometry. A replacement layout cannot activate stale interaction targets.
 
 `onError` receives `{ domain, code, message, fatal }`. Fatal errors describe a source/configuration/layout generation that cannot render; replace or correct that input. Non-fatal resource-load errors leave the textual document usable and are appropriate for logging, placeholder UI, or a later rerender. Viewer error events are not document-handle exceptions; handle them through this callback.
 
@@ -154,6 +174,7 @@ The viewer uses the same flat `EditorStyleSheet.create()` theme as the editor. F
 | `atomsInteractive` | `true` | Enable atom controls independently of mutation permission. |
 | `atomViewport` | none | Opt into React atom virtualization. |
 | `onUpdateAtomAttrs` | none | Persist requested atom changes and supply updated content. |
+| `onPressInlineNode` | none | Make inline content nodes actionable and receive their presses. |
 | `collapseTrailingEmptyParagraphs` | `true` | Remove trailing empty paragraphs and collapse an all-empty document. |
 | `enableLinkTaps` | `true` | Permit link interaction when `onPressLink` is also supplied. |
 | `renderImages` | `true` | Enable image resource loading and rendering. |

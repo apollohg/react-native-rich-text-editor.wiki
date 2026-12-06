@@ -36,6 +36,7 @@ All props below are declared by RichTextEditorProps.
 | onRequestImage | (context: ImageRequestContext) => void | Optional | Called by an image item. The host chooses or uploads a source and calls insertImage. |
 | imageLoadingPolicy | EditorImageLoadingPolicy | Optional | Per-view budget for native data-URL and remote image loading. See [Production Limits and Errors](Production-Limits-and-Errors). |
 | allowImageResizing | boolean | true | Shows native resize handles for a selected image. It does not affect insertion or rendering. |
+| onPressInlineNode | (event: RichTextEditorInlineNodePressEvent) => void | Optional | Called when an inline content node is tapped. With a handler, a tap does not move the caret or open the keyboard, and it fires when `editable` is false. See [Inline Content Nodes](Inline-Content-Nodes#handle-presses). |
 | onDocumentChange | (event: NativeEditorDocumentChangeEvent) => void | Optional; 2.2.0+ | Revision/origin notification without content export; excludes initial readiness. |
 | onContentChange | (html: string) => void | Optional | Receives the current HTML after a content change. |
 | onContentChangeJSON | (json: DocumentJSON) => void | Optional | Receives the current ProseMirror JSON after a content change. |
@@ -112,6 +113,7 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 | undo(), redo() | void | Undo or redo one history group. Paste and cut each create a separate undo step. See [Undo and redo](Content-and-State#undo-and-redo). |
 | canUndo(), canRedo() | boolean | Read the current ready history capability. |
 | runTableCommand(command: TableCommand) | Promise<void> | Run a table command against the mounted editor and current selection. Await completion and handle typed rejections. See [Tables Reference](Tables-Reference#commands). |
+| updateInlineNode(event, update) | Promise<void> | Merge `update.attrs` over an inline content node's attributes and replace its text with `update.text`, as one undo step. `event` is the press event, which supplies `docPos`, `nodeType`, and `documentVersion`. Rejects with `InlineNodeUpdateError` and one of `not-applicable`, `stale-revision`, `not-ready`, or `engine-error`. See [Inline Content Nodes](Inline-Content-Nodes#update-a-node). |
 
 NativeEditorDocumentHandle policy can still reject an otherwise valid ref mutation, for example when readOnly is set. See [Production Limits and Errors](Production-Limits-and-Errors).
 
@@ -168,4 +170,5 @@ Link is disabled without a permitted link mark and onRequestLink. Image is disab
 - [Collaboration](Collaboration)
 - [External Text Composition](External-Text-Composition)
 - [Custom Atom Nodes](Custom-Atom-Nodes)
+- [Inline Content Nodes](Inline-Content-Nodes)
 - [Types and Events Reference](Types-and-Events-Reference)

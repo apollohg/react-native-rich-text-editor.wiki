@@ -47,6 +47,20 @@ Render blocks are native implementation payloads carried by the root-exported sn
 
 Most applications use only `defineAtomNode`, `withAtomsSchema`, `AtomComponentProps`, `AtomUpdateAttrsError`, and `RichTextEditor.atoms` / `RichTextViewer.atoms`. See [Custom Atom Nodes](Custom-Atom-Nodes) for the complete lifecycle and persistence contract.
 
+## Inline content nodes
+
+| Export | Contract |
+| --- | --- |
+| InlineNodePressEvent | nodeType: string; docPos: number; attrs: Record<string, unknown>; text: string. Delivered by `RichTextViewer.onPressInlineNode`. |
+| RichTextEditorInlineNodePressEvent | InlineNodePressEvent plus documentVersion: string. Delivered by `RichTextEditor.onPressInlineNode` and passed to `updateInlineNode()`. |
+| InlineNodeUpdate | Optional attrs: Record<string, unknown>, merged over the current attributes, and optional text, which replaces the node's content. |
+| EditorInlineNodeStyle | Alias of EditorMentionStyle; the value type of `theme.inlineNodes` entries. |
+| EditorNodeUpdateError / EditorNodeUpdateErrorCode | Base class and code union for node update rejections: not-applicable, stale-revision, not-ready, or engine-error. `AtomUpdateAttrsError` and `InlineNodeUpdateError` extend it. |
+| InlineNodeUpdateError | Typed `updateInlineNode()` rejection with one EditorNodeUpdateErrorCode. |
+| `INVALID_INLINE_NODE_ATTRIBUTES` | Error code string, not a root export, reported when native inline node attributes are not a JSON object: a non-fatal viewer `onError` event, or an operation-domain document-handle error in the editor. |
+
+See [Inline Content Nodes](Inline-Content-Nodes).
+
 ## Tables
 
 From 2.1.0, root exports include `TableCommand`, `TableCellSelection`, `TableSelectionGeometry`, `TableDirection`, `TableEdge`, `TableHeaderTarget`, `TableCellStep`, `TableRole`, `TableNamingPreset`, `TableNodeNames`, and `TablesSchemaOptions`. `Selection` supports cell rectangles, and `RemoteSelectionDecoration.cellRectangle` carries remote cell positions.
@@ -155,7 +169,7 @@ The editor forwards `onQueryChange` and `onSelect`. It calls `resolveSelectionAt
 
 `EditorStyleSheet.create(styles)` validates and returns the supplied typed element map. Compose styles with nested arrays on each element; normalization resolves them before native rendering. `EditorTheme` accepts the map plus toolbar configuration. These are plain style objects, not React Native registered numeric IDs. Mention-suggestion UI configuration belongs to the mentions addon.
 
-The root exports `EditorStyleProp`, `EditorStyleMap`, and the supported property groups: `EditorTypographyStyle`, `EditorBorderStyle`, `EditorPaddingStyle`, `EditorMarginStyle`, `EditorSurfaceStyle`, `EditorBoxStyle`, `EditorInlineStyle`, `EditorImageStyle`, `EditorListStyle`, `EditorListMarkerStyle`, `EditorCheckboxAppearance`, `EditorTaskCheckboxStyle`, `EditorHorizontalRuleStyle`, and `EditorMentionStyle`. See [EditorTheme Reference](EditorTheme-Reference) for each element's supported fields and inheritance.
+The root exports `EditorStyleProp`, `EditorStyleMap`, and the supported property groups: `EditorTypographyStyle`, `EditorBorderStyle`, `EditorPaddingStyle`, `EditorMarginStyle`, `EditorSurfaceStyle`, `EditorBoxStyle`, `EditorInlineStyle`, `EditorImageStyle`, `EditorListStyle`, `EditorListMarkerStyle`, `EditorCheckboxAppearance`, `EditorTaskCheckboxStyle`, `EditorHorizontalRuleStyle`, `EditorMentionStyle`, and `EditorInlineNodeStyle`. See [EditorTheme Reference](EditorTheme-Reference) for each element's supported fields and inheritance.
 
 ## Where each root export lives
 
@@ -167,6 +181,7 @@ The root exports `EditorStyleProp`, `EditorStyleMap`, and the supported property
 | EditorTheme and all exported theme tokens | [EditorTheme Reference](EditorTheme-Reference) |
 | Document handle, hook, schemas, policies, limits, errors | [Document API Reference](Document-API-Reference) |
 | Custom atom definitions, components, updates, and render helpers | [Custom Atom Nodes](Custom-Atom-Nodes) |
+| Inline content node events, updates, and errors | [Inline Content Nodes](Inline-Content-Nodes) and this page |
 | Shared document state, external text composition, awareness, Yjs controller, transport, mentions | This page |
 
 ## Related pages

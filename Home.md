@@ -25,6 +25,7 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 | Prompt for a URL or pick, upload, and insert an image | [Links and Images](Links-and-Images) |
 | Add tables, edit rows/columns, or set spacing after a table | [Tables](Tables) |
 | Render an interactive application component as a document node | [Custom Atom Nodes](Custom-Atom-Nodes) |
+| Show styled, pressable text chips that live in the document | [Inline Content Nodes](Inline-Content-Nodes) |
 | Display and revise provisional text inside the editor | [External Text Composition](External-Text-Composition) |
 
 ## Advanced integrations
@@ -35,6 +36,7 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 - [Collaboration](Collaboration)
 - [External Text Composition](External-Text-Composition)
 - [Custom Atom Nodes](Custom-Atom-Nodes)
+- [Inline Content Nodes](Inline-Content-Nodes)
 - [Schema Customization](Schema-Customization)
 - [Viewer](Viewer)
 - [Production Limits and Errors](Production-Limits-and-Errors)
