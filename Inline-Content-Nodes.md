@@ -191,6 +191,7 @@ Editor behaviour:
 
 - With a handler, a tap on the node fires the press and does not move the caret or open the keyboard.
 - A double tap fires the press on the first tap and selects the whole node on the second.
+- A long press selects the whole node.
 - Without a handler, a tap places the caret on the nearer side of the node.
 - The press fires when `editable` is `false`.
 - The press works in active and inactive table cells on iOS and Android.
