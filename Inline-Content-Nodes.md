@@ -195,7 +195,7 @@ Editor behaviour:
 - On iOS, selecting the node with a double tap or long press focuses the editor and shows the keyboard, as selecting any text does. QuickType suggestions then replace the whole selected node.
 - Without a handler, a tap places the caret on the nearer side of the node.
 - The press fires when `editable` is `false`.
-- The press works in active and inactive table cells on iOS and Android. The exception is a nested table inside an inactive editor cell: there a tap on the node activates the cell instead of pressing the node. TalkBack and VoiceOver can still press it.
+- The press works in active and inactive table cells on iOS and Android. The exception is a nested table inside an inactive editor cell on Android: there a tap on the node activates the cell instead of pressing the node. TalkBack can still press it.
 
 The hit area is the node's box on each line, padding included.
 
