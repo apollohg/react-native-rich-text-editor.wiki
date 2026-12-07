@@ -192,9 +192,10 @@ Editor behaviour:
 - With a handler, a tap on the node fires the press and does not move the caret or open the keyboard.
 - A double tap fires the press on the first tap and selects the whole node on the second.
 - A long press selects the whole node.
+- On iOS, selecting the node with a double tap or long press focuses the editor and shows the keyboard, as selecting any text does. QuickType suggestions then replace the whole selected node.
 - Without a handler, a tap places the caret on the nearer side of the node.
 - The press fires when `editable` is `false`.
-- The press works in active and inactive table cells on iOS and Android.
+- The press works in active and inactive table cells on iOS and Android. The exception is a nested table inside an inactive editor cell: there a tap on the node activates the cell instead of pressing the node. TalkBack and VoiceOver can still press it.
 
 The hit area is the node's box on each line, padding included.
 
@@ -221,7 +222,7 @@ await editorRef.current?.updateInlineNode(event, {
 | `attrs` | Merged over the node's current attributes. |
 | `text` | Replaces the node's content with one unmarked text node. An empty string empties the node when its content rule allows. |
 
-Both fields are optional. The method reads `docPos`, `nodeType`, and `documentVersion` from the event. The change is one transaction and one undo step, and it reaches collaborators. When the node already holds text, the engine lowers the change as character edits, so a concurrent edit by a Tiptap peer merges.
+Both fields are optional. The method reads `docPos`, `nodeType`, and `documentVersion` from the event. Pass the event to the editor that emitted it: the event does not name its editor, so another editor applies it if its document has the same version and a node of the same type at the same position. The change is one transaction and one undo step, and it reaches collaborators. When the node already holds text, the engine lowers the change as character edits, so a concurrent edit by a Tiptap peer merges.
 
 It returns a promise and rejects with `InlineNodeUpdateError`, which extends `EditorNodeUpdateError`, the base class of `AtomUpdateAttrsError`. The `code` is one of the codes atom updates use:
 
