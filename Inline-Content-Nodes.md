@@ -269,7 +269,9 @@ The node is one piece:
 
 - JSON and Yjs round-trip. In Yjs the node is an `XmlElement` named after the node that holds an `XmlText`, exactly as Tiptap stores it. A Tiptap peer and a mobile peer converge in both directions.
 - Integer attributes round-trip to Tiptap as numbers.
-- HTML round-tripping depends on the HTML rules on each side. Declare `html` on the mobile schema, and write matching `parseHTML` and `renderHTML` in Tiptap. Tiptap's default attribute parsing reads HTML attributes as strings, so parse non-string attributes explicitly in `parseHTML` if the HTML path must preserve their type.
+- HTML round-tripping depends on the HTML rules on each side. Declare `html` on the mobile schema, and write matching `parseHTML` and `renderHTML` in Tiptap.
+- Without `html` on the node spec, HTML export leaves the node out and HTML import does not recognise it.
+- With `html` declared, attributes imported from HTML come back as strings: an `id` of `7` imports as `"7"`. Tiptap's default attribute parsing does the same, and atom attributes behave the same way. Parse non-string attributes in Tiptap's `parseHTML` if the HTML path must preserve their type.
 
 ## Not supported
 
