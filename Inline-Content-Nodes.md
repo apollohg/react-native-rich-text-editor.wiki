@@ -271,7 +271,7 @@ The node is one piece:
 - Integer attributes round-trip to Tiptap as numbers.
 - HTML round-tripping depends on the HTML rules on each side. Declare `html` on the mobile schema, and write matching `parseHTML` and `renderHTML` in Tiptap.
 - Without `html` on the node spec, HTML export leaves the node out and HTML import does not recognise it.
-- With `html` declared, attributes imported from HTML come back as strings: an `id` of `7` imports as `"7"`. Tiptap's default attribute parsing does the same, and atom attributes behave the same way. Parse non-string attributes in Tiptap's `parseHTML` if the HTML path must preserve their type.
+- With `html` declared, attributes imported from HTML come back as strings (an `id` of `7` imports as `"7"`) unless the attribute declares `validate` or `type`, in which case they are typed. See [Typing attributes imported from HTML](Custom-Atom-Nodes#typing-attributes-imported-from-html). Tiptap's default attribute parsing returns strings, so parse non-string attributes in Tiptap's `parseHTML` if the HTML path must preserve their type.
 
 ## Not supported
 

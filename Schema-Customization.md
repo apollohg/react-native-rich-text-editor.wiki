@@ -189,7 +189,8 @@ Each mapped value must be valid for its attribute, so a mapping for `justify` is
 | `NodeSpec` | `name`, `content`, `role`, optional `tableRole`, `group`, `attrs`, `htmlTag`, `html`, `htmlClassMap`, `json`, `isVoid`, `allowUndeclaredAttrs` |
 | `MarkSpec` | `name`, optional `attrs`, `excludes`, `inclusive`, `htmlTag`, `allowUndeclaredAttrs` |
 | `NodeJSONProjection` | Public `type` and optional fixed `attrs` for a compiled native variant. |
-| `AttrSpec` | Optional `default`, `type`, `enum`, `min`, and `max`; omitting `default` makes the attribute required. |
+| `AttrSpec` | Optional `default`, `type`, `validate`, `enum`, `min`, and `max`; omitting `default` makes the attribute required. |
+| `AttrSpec.validate` | ProseMirror type names joined by `\|`, such as `'number\|null'`. Types attributes imported from HTML; see [Typing attributes imported from HTML](Custom-Atom-Nodes#typing-attributes-imported-from-html). |
 
 Attribute types are `string`, `number`, `boolean`, `object`, or `array`. Bounds require a compatible explicit type and apply to numeric values, Unicode string lengths, or array lengths. Enum values must share one JSON type. Constraints validate defaults, imports, and mutation candidates and contribute to the schema fingerprint. For inferred component and fragment types, see [Custom Atom Nodes](Custom-Atom-Nodes).
 

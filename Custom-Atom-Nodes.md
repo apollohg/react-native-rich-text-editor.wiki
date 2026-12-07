@@ -217,7 +217,29 @@ Every declared attribute must have a mapping. Mapping targets must be unique and
 
 Definitions infer component attributes, partial updates and fragment inputs from their declarations. Defaults make insertion attributes optional; attributes without defaults are required. Explicit `AtomComponentProps<A>` and `defineAtomNode<A>` are available for separately declared components. Unconstrained legacy declarations remain supported.
 
-`AttrSpec` accepts optional `type` (`string`, `number`, `boolean`, `object`, `array`), `enum`, `min`, and `max`. Bounds apply to numbers, Unicode string lengths, or array lengths and require an explicit compatible type. Enum values must share one JSON type. Defaults and fragment inputs are checked in JavaScript; Rust validates imported documents and mutation candidates. Objects and arrays must contain finite JSON values. Constraints also apply when importing HTML; explicit types and enums determine coercion.
+`AttrSpec` accepts optional `type` (`string`, `number`, `boolean`, `object`, `array`), `validate`, `enum`, `min`, and `max`. Bounds apply to numbers, Unicode string lengths, or array lengths and require an explicit compatible type. Enum values must share one JSON type. Defaults and fragment inputs are checked in JavaScript; Rust validates imported documents and mutation candidates. Objects and arrays must contain finite JSON values. Constraints also apply when importing HTML; explicit types and enums determine coercion.
+
+### Typing attributes imported from HTML
+
+`validate` takes ProseMirror type names joined by `|`: `string`, `number`, `boolean`, `object` (objects and arrays) and `null`. Only the string form is accepted. A value must match one of the listed types, and `default` is checked against them.
+
+```ts
+attrs: {
+    id: {
+        default: null,
+        validate: 'number|null',
+    },
+},
+```
+
+HTML attributes are text, so import applies these rules to attributes declared with `validate` or `type`:
+
+1. If the declared types accept a string, the text is kept.
+2. Otherwise the text is parsed as a JSON literal, so `7` becomes a number, `true` a boolean and `null` null.
+3. Whole numbers are stored as integers.
+4. Whole numbers beyond ±(2^53−1) and text that fails to parse fall back to the attribute's `default`.
+
+A value that satisfies the declared types but not `enum`, `min` or `max` also falls back to the default. With the `id` above, `id="7"` imports as `7`, and `id="abc"` and `id="9007199254740993"` import as `null`. Attributes without `validate` or `type` import as strings, as before: `7` becomes `"7"`. This applies to HTML import only, not to JSON or Yjs.
 
 Adding constraints changes the schema fingerprint. Coordinate schema changes across collaborating peers and persisted snapshots.
 
