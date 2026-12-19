@@ -34,6 +34,7 @@ All props below are declared by RichTextEditorProps.
 | onToolbarAction | (key: string) => void | Optional | Receives an action item key. Action items are application behavior, not engine commands. |
 | onRequestLink | (context: LinkRequestContext) => void | Optional | Called by a link item. The host collects a URL and calls the captured context method. |
 | onRequestImage | (context: ImageRequestContext) => void | Optional | Called by an image item. The host chooses or uploads a source and calls insertImage. |
+| onRequestTextColor | (context: TextColorRequestContext) => void | Optional; 2.5.0+ | Called by a textColor item in place of its swatch palette. The host presents its own picker and calls the captured context method. |
 | imageLoadingPolicy | EditorImageLoadingPolicy | Optional | Per-view budget for native data-URL and remote image loading. See [Production Limits and Errors](Production-Limits-and-Errors). |
 | allowImageResizing | boolean | true | Shows native resize handles for a selected image. It does not affect insertion or rendering. |
 | onPressInlineNode | (event: RichTextEditorInlineNodePressEvent) => void | Optional | Called when an inline content node is tapped. With a handler, a tap does not move the caret or open the keyboard, and it fires when `editable` is false. See [Inline Content Nodes](Inline-Content-Nodes#handle-presses). |
@@ -133,6 +134,17 @@ External composition updates are provisional and do not mutate the document unti
 
 The package deliberately does not ship a URL modal. See [Links and Images](Links-and-Images) for the host-owned flow.
 
+### TextColorRequestContext
+
+| Field | Meaning |
+| --- | --- |
+| color? | Colour at the selection when the request was issued, as `#rrggbbaa`. Absent when the selection has no colour or mixes colours. |
+| selection | Captured Selection in engine document positions. |
+| setColor(color) | Applies the colour at the editor's current selection. Accepts any colour string React Native accepts; a string that cannot be parsed is ignored. |
+| unsetColor() | Removes the colour at the editor's current selection. |
+
+Without `onRequestTextColor`, a textColor item opens its own swatch palette. See [Toolbar Setup](Toolbar-Setup#text-colour-item).
+
 ### ImageRequestContext
 
 | Field | Meaning |
@@ -158,7 +170,7 @@ Use the remoteSelections from useYjsCollaboration rather than recreating it from
 
 DEFAULT_EDITOR_TOOLBAR_ITEMS is: bold, italic, underline, strike, blockquote; a separator; `bullet_list` and `ordered_list`, indent and outdent, `hard_break`, `horizontal_rule`; a separator; undo and redo. It contains no default link or image button.
 
-Link is disabled without a permitted link mark and onRequestLink. Image is disabled without an insertable image node and onRequestImage. For groups, each child's enabled state is calculated independently; an expand group reveals its action-resolvable children inline and a menu group presents them in a menu. See [Toolbar Setup](Toolbar-Setup) and [EditorToolbar Reference](EditorToolbar-Reference).
+Link is disabled without a permitted link mark and onRequestLink. Image is disabled without an insertable image node and onRequestImage. Text colour is disabled without a permitted textStyle mark, or when it has no swatches and no onRequestTextColor. For groups, each child's enabled state is calculated independently; an expand group reveals its action-resolvable children inline and a menu group presents them in a menu. See [Toolbar Setup](Toolbar-Setup) and [EditorToolbar Reference](EditorToolbar-Reference).
 
 ## Related pages
 

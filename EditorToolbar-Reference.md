@@ -23,6 +23,8 @@ EditorToolbar is the React Native toolbar component for a layout outside RichTex
 | onRunCommand(command) | Optional | Generic command handler. It takes precedence over command fallbacks. |
 | onToolbarAction(key) | Optional | Handler for application action items. |
 | onRequestLink, onRequestImage | Optional | Handlers needed for first-class link and image items. |
+| onSetTextColor(color) | Optional; 2.5.0+ | Required for a textColor item's palette. Receives the chosen colour as `#rrggbbaa`, or null from the default swatch. |
+| onRequestTextColor() | Optional; 2.5.0+ | Replaces the textColor palette: the button calls this handler and the host presents its own picker. |
 | toolbarItems | Optional; DEFAULT_EDITOR_TOOLBAR_ITEMS | Ordered controls to display. |
 | theme | Optional | EditorToolbarTheme chrome overrides. |
 | showTopBorder | Optional; theme value, otherwise true | Controls the standalone toolbar's top separator. |
@@ -39,6 +41,7 @@ EditorToolbarItem is a leaf item, a group, or a separator. A leaf and a group ca
 | mark | mark, label, icon | Toggle an arbitrary schema mark. |
 | link | label, icon | Opens onRequestLink and reflects the link mark state. |
 | image | label, icon | Opens onRequestImage when image insertion is allowed. |
+| textColor | label, icon | 2.5.0+. Opens a swatch palette built from optional `colors` and `defaultLabel`, or calls onRequestTextColor when that handler is set. Active while the selection has a colour. Top-level only. |
 | textAlign | align, label, icon | Set left/center/right or null to restore inherited alignment. |
 | heading | level, label, icon | Toggle h1 through h6. |
 | paragraph | label, icon | Turn the selected blocks into paragraphs. Active while the selection starts in a paragraph, and enabled when active or when `activeState.commands.setParagraph` is true. |
@@ -48,7 +51,9 @@ EditorToolbarItem is a leaf item, a group, or a separator. A leaf and a group ca
 | node | nodeType, label, icon | Insert a schema node. |
 | action | key, label, icon | Invoke application onToolbarAction. Optional isActive and isDisabled control presentation. |
 
-Every leaf may also have `key`, `placement`, and `buttonStyle`. `EditorToolbarGroupChildItem` is exactly `EditorToolbarLeafItem`: groups cannot nest groups or separators.
+Every leaf may also have `key`, `placement`, and `buttonStyle`. `EditorToolbarGroupChildItem` is every `EditorToolbarLeafItem` except `textColor`: groups cannot nest groups, separators, or a text colour item.
+
+`EditorToolbarTextColorSwatch` is `{ color: string; label: string }`. `color` takes any colour string React Native accepts, and `label` is the swatch's accessibility name. On a textColor item, `colors` is a readonly array of swatches and `defaultLabel` adds a final swatch that removes the colour. Swatches with an unparseable colour are dropped. The swatch whose colour equals the selection's colour is selected; the default swatch is never selected, and a selection that mixes colours selects none.
 
 `EditorToolbarGroupItem` has type `group`, a required key, label, icon, items, and optional presentation, disclosure, iconSource, placement, and `buttonStyle` for the group button.
 
@@ -104,7 +109,7 @@ EditorToolbarIcon is serializable so it can cross to the native keyboard toolbar
 | glyph | type: glyph; text: string | Literal glyph fallback. |
 | platform | type: platform; ios?, android?, fallbackText? | iOS uses EditorToolbarSFSymbolIcon (type sfSymbol; name); Android uses EditorToolbarMaterialIcon (type material; name); fallbackText is used when no matching mapping resolves. |
 
-EditorToolbarDefaultIconId values are alignLeft, alignCenter, alignRight, alignReset, bold, italic, underline, strike, link, image, h1, h2, h3, h4, h5, h6, paragraph, blockquote, bulletList, orderedList, indentList, outdentList, lineBreak, horizontalRule, undo, and redo.
+EditorToolbarDefaultIconId values are alignLeft, alignCenter, alignRight, alignReset, bold, italic, underline, strike, link, image, textColor, h1, h2, h3, h4, h5, h6, paragraph, blockquote, bulletList, orderedList, indentList, outdentList, lineBreak, horizontalRule, undo, and redo.
 
 ## Native editor integration
 

@@ -166,7 +166,7 @@ editorRef.current?.setMark('textStyle', { color: '#2563eb' });
 editorRef.current?.unsetMark('textStyle');
 ```
 
-`setMark(markType, attrs)` and `unsetMark(markType)` work with schema marks generally. A range applies the change to selected text; a caret sets the formatting for subsequent typing. Use `activeState.markAttrs.textStyle?.color` to inspect the active colour and `activeState.allowedMarks` to decide whether the mark is available. There is no built-in colour picker: use an application `action` toolbar item and call the ref after choosing a colour. See [Toolbar Setup](Toolbar-Setup#external-focus-preserving-controls) to preserve the selection when using external controls.
+`setMark(markType, attrs)` and `unsetMark(markType)` work with schema marks generally. A range applies the change to selected text; a caret sets the formatting for subsequent typing. Use `activeState.markAttrs.textStyle?.color` to inspect the active colour and `activeState.allowedMarks` to decide whether the mark is available. From 2.5.0, a `textColor` toolbar item provides a swatch palette, or hands off to your own picker through `onRequestTextColor`: see [Toolbar Setup](Toolbar-Setup#text-colour-item). To drive colour from controls outside the toolbar, call the ref directly and see [Toolbar Setup](Toolbar-Setup#external-focus-preserving-controls) to preserve the selection.
 
 Accepted colour strings include CSS named colours, `transparent`, 3/4/6/8-digit hex, and numeric-channel `rgb()`/`rgba()` forms. Values are canonicalised to lowercase `#rrggbbaa`, including alpha. Percentage RGB channels, HSL, CSS variables, and `currentColor` are not supported. Invalid colour values in document mutations are rejected.
 

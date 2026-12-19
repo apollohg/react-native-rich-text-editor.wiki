@@ -166,6 +166,79 @@ const toolbarItems: readonly EditorToolbarItem[] = [
 
 See [Links and Images](Links-and-Images) for a request-context walkthrough, schema requirements, image policy, and a real host-flow pattern.
 
+## Text colour item
+
+From 2.5.0, a `textColor` item opens a palette of swatches and applies the `textStyle` colour to the selection. It works on the React toolbar and on both native keyboard toolbars, and the keyboard stays open while the palette is showing.
+
+```tsx
+const toolbarItems: readonly EditorToolbarItem[] = [
+  {
+    type: 'textColor',
+    label: 'Text colour',
+    icon: {
+      type: 'default',
+      id: 'textColor',
+    },
+    colors: [
+      {
+        color: '#e53935',
+        label: 'Red',
+      },
+      {
+        color: '#1e88e5',
+        label: 'Blue',
+      },
+    ],
+    defaultLabel: 'Default',
+  },
+];
+```
+
+Each entry in `colors` needs a `label`: it is the swatch's accessibility name. `color` accepts any colour string React Native accepts, such as `'#e53935'`, `'rgb(229, 57, 53)'` or `'red'`, and an entry whose colour cannot be parsed is left out. `defaultLabel` adds a final swatch that removes the colour, so the text follows the theme again.
+
+The button is active while the selection has a colour, and the swatch with that colour is shown as selected. A colour that is not in `colors` keeps the button active with no swatch selected. A selection that mixes colours reports no colour, so the button is not active and no swatch is selected. Choosing a swatch applies it and closes the palette.
+
+A `textColor` item is a top-level item: it cannot be placed inside a group. It is disabled when the `textStyle` mark is not allowed at the selection, or when it has neither `colors` nor `defaultLabel`. With `onRequestTextColor`, it is also disabled while the editor is not editable.
+
+On iOS 17 and later the keyboard toolbar shows the swatches as a palette row. iOS 16 lists them as menu rows, each with its colour and label.
+
+### Presenting your own colour picker
+
+Pass `onRequestTextColor` to replace the palette with your own UI. The button then calls the handler, and `colors` and `defaultLabel` are not used.
+
+```tsx
+<RichTextEditor
+  documentHandle={documentHandle}
+  toolbarItems={toolbarItems}
+  onRequestTextColor={(context) => {
+    openColourSheet({
+      current: context.color,
+      onPick: context.setColor,
+      onClear: context.unsetColor,
+    });
+  }}
+/>;
+```
+
+`context.color` is the selection's colour in `#rrggbbaa` form, or `undefined` when it has none. See [RichTextEditor Reference](RichTextEditor-Reference#textcolorrequestcontext) for the full context.
+
+With a standalone `EditorToolbar`, supply `onSetTextColor` so the palette can apply its choice. It receives the colour in `#rrggbbaa` form, or `null` from the default swatch:
+
+```tsx
+<EditorToolbar
+  activeState={activeState}
+  historyState={historyState}
+  toolbarItems={toolbarItems}
+  onSetTextColor={(color) => {
+    if (color === null) {
+      editorRef.current?.unsetMark('textStyle');
+    } else {
+      editorRef.current?.setMark('textStyle', { color });
+    }
+  }}
+/>;
+```
+
 ## Standalone toolbar
 
 Use `EditorToolbar` when you own the layout. It receives editor state through callbacks and sends commands to the mounted editor ref.
