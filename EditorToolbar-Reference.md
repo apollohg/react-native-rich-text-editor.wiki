@@ -41,7 +41,7 @@ EditorToolbarItem is a leaf item, a group, or a separator. A leaf and a group ca
 | mark | mark, label, icon | Toggle an arbitrary schema mark. |
 | link | label, icon | Opens onRequestLink and reflects the link mark state. |
 | image | label, icon | Opens onRequestImage when image insertion is allowed. |
-| textColor | label, icon | 2.5.0+. Opens a swatch palette built from optional `colors` and `defaultLabel`, or calls onRequestTextColor when that handler is set. Active while the selection has a colour. Top-level only. |
+| textColor | label, icon | 2.5.0+. Opens a swatch palette built from optional `colors` and `defaultLabel`, or calls onRequestTextColor when that handler is set. Active while the selection has a colour. Requires `activeState.commands.setTextColor`. Top-level only. |
 | textAlign | align, label, icon | Set left/center/right, justify (2.5.0+), or null to restore inherited alignment. Justify is enabled by `activeState.commands.setTextAlignJustify`. |
 | heading | level, label, icon | Toggle h1 through h6. |
 | paragraph | label, icon | Turn the selected blocks into paragraphs. Active while the selection starts in a paragraph, and enabled when active or when `activeState.commands.setParagraph` is true. |
@@ -49,7 +49,7 @@ EditorToolbarItem is a leaf item, a group, or a separator. A leaf and a group ca
 | list | listType, label, icon | Toggle a snake_case or legacy camelCase bullet/ordered list. |
 | command | command, label, icon | Run indentList, outdentList, undo, or redo. |
 | node | nodeType, label, icon | Insert a schema node. |
-| action | key, label, icon | Invoke application onToolbarAction. Optional isActive and isDisabled control presentation. |
+| action | key, label, icon | Invoke application onToolbarAction. Optional `isActive` and `isDisabled` control presentation. From 2.5.0, [`activeWhen`](Toolbar-Setup#follow-the-selection-in-a-custom-action) binds the active state to a mark attribute and overrides `isActive`. |
 
 Every leaf may also have `key`, `placement`, and `buttonStyle`. `EditorToolbarGroupChildItem` is every `EditorToolbarLeafItem` except `textColor`: groups cannot nest groups, separators, or a text colour item.
 

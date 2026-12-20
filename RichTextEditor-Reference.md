@@ -92,6 +92,7 @@ Pass a React ref typed as RichTextEditorRef. Ref methods target the mounted edit
 | supportsExternalTextComposition() | boolean | Whether the mounted and bound native editor supports external text composition. |
 | beginExternalTextComposition(options?) | Promise<ExternalTextCompositionSession> | Begin provisional text composition at the current text selection. |
 | toggleMark(markType) | void | Toggle a schema mark, such as bold. |
+| setTextColor(color) | void | From 2.5.0, set a React Native colour string or pass `null` to clear it. Preserves other `textStyle` attributes. |
 | setMark(markType, attrs), unsetMark(markType) | void | Apply/update a schema mark with attributes or remove it; available from 2.2.0. |
 | setTextAlign(align), unsetTextAlign() | void | Set paragraph/heading alignment or restore theme inheritance; available from 2.2.0. |
 | setLink(href), unsetLink() | void | Apply or remove the link mark on the current selection. |
@@ -170,7 +171,7 @@ Use the remoteSelections from useYjsCollaboration rather than recreating it from
 
 DEFAULT_EDITOR_TOOLBAR_ITEMS is: bold, italic, underline, strike, align left, align center, align right, justify (from 2.5.0), blockquote; a separator; `bullet_list` and `ordered_list`, indent and outdent, `hard_break`, `horizontal_rule`; a separator; undo and redo. It contains no default link or image button.
 
-Link is disabled without a permitted link mark and onRequestLink. Image is disabled without an insertable image node and onRequestImage. Text colour is disabled without a permitted textStyle mark, or when it has no swatches and no onRequestTextColor. For groups, each child's enabled state is calculated independently; an expand group reveals its action-resolvable children inline and a menu group presents them in a menu. See [Toolbar Setup](Toolbar-Setup) and [EditorToolbar Reference](EditorToolbar-Reference).
+Link is disabled without a permitted link mark and onRequestLink. Image is disabled without an insertable image node and onRequestImage. Text colour requires `activeState.commands.setTextColor` and either a swatch or `onRequestTextColor`. For groups, each child's enabled state is calculated independently; an expand group reveals its action-resolvable children inline and a menu group presents them in a menu. See [Toolbar Setup](Toolbar-Setup) and [EditorToolbar Reference](EditorToolbar-Reference).
 
 ## Related pages
 

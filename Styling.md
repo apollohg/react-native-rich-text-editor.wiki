@@ -162,13 +162,15 @@ Headings receive default typography even when no theme is supplied: h1–h6 use 
 Both built-in schemas include the `textStyle` mark with a nullable `color` attribute. Use the editor ref to apply or remove it at the current selection:
 
 ```ts
-editorRef.current?.setMark('textStyle', { color: '#2563eb' });
-editorRef.current?.unsetMark('textStyle');
+editorRef.current?.setTextColor('#2563eb');
+editorRef.current?.setTextColor(null);
 ```
 
-`setMark(markType, attrs)` and `unsetMark(markType)` work with schema marks generally. A range applies the change to selected text; a caret sets the formatting for subsequent typing. Use `activeState.markAttrs.textStyle?.color` to inspect the active colour and `activeState.allowedMarks` to decide whether the mark is available. From 2.5.0, a `textColor` toolbar item provides a swatch palette, or hands off to your own picker through `onRequestTextColor`: see [Toolbar Setup](Toolbar-Setup#text-colour-item). To drive colour from controls outside the toolbar, call the ref directly and see [Toolbar Setup](Toolbar-Setup#external-focus-preserving-controls) to preserve the selection.
+From 2.5.0, `setTextColor` changes only the colour and preserves other `textStyle` attributes. It accepts React Native colour strings and ignores unparseable strings. With a caret, it changes the colour for subsequent typing. Use `activeState.markAttrs.textStyle?.color` to read the active colour and `activeState.commands.setTextColor` to check availability. The generic `setMark` and `unsetMark` methods replace or remove the entire mark.
 
-Accepted colour strings include CSS named colours, `transparent`, 3/4/6/8-digit hex, and numeric-channel `rgb()`/`rgba()` forms. Values are canonicalised to lowercase `#rrggbbaa`, including alpha. Percentage RGB channels, HSL, CSS variables, and `currentColor` are not supported. Invalid colour values in document mutations are rejected.
+See [Toolbar Setup](Toolbar-Setup#text-colour-item) for the built-in palette and custom picker, or [external controls](Toolbar-Setup#external-focus-preserving-controls) to preserve the selection when using your own buttons.
+
+For direct document mutations, accepted colour strings include CSS named colours, `transparent`, 3/4/6/8-digit hex, and numeric-channel `rgb()`/`rgba()` forms. Values are canonicalised to lowercase `#rrggbbaa`, including alpha. Percentage RGB channels, HSL, CSS variables, and `currentColor` are not supported. Invalid colour values in document mutations are rejected.
 
 ```json
 {

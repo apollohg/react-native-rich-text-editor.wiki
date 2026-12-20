@@ -23,7 +23,7 @@ import {
 />;
 ```
 
-The default list supplies bold, italic, underline, strike, blockquote, bullet and ordered lists, list indent/outdent, line break, horizontal rule, undo, and redo. A button only enables when the active schema and selection allow its operation.
+The default list supplies bold, italic, underline, strike, paragraph alignment, blockquote, bullet and ordered lists, list indent/outdent, line break, horizontal rule, undo, and redo. A button only enables when the active schema and selection allow its operation.
 
 `toolbarPlacement="keyboard"` is the default: it is a native iOS keyboard accessory or Android above-keyboard toolbar. `toolbarPlacement="inline"` renders a React toolbar below the editor and remains visible with the keyboard closed.
 
@@ -34,6 +34,8 @@ The default list supplies bold, italic, underline, strike, blockquote, bullet an
   containerStyle={{ gap: 8 }}
 />
 ```
+
+On Android the editor reserves the space covered by the keyboard toolbar. A fixed editor scrolls internally. An auto-growing editor includes the clearance in its measured height so its parent can scroll the last line above the toolbar. Remove any fixed spacer you added for that overlap. The app still positions independent floating controls outside the editor.
 
 For a toolbar within a `ScrollView`, `FlatList`, or other keyboard-aware parent, preserve toolbar taps while the keyboard is open. Composer-style screens normally use `keyboardShouldPersistTaps="always"` on that parent.
 
@@ -144,6 +146,22 @@ const toolbarItems: readonly EditorToolbarItem[] = [
 
 The `paragraph` item turns every selected heading or code block back into a paragraph, so a text-style menu does not need to track the active heading level. It shows as active while the selection starts in a paragraph. The same command is available as `setParagraph()` on the editor ref.
 
+### Follow the selection in a custom action
+
+From 2.5.0, an action can use `activeWhen` to match an attribute in `activeState.markAttrs`. For example, this menu entry is selected when the caret is in red text. Use the canonical colour from the editor, including the alpha channel.
+
+```tsx
+const redAction: EditorToolbarGroupChildItem = {
+  type: 'action',
+  key: 'red',
+  label: 'Red',
+  icon: { type: 'glyph', text: 'R' },
+  activeWhen: { mark: 'textStyle', attribute: 'color', value: '#ff0000ff' },
+};
+```
+
+Handle the `red` key in `onToolbarAction` with `editorRef.current?.setTextColor('red')`. The toolbar updates the selection indicator automatically. The binding takes precedence over `isActive`. Values must match exactly, and `null` matches only an explicitly present null attribute.
+
 ## Link and image items
 
 The package deliberately does not provide a URL modal, media-library permission flow, upload client, or image picker. Add the item, render your own UI in the request callback, then call the supplied context method.
@@ -198,7 +216,7 @@ Each entry in `colors` needs a `label`: it is the swatch's accessibility name. `
 
 The button is active while the selection has a colour, and the swatch with that colour is shown as selected. A colour that is not in `colors` keeps the button active with no swatch selected. A selection that mixes colours reports no colour, so the button is not active and no swatch is selected. Choosing a swatch applies it and closes the palette.
 
-A `textColor` item is a top-level item: it cannot be placed inside a group. It is disabled when the `textStyle` mark is not allowed at the selection, or when it has neither `colors` nor `defaultLabel`. With `onRequestTextColor`, it is also disabled while the editor is not editable.
+A `textColor` item is a top-level item: it cannot be placed inside a group. The editor enables it when `activeState.commands.setTextColor` is true and the item has a valid swatch, a `defaultLabel`, or an `onRequestTextColor` handler. The schema must declare `textStyle.color`. Setting or clearing the colour preserves other attributes on each selected run.
 
 On iOS 17 and later the keyboard toolbar shows the swatches as a palette row. iOS 16 lists them as menu rows, each with its colour and label.
 
@@ -229,13 +247,13 @@ With a standalone `EditorToolbar`, supply `onSetTextColor` so the palette can ap
   activeState={activeState}
   historyState={historyState}
   toolbarItems={toolbarItems}
-  onSetTextColor={(color) => {
-    if (color === null) {
-      editorRef.current?.unsetMark('textStyle');
-    } else {
-      editorRef.current?.setMark('textStyle', { color });
-    }
-  }}
+  onToggleBold={() => editorRef.current?.toggleMark('bold')}
+  onToggleItalic={() => editorRef.current?.toggleMark('italic')}
+  onToggleUnderline={() => editorRef.current?.toggleMark('underline')}
+  onToggleStrike={() => editorRef.current?.toggleMark('strike')}
+  onUndo={() => editorRef.current?.undo()}
+  onRedo={() => editorRef.current?.redo()}
+  onSetTextColor={(color) => editorRef.current?.setTextColor(color)}
 />;
 ```
 
