@@ -197,13 +197,13 @@ editorRef.current?.setTextAlign('center');
 editorRef.current?.unsetTextAlign();
 ```
 
-The exported `TextAlign` type is `'left' | 'center' | 'right'`. Commands apply to eligible paragraphs and headings at the caret or across the selection, including those inside lists, blockquotes, and table cells. They do not align a table itself, change its direction, or apply to code blocks and atoms. Changes participate in undo/redo and collaboration.
+The exported `TextAlign` type is `'left' | 'center' | 'right' | 'justify'`; `justify` is available from 2.5.0. Commands apply to eligible paragraphs and headings at the caret or across the selection, including those inside lists, blockquotes, and table cells. They do not align a table itself, change its direction, or apply to code blocks and atoms. Changes participate in undo/redo and collaboration.
 
 Paragraph and heading JSON stores `attrs.textAlign`; its default is `null`. Explicit document alignment overrides the theme. `unsetTextAlign()` resets the attribute to `null` so the theme takes effect again. HTML uses `text-align`, or classes when the schema declares an `htmlClassMap` (see [Attribute classes](Schema-Customization#attribute-classes)); Markdown uses HTML fallback for explicitly aligned blocks, while inherited alignment retains ordinary paragraph/heading Markdown.
 
-`activeState.textAlign` reports an explicit alignment, `null` for inherited/no eligible alignment, or `'mixed'` when eligible selected blocks differ. This is stored document state, not the final visual alignment after theme resolution. `activeState.commands.setTextAlign` indicates whether alignment is available.
+`activeState.textAlign` reports an explicit alignment, `null` for inherited/no eligible alignment, or `'mixed'` when eligible selected blocks differ. This is stored document state, not the final visual alignment after theme resolution. `activeState.commands.setTextAlign` indicates whether alignment is available, and `activeState.commands.setTextAlignJustify` whether the selection accepts `justify`.
 
-Add controls explicitly; the default toolbar has no alignment buttons:
+The default toolbar has a button for each alignment, with Justify from 2.5.0. A custom toolbar adds them explicitly:
 
 ```ts
 import { type EditorToolbarItem } from '@apollohg/react-native-rich-text-editor';
@@ -212,6 +212,7 @@ const alignmentItems: readonly EditorToolbarItem[] = [
     { type: 'textAlign', align: 'left', label: 'Align left', icon: { type: 'default', id: 'alignLeft' } },
     { type: 'textAlign', align: 'center', label: 'Align centre', icon: { type: 'default', id: 'alignCenter' } },
     { type: 'textAlign', align: 'right', label: 'Align right', icon: { type: 'default', id: 'alignRight' } },
+    { type: 'textAlign', align: 'justify', label: 'Justify', icon: { type: 'default', id: 'alignJustify' } },
     { type: 'textAlign', align: null, label: 'Reset alignment', icon: { type: 'default', id: 'alignReset' } },
 ];
 ```
@@ -225,4 +226,4 @@ onSetTextAlign={(align) => {
 }}
 ```
 
-Custom paragraph/heading declarations must include `textAlign: { default: null, enum: [null, 'left', 'center', 'right'] }` in their attributes and retain paragraph/heading semantics and HTML mapping. For projected headings, keep `level` as well. A generic block attribute with the same name does not make arbitrary nodes alignable. Persisted `justify` is rejected; theme justification remains available independently.
+Custom paragraph/heading declarations must include `textAlign: { default: null, enum: [null, 'left', 'center', 'right', 'justify'] }` in their attributes and retain paragraph/heading semantics and HTML mapping. For projected headings, keep `level` as well. A generic block attribute with the same name does not make arbitrary nodes alignable. From 2.5.0, `justify` is optional there: a schema that lists only `left`, `center` and `right` keeps those three, disables Justify toolbar items, ignores justified alignment in imported HTML, and rejects JSON that contains it. Adding `justify` to the list changes that schema's fingerprint. Saved and theme justification both need Android API 26+; on API 24–25 the text keeps its normal alignment.

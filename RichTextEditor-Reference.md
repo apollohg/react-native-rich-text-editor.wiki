@@ -168,7 +168,7 @@ Use the remoteSelections from useYjsCollaboration rather than recreating it from
 
 ## Toolbar behavior
 
-DEFAULT_EDITOR_TOOLBAR_ITEMS is: bold, italic, underline, strike, blockquote; a separator; `bullet_list` and `ordered_list`, indent and outdent, `hard_break`, `horizontal_rule`; a separator; undo and redo. It contains no default link or image button.
+DEFAULT_EDITOR_TOOLBAR_ITEMS is: bold, italic, underline, strike, align left, align center, align right, justify (from 2.5.0), blockquote; a separator; `bullet_list` and `ordered_list`, indent and outdent, `hard_break`, `horizontal_rule`; a separator; undo and redo. It contains no default link or image button.
 
 Link is disabled without a permitted link mark and onRequestLink. Image is disabled without an insertable image node and onRequestImage. Text colour is disabled without a permitted textStyle mark, or when it has no swatches and no onRequestTextColor. For groups, each child's enabled state is calculated independently; an expand group reveals its action-resolvable children inline and a menu group presents them in a menu. See [Toolbar Setup](Toolbar-Setup) and [EditorToolbar Reference](EditorToolbar-Reference).
 

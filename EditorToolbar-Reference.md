@@ -42,7 +42,7 @@ EditorToolbarItem is a leaf item, a group, or a separator. A leaf and a group ca
 | link | label, icon | Opens onRequestLink and reflects the link mark state. |
 | image | label, icon | Opens onRequestImage when image insertion is allowed. |
 | textColor | label, icon | 2.5.0+. Opens a swatch palette built from optional `colors` and `defaultLabel`, or calls onRequestTextColor when that handler is set. Active while the selection has a colour. Top-level only. |
-| textAlign | align, label, icon | Set left/center/right or null to restore inherited alignment. |
+| textAlign | align, label, icon | Set left/center/right, justify (2.5.0+), or null to restore inherited alignment. Justify is enabled by `activeState.commands.setTextAlignJustify`. |
 | heading | level, label, icon | Toggle h1 through h6. |
 | paragraph | label, icon | Turn the selected blocks into paragraphs. Active while the selection starts in a paragraph, and enabled when active or when `activeState.commands.setParagraph` is true. |
 | blockquote | label, icon | Toggle blockquote. |
@@ -75,7 +75,7 @@ On iOS, menu groups use a vertical menu anchored to the group button. Pressing t
 | EditorToolbarListType | bullet_list, ordered_list, bulletList, orderedList |
 | EditorToolbarHeadingLevel | 1, 2, 3, 4, 5, 6 |
 | EditorToolbarCommand | indentList, outdentList, undo, redo |
-| DEFAULT_EDITOR_TOOLBAR_ITEMS | bold, italic, underline, strike, blockquote; separator; bullet_list, ordered_list, indentList, outdentList, hard_break, horizontal_rule; separator; undo, redo |
+| DEFAULT_EDITOR_TOOLBAR_ITEMS | bold, italic, underline, strike, align left, align center, align right, justify (2.5.0+), blockquote; separator; bullet_list, ordered_list, indentList, outdentList, hard_break, horizontal_rule; separator; undo, redo |
 
 `DEFAULT_EDITOR_TOOLBAR_ITEMS` is readonly, targets `defaultSchema`'s snake_case node names, and contains no link, image, or heading items. The camelCase list union values remain available with `tiptapCompatibleSchema`; custom node items always use the exact schema node name.
 
@@ -109,7 +109,7 @@ EditorToolbarIcon is serializable so it can cross to the native keyboard toolbar
 | glyph | type: glyph; text: string | Literal glyph fallback. |
 | platform | type: platform; ios?, android?, fallbackText? | iOS uses EditorToolbarSFSymbolIcon (type sfSymbol; name); Android uses EditorToolbarMaterialIcon (type material; name); fallbackText is used when no matching mapping resolves. |
 
-EditorToolbarDefaultIconId values are alignLeft, alignCenter, alignRight, alignReset, bold, italic, underline, strike, link, image, textColor, h1, h2, h3, h4, h5, h6, paragraph, blockquote, bulletList, orderedList, indentList, outdentList, lineBreak, horizontalRule, undo, and redo.
+EditorToolbarDefaultIconId values are alignLeft, alignCenter, alignRight, alignJustify (2.5.0+), alignReset, bold, italic, underline, strike, link, image, textColor, h1, h2, h3, h4, h5, h6, paragraph, blockquote, bulletList, orderedList, indentList, outdentList, lineBreak, horizontalRule, undo, and redo.
 
 ## Native editor integration
 

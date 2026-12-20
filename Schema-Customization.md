@@ -154,6 +154,7 @@ const quillAlignment = {
     left: 'ql-align-left',
     center: 'ql-align-center',
     right: 'ql-align-right',
+    justify: 'ql-align-justify',
   },
 };
 
@@ -177,7 +178,7 @@ On import, an element with a mapped class gets that attribute value, so `<p clas
 
 On export, a value with a mapped class is written as that class instead of its usual HTML form, so the content goes back to the other editor unchanged. A value without a mapping is written as before; for example, an unmapped alignment is still written as `style="text-align:…"`. Markdown export uses the same rules wherever it falls back to HTML.
 
-Each mapped value must be valid for its attribute, so a mapping for `justify` is rejected because persisted alignment supports only `left`, `center`, and `right`. Class names must be non-empty, contain no whitespace, and be unique within the node. A node that already uses the `class` attribute, as a declared attribute or in its `html` rules, cannot also declare `htmlClassMap`. A schema that breaks these rules fails to load. The map changes only HTML import and export, not documents, so it does not affect the schema fingerprint.
+Each mapped value must be valid for its attribute. A `justify` mapping needs 2.5.0 or later and a `textAlign` attribute whose `enum` includes `justify`, as in both built-in schemas. Class names must be non-empty, contain no whitespace, and be unique within the node. A node that already uses the `class` attribute, as a declared attribute or in its `html` rules, cannot also declare `htmlClassMap`. A schema that breaks these rules fails to load. The map changes only HTML import and export, not documents, so it does not affect the schema fingerprint.
 
 ## Compiled schema types
 
@@ -285,4 +286,4 @@ For handle construction and schema exports, see [Document API Reference](Documen
 
 From 2.2.0, `SchemaMarkSpec` and compiled `MarkSpec` accept `inclusive?: boolean` (default true). It controls whether typing at a mark's edge inherits the mark. Both built-in schemas set `link.inclusive` to false, so typing after a link does not extend it. Typing inside the link still inherits it; explicit mark commands can set formatting for new input. Custom marks retain inclusive behaviour unless configured otherwise. Inclusivity participates in schema identity.
 
-The presets also now include `textStyle` with `color: { default: null }` and `textAlign: { default: null, enum: [null, 'left', 'center', 'right'] }` on paragraphs and headings. These change the preset fingerprints. Existing custom schemas need explicit declarations to support the new formatting. See [Text Colour and Alignment](Styling#text-colour) and [schema compatibility across clients](Collaboration#schema-compatibility-across-clients).
+The presets also now include `textStyle` with `color: { default: null }` and `textAlign: { default: null, enum: [null, 'left', 'center', 'right', 'justify'] }` on paragraphs and headings. These change the preset fingerprints; `justify` was added in 2.5.0 and changes them again. Existing custom schemas need explicit declarations to support the new formatting. See [Text Colour and Alignment](Styling#text-colour) and [schema compatibility across clients](Collaboration#schema-compatibility-across-clients).

@@ -19,7 +19,7 @@ This is the lookup page for package-root shared state, custom atom, collaboratio
 
 Render blocks are native implementation payloads carried by the root-exported snapshot and patch types. They are not a React component tree or a second document format. Use DocumentJSON for persistence and editor/viewer content.
 
-`TextAlign` is `'left' | 'center' | 'right'`. `NativeEditorDocumentChangeEvent` contains `documentRevision: string` and `origin: NativeEditorDocumentOrigin` (`nativeView`, `jsApi`, `remoteCollaboration`, `history`, `restore`, or `import`). See [Content and State](Content-and-State#lightweight-document-notifications).
+`TextAlign` is `'left' | 'center' | 'right' | 'justify'`; `justify` is available from 2.5.0. `NativeEditorDocumentChangeEvent` contains `documentRevision: string` and `origin: NativeEditorDocumentOrigin` (`nativeView`, `jsApi`, `remoteCollaboration`, `history`, `restore`, or `import`). See [Content and State](Content-and-State#lightweight-document-notifications).
 
 `MarkdownFlavor` is `'commonmark' | 'gfm'`; `MarkdownExportOptions` has an optional `flavor` field. The default is CommonMark. See [Markdown export](Content-and-State#markdown-export).
 

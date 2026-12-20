@@ -55,7 +55,7 @@ The corner keys are `borderTopLeftRadius`, `borderTopRightRadius`, `borderBottom
 | `borderStyle` | `solid`, `dashed`, `dotted`. |
 | `image.resizeMode` | `contain`, `cover`, `stretch`; native default is `contain`. |
 
-From 2.2.0, persisted paragraph/heading `textAlign` overrides theme alignment until reset to null. Document commands accept only `left`, `center`, and `right`; theme-only `auto` and `justify` are not persisted alignment values. Similarly, `textStyle.color` overrides inherited text colour. See [Text Colour and Alignment](Styling#text-colour).
+From 2.2.0, persisted paragraph/heading `textAlign` overrides theme alignment until reset to null. Document commands accept `left`, `center`, `right`, and, from 2.5.0, `justify`; theme-only `auto` is not a persisted alignment value. Similarly, `textStyle.color` overrides inherited text colour. See [Text Colour and Alignment](Styling#text-colour).
 
 Colors must be strings recognized by React Native's color processing, such as `#2563eb`, `rgba(37, 99, 235, 0.2)`, or `transparent`. Dynamic color objects and numeric colors are not accepted. Numbers must be finite. `fontSize`, `lineHeight`, checkbox `size`, and marker `scale` must be positive. Margins and `letterSpacing` may be negative; other numeric fields must be nonnegative. Undefined property values are omitted. Unknown elements/properties, invalid enums/colors/numbers, and cyclic arrays throw `TypeError` rather than being silently ignored.
 
