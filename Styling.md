@@ -5,7 +5,7 @@ The API uses named, typed document styles. React Native `style` and `containerSt
 ## Create a document theme
 
 ```tsx
-import { EditorStyleSheet, RichTextEditor } from '@apollohg/react-native-rich-text-editor';
+import { EditorStyleSheet, RichTextEditor, useRichTextEditor } from '@apollohg/react-native-rich-text-editor';
 
 const theme = EditorStyleSheet.create({
     content: {
@@ -28,15 +28,21 @@ const theme = EditorStyleSheet.create({
     placeholder: { color: '#9ca3af', fontStyle: 'italic' },
 });
 
-<RichTextEditor
-    documentHandle={documentHandle}
-    style={{ minHeight: 240 }}
-    containerStyle={{ marginHorizontal: 16 }}
-    theme={theme}
-/>;
+export function StyledEditor() {
+    const editor = useRichTextEditor();
+
+    return (
+        <RichTextEditor
+            editor={editor}
+            style={{ minHeight: 240 }}
+            containerStyle={{ marginHorizontal: 16 }}
+            theme={theme}
+        />
+    );
+}
 ```
 
-`documentHandle` is the long-lived handle created in [Getting Started](Getting-Started). Pass the same theme to `RichTextViewer` for matching document presentation.
+Pass the same theme to `RichTextViewer` for matching document presentation.
 
 The style names are document elements, not arbitrary stylesheet names or schema node declarations. Styling an element does not add it to your schema. Use `content.padding` for the native content inset, and `text` for base typography. Block styles such as `paragraph`, `h1`, and `codeBlock` add typography, alignment, padding, margins, backgrounds, and borders.
 

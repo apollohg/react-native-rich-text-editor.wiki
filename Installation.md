@@ -7,7 +7,6 @@ React Native Rich Text Editor contains native iOS and Android code built with Ex
 - Expo 52 or later
 - React Native 0.76 or later
 - React 18 or later
-- `@expo/vector-icons` 14 or later
 
 The checked-in example is currently validated with Expo SDK 57, React Native 0.86, and React 19.2.3; these are example/validation versions, not published minimum versions. The package supports iOS 16.4+ and Android 7+ (API 24). `RichTextViewer` is New Architecture-only.
 
@@ -23,11 +22,10 @@ The Expo config plugin does not enable the New Architecture. It only adds the JN
 
 ## Expo app
 
-Install the package and its icon peer:
+Install the editor. Default toolbar icons are bundled. See [Custom icons](Toolbar-Setup#custom-icons) to use your own artwork.
 
 ```sh
 npm install @apollohg/react-native-rich-text-editor
-npx expo install @expo/vector-icons
 ```
 
 Add the config plugin to the Expo configuration:
@@ -51,9 +49,13 @@ npx expo run:android
 
 Run `expo prebuild` again after adding or upgrading this package, changing the plugin configuration, or changing native dependencies. Build the app on a simulator, device, or CI development/release build; Expo Go cannot load the module.
 
+### iOS build system
+
+On iOS, Expo SDK 59 supports both Swift Package Manager and CocoaPods. Install the editor and optional code-highlighting package through npm as usual. Expo autolinks them with the app's selected build system. To opt an existing Expo project into SwiftPM, set `expo.ios.useCocoaPods` to `false` before regenerating the native project.
+
 ## Existing bare React Native app
 
-First configure Expo Modules in the host application, then use the same package installation, Expo config plugin, native regeneration, and platform rebuild steps above. The package must share the app's Expo, React, React Native, and vector-icons installation rather than bundling another copy.
+First configure Expo Modules in the host application, then use the same package installation, Expo config plugin, native regeneration, and platform rebuild steps above. The package must share the app's Expo, React, and React Native installation rather than bundling another copy.
 
 For Android bare apps, enable the required architecture in `android/gradle.properties` before building:
 
@@ -74,11 +76,11 @@ The code-highlighting addon is a separate native package, `@apollohg/react-nativ
 ## Setup checklist
 
 - Build a native development client; do not use Expo Go.
-- Keep one version of Expo, React, React Native, and `@expo/vector-icons` in the app.
+- Keep one version of Expo, React, and React Native in the app.
 - Regenerate native projects after native configuration changes.
 - Let prebuild run CocoaPods installation, or install pods after changing iOS native dependencies.
 
-Next, create the shared document handle and mount your first editor in [Getting Started](Getting-Started).
+Next, mount your first editor in [Getting Started](Getting-Started).
 
 ## Third-party notices in your app
 

@@ -4,13 +4,10 @@ Set limits deliberately before exposing user-controlled documents, collaboration
 
 ## Set creation-time resource limits
 
-`limits.resource` belongs to `createNativeEditorDocumentHandle()`. It is fixed for the life of that handle, so choose it before mounting an editor or joining a collaboration room.
+Set `limits.resource` when you call `useRichTextEditor`. The same options apply to [caller-owned documents](Advanced-Usage). The limits stay fixed for the life of the document.
 
 ```tsx
-import { createNativeEditorDocumentHandle } from '@apollohg/react-native-rich-text-editor';
-
-const documentHandle = createNativeEditorDocumentHandle({
-  initialization: { type: 'localEmpty' },
+const editor = useRichTextEditor({
   limits: {
     resource: {
       maxInputBytes: 8 * 1024 * 1024,
@@ -25,7 +22,7 @@ const documentHandle = createNativeEditorDocumentHandle({
 });
 ```
 
-Each supplied value must be a positive safe integer no larger than its hard ceiling. Invalid `limits.resource` on `createNativeEditorDocumentHandle()` throws `NativeEditorEngineBoundaryError` with `domain: "boundary"` and code `"INVALID_RESOURCE_LIMIT"`; it is not silently clamped. Its `limit` and `actual` fields are canonical decimal strings or `null`, as for other typed document API errors. A custom schema that exceeds its configured schema-work budget fails with `"SCHEMA_INVALID"`.
+Each supplied value must be a positive safe integer no larger than its hard ceiling. Invalid `limits.resource` during document creation throws `NativeEditorEngineBoundaryError` with `domain: "boundary"` and code `"INVALID_RESOURCE_LIMIT"`; it is not silently clamped. Its `limit` and `actual` fields are canonical decimal strings or `null`, as for other typed document API errors. A custom schema that exceeds its configured schema-work budget fails with `"SCHEMA_INVALID"`.
 
 | Resource budget | Default | Hard ceiling | What it bounds |
 | --- | ---: | ---: | --- |
@@ -68,7 +65,7 @@ const imageLoadingPolicy = {
 };
 
 <RichTextEditor
-  documentHandle={documentHandle}
+  editor={editor}
   imageLoadingPolicy={imageLoadingPolicy}
 />
 ```
@@ -128,7 +125,7 @@ Viewer errors are different: `RichTextViewer` sends `{ domain, code, message, fa
 
 ## Handle typed document API errors by domain
 
-Imperative document-handle bridge calls normalize native v2 failures into subclasses of `NativeEditorErrorBase`. Every one provides `domain`, `code`, `message`, `requestId`, `operationIndex`, `limit`, `actual`, and `details`; the numeric-looking envelope fields are canonical decimal strings or `null`, so they do not lose 64-bit precision in JavaScript.
+When you [own a document handle](Advanced-Usage), bridge calls normalize native v2 failures into subclasses of `NativeEditorErrorBase`. Every one provides `domain`, `code`, `message`, `requestId`, `operationIndex`, `limit`, `actual`, and `details`; the numeric-looking envelope fields are canonical decimal strings or `null`, so they do not lose 64-bit precision in JavaScript.
 
 | Class | `domain` | Typical response |
 | --- | --- | --- |
@@ -191,4 +188,4 @@ Wait for `onEnd` before discarding consumer state or beginning a replacement ses
 - Use product-specific fallback UI for unrenderable viewer content, oversized documents, and a destroyed session.
 - Test limit and recovery behavior with representative production-size documents and slow/failed image hosts before changing a limit or schema in a release.
 
-For handle construction and lifecycle, see [Document API Reference](Document-API-Reference). For collaboration snapshot and transport behavior, see [Collaboration](Collaboration).
+For handle construction and lifecycle, see [Advanced Usage](Advanced-Usage). For collaboration snapshot and transport behavior, see [Collaboration](Collaboration).

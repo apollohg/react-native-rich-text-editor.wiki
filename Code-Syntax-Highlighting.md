@@ -17,7 +17,7 @@ The package uses Expo native-module autolinking and includes prebuilt iOS device
 ## Enable it on a view
 
 ```tsx
-import { EditorStyleSheet, RichTextEditor, RichTextViewer } from '@apollohg/react-native-rich-text-editor';
+import { EditorStyleSheet, RichTextEditor, RichTextViewer, useRichTextEditor, type DocumentJSON } from '@apollohg/react-native-rich-text-editor';
 import { createCodeHighlightingAddon } from '@apollohg/react-native-rich-text-editor-code-highlighting';
 
 const highlighting = createCodeHighlightingAddon({ theme: 'base16-ocean.dark' });
@@ -31,8 +31,14 @@ const theme = EditorStyleSheet.create({
     },
 });
 
-<RichTextEditor documentHandle={documentHandle} theme={theme} addons={[highlighting]} />;
-<RichTextViewer contentJSON={savedDocument} theme={theme} addons={[highlighting]} />;
+export function CodeEditor({ initialContent }: { initialContent: DocumentJSON }) {
+    const editor = useRichTextEditor({ initialContent });
+    return <RichTextEditor editor={editor} theme={theme} addons={[highlighting]} />;
+}
+
+export function CodeViewer({ content }: { content: DocumentJSON }) {
+    return <RichTextViewer contentJSON={content} theme={theme} addons={[highlighting]} />;
+}
 ```
 
 Importing the package synchronously registers its native provider. The factory creates an immutable descriptor; it does not install or register native code. A missing native module, incompatible provider interface, or unavailable provider is an installation/configuration error: install/import the package and rebuild the app. It is separate from the ordinary-code fallbacks below.

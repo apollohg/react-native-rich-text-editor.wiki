@@ -4,31 +4,25 @@ From 2.5.0, the iOS and Android editors can format text as you type. For example
 
 ## Enable the Markdown preset
 
-Shortcuts are off by default. Set `policy.inputRules` when you [create the document handle](Document-API-Reference#nativeeditorcreateconfig). The setting applies for the lifetime of that handle.
+Shortcuts are off by default. Set `policy.inputRules` in `useRichTextEditor` or when you [create a document handle](Document-API-Reference#nativeeditorcreateconfig). The setting applies for the lifetime of that document.
 
 ```tsx
-import { useEffect, useMemo } from 'react';
 import {
-  createNativeEditorDocumentHandle,
   defaultSchema,
   RichTextEditor,
+  useRichTextEditor,
   withTaskListSchema,
 } from '@apollohg/react-native-rich-text-editor';
 
+const schema = withTaskListSchema(defaultSchema);
+
 export function NoteEditor() {
-  const documentHandle = useMemo(
-    () =>
-      createNativeEditorDocumentHandle({
-        initialization: { type: 'localEmpty' },
-        schema: withTaskListSchema(defaultSchema),
-        policy: { inputRules: { preset: 'markdown' } },
-      }),
-    []
-  );
+  const editor = useRichTextEditor({
+    schema,
+    policy: { inputRules: { preset: 'markdown' } },
+  });
 
-  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
-
-  return <RichTextEditor documentHandle={documentHandle} />;
+  return <RichTextEditor editor={editor} />;
 }
 ```
 
@@ -60,7 +54,7 @@ Press **Backspace** immediately after a shortcut to restore the literal text, in
 
 ## Custom rules
 
-To extend the preset, define the following rules outside `NoteEditor` and use `policy: { inputRules }` in the handle configuration. Try `h2` followed by **Space** for a level 2 heading, `7)` followed by **Space** for a list starting at 7, or `++review++` for underlined text.
+To extend the preset, define the following rules outside `NoteEditor` and use `policy: { inputRules }` in the hook options. Try `h2` followed by **Space** for a level 2 heading, `7)` followed by **Space** for a list starting at 7, or `++review++` for underlined text.
 
 ```ts
 import type { InputRules } from '@apollohg/react-native-rich-text-editor';
@@ -106,7 +100,7 @@ The following block action fields accept a fixed value or a capture. Capture gro
 | `wrapInList.start` | Starting number for an ordered list | `'integer'` reads digits. |
 | `wrapInList.checked` | `true` or `false` for a task | `'checkbox'` reads `x` or `X` as checked and a single space as unchecked. |
 
-Use at most one of `start` and `checked` per list rule. A handle accepts up to 32 custom rules. A pattern can use up to 1,024 UTF-8 bytes and each single-line delimiter up to 64 UTF-8 bytes. Invalid patterns, missing capture groups and unsupported custom targets cause handle creation to fail with `CONFIG_INVALID`.
+Use at most one of `start` and `checked` per list rule. Each editor accepts up to 32 custom rules. A pattern can use up to 1,024 UTF-8 bytes and each single-line delimiter up to 64 UTF-8 bytes. Invalid patterns, missing capture groups and unsupported custom targets cause document creation to fail with `CONFIG_INVALID`.
 
 ## When shortcuts apply
 

@@ -5,7 +5,10 @@ The editor and viewer accept `addons` as a flat readonly array of immutable desc
 ```tsx
 import {
     createMentionsAddon,
+    defaultSchema,
     RichTextEditor,
+    useRichTextEditor,
+    withMentionsSchema,
     type EditorAddons,
 } from '@apollohg/react-native-rich-text-editor';
 
@@ -15,11 +18,15 @@ const mentions = createMentionsAddon({
 });
 
 const addons = [mentions] satisfies EditorAddons;
+const schema = withMentionsSchema(defaultSchema);
 
-<RichTextEditor documentHandle={documentHandle} addons={addons} />;
+export function CommentEditor() {
+    const editor = useRichTextEditor({ schema });
+    return <RichTextEditor editor={editor} addons={addons} />;
+}
 ```
 
-For this example, create `documentHandle` with `schema: withMentionsSchema(defaultSchema)` as shown in [Mentions](Mentions). Addons configure view behavior; they do not modify an existing document handle's schema.
+The [mentions addon](Mentions) configures view behavior. The schema supplies the mention node.
 
 ## Available capabilities
 
@@ -42,7 +49,7 @@ The array must be flat: nested arrays are rejected. A view accepts at most one d
 
 Factories return frozen descriptors. `createMentionsAddon` copies and freezes nested plain objects and arrays; configuration cycles or class instances are rejected. Treat addon configuration as immutable, and create a new descriptor when it changes. Memoizing descriptors with the inputs as dependencies can keep their identity stable between React renders.
 
-The same `EditorAddons` type is accepted by `RichTextEditor` and `RichTextViewer`. Sharing descriptors does not change editability: suggestion/insertion callbacks serve the editor, while `prefix` and `onPress` serve the viewer. The viewer composes the standard mention schema automatically; editor handles still require `withMentionsSchema` before creation.
+The same `EditorAddons` type is accepted by `RichTextEditor` and `RichTextViewer`. Sharing descriptors does not change editability: suggestion/insertion callbacks serve the editor, while `prefix` and `onPress` serve the viewer. The viewer composes the standard mention schema automatically; pass a schema built with `withMentionsSchema` to `useRichTextEditor`.
 
 Omit an addon to disable that capability for a view. Removing a highlighting descriptor stops view-specific work but does not remove its installed native engine from the application; uninstall the package and rebuild to remove those assets.
 

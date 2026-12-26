@@ -1,137 +1,87 @@
 # Content and State
 
-A `NativeEditorDocumentHandle` is the document's owner. It fixes the initial document, schema, editing policy, and limits at creation time. A mounted `RichTextEditor` binds to that same handle; a collaboration controller must bind to the same handle too.
-
-Create a handle once with `useMemo` (or another lifetime owner) and destroy it on cleanup. Do not create one during every render.
+Use `useRichTextEditor` for local drafts. It owns the native document for the lifetime of the component calling the hook. You can hide and remount the editor view without losing the draft while that component stays mounted.
 
 ```tsx
-import { useEffect, useMemo } from 'react';
 import {
-  createNativeEditorDocumentHandle,
   RichTextEditor,
+  useRichTextEditor,
 } from '@apollohg/react-native-rich-text-editor';
 
 export function DraftEditor() {
-  const documentHandle = useMemo(
-    () =>
-      createNativeEditorDocumentHandle({
-        initialization: { type: 'localHtml', html: '<p>Draft</p>' },
-      }),
-    []
-  );
-
-  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
-
-  return <RichTextEditor documentHandle={documentHandle} />;
+  const editor = useRichTextEditor({ initialContent: '<p>Draft</p>' });
+  return <RichTextEditor editor={editor} />;
 }
 ```
-
-## Choose a state path
-
-| Need | Recommended path |
-| --- | --- |
-| A locally edited draft whose state can stay in the engine | Initialize the handle with `localEmpty`, `localHtml`, or `localJson`; listen to change callbacks to save. |
-| React state or another local store owns the current HTML | Pass controlled `value` and update it from `onContentChange`. |
-| React state or another local store owns ProseMirror JSON | Pass controlled `valueJSON` and update it from `onContentChangeJSON`. |
-| A non-visual document service needs reads, writes, or undo | Use `useNativeEditorDocument` with the shared handle. |
-| Formatting or insertion acts on the current selection | Use a `RichTextEditor` ref. |
-| A Yjs room owns the document | Follow [Collaboration](Collaboration); do not add a second app-controlled `valueJSON`. |
 
 ## Initial content and precedence
 
-Choose exactly one handle initialization:
+`initialContent` accepts an HTML string or a ProseMirror JSON object. To start empty, call `useRichTextEditor()`. The default schema requires at least one block, so `{ type: 'doc', content: [] }` is invalid as initial content.
 
-```ts
-{ initialization: { type: 'localEmpty' } }
-{ initialization: { type: 'localHtml', html: '<p>Hello</p>' } }
-{
-  initialization: {
-    type: 'localJson',
-    json: { type: 'doc', content: [{ type: 'paragraph' }] },
-  },
-}
+```tsx
+const editor = useRichTextEditor({
+    initialContent: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
+    },
+});
 ```
 
-`localHtml` and `localJson` also accept `selection: 'start' | 'end'`. The caret starts at the beginning of the first text block by default; pass `'end'` to open existing content ready to continue typing, typically with `<RichTextEditor autoFocus />`:
+The hook reads its options when the component mounts. Later changes to `initialContent` leave the draft and undo history intact. To start a different draft, set the React `key` on the component calling the hook. To update the same document from React state, use a controlled prop.
 
-```ts
-{
-  initialization: {
-    type: 'localHtml',
-    html: savedHtml,
-    selection: 'end',
-  },
-}
-```
-
-Placing the initial caret is not a document change and adds no undo history. A later controlled `value` or `valueJSON` that differs from the engine's content replaces the document and moves the caret back to the start.
-
-The handle initialization establishes the first local document. It is not an editor prop and is not reapplied on rerender. When the mounted editor is controlled, the current content source has this precedence:
-
-| Priority | Source |
+| What you want | How to do it |
 | --- | --- |
-| 1 | `value` (controlled HTML) |
-| 2 | `valueJSON` (controlled ProseMirror JSON, only when `value` is absent) |
-| 3 | The handle's `localEmpty`, `localHtml`, or `localJson` initialization |
+| Let the editor keep the working copy | [Save edits through callbacks](#uncontrolled-content) or read from the [editor ref](#imperative-editor-ref). |
+| Keep HTML in React state | Pass `value` and `onContentChange`. |
+| Keep ProseMirror JSON in React state | Pass `valueJSON` and `onContentChangeJSON`. |
+| Work without a mounted editor or keep multiple drafts open | See [Advanced Usage](Advanced-Usage). |
+| Edit a shared Yjs document | See [Collaboration](Collaboration). |
 
-Use `localEmpty` rather than `{ type: 'doc', content: [] }` for empty initialization: `defaultSchema` requires one or more blocks, so that empty root is not valid `localJson`. An empty root supplied through controlled `valueJSON` is normalized to the handle schema's valid empty document. `localJson`, imperative `setContentJson`, and `insertContentJson` pass their JSON through; provide a schema-valid document or fragment for those paths.
+If both controlled props are present, `value` takes precedence. A controlled `valueJSON` with an empty root is normalized to the schema's empty document. Supply schema-valid content to `initialContent`, `setContentJson`, and `insertContentJson`.
 
 Custom atom attributes are ordinary document state. Calling an atom component's `updateAttrs()` creates a revision-guarded document transaction, so the new attributes flow through JSON/HTML output, change callbacks, undo, persistence, and Yjs collaboration. See [Custom Atom Nodes](Custom-Atom-Nodes).
 
 ## Uncontrolled content
 
-Uncontrolled does not mean unobservable. Initialize the handle once, then use callbacks to persist output without feeding it straight back as a controlled value.
+Use `onContentChange` to save HTML or `onContentChangeJSON` to save JSON. Leave `value` and `valueJSON` unset so the editor manages the working copy.
 
 ```tsx
-import { useEffect, useMemo } from 'react';
 import {
-  createNativeEditorDocumentHandle,
   RichTextEditor,
+  useRichTextEditor,
   type DocumentJSON,
 } from '@apollohg/react-native-rich-text-editor';
 
 export function UncontrolledDraft({ save }: { save: (json: DocumentJSON) => void }) {
-  const documentHandle = useMemo(
-    () => createNativeEditorDocumentHandle({ initialization: { type: 'localEmpty' } }),
-    []
-  );
-
-  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+  const editor = useRichTextEditor();
 
   return (
     <RichTextEditor
-      documentHandle={documentHandle}
+      editor={editor}
       onContentChangeJSON={save}
     />
   );
 }
 ```
 
-Use this path for ordinary compose, notes, and draft screens where the native/Rust session is the working copy and your app saves snapshots at a cadence it owns.
-
 ## Controlled HTML and JSON
 
 The editor has no generic `onChange` prop. Use `onContentChange` for HTML and `onContentChangeJSON` for JSON. Pair each callback with only its matching controlled prop.
 
 ```tsx
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
-  createNativeEditorDocumentHandle,
   RichTextEditor,
+  useRichTextEditor,
 } from '@apollohg/react-native-rich-text-editor';
 
 export function ControlledHtmlEditor() {
   const [html, setHtml] = useState('<p>Hello</p>');
-  const documentHandle = useMemo(
-    () => createNativeEditorDocumentHandle({ initialization: { type: 'localEmpty' } }),
-    []
-  );
-
-  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+  const editor = useRichTextEditor({ initialContent: html });
 
   return (
     <RichTextEditor
-      documentHandle={documentHandle}
+      editor={editor}
       value={html}
       onContentChange={setHtml}
     />
@@ -143,7 +93,7 @@ For JSON, add `valueJSONRevision` when a parent may recreate equivalent object g
 
 ```tsx
 <RichTextEditor
-  documentHandle={documentHandle}
+  editor={editor}
   valueJSON={documentJson}
   valueJSONRevision={documentVersion}
   onContentChangeJSON={setDocumentJson}
@@ -165,7 +115,7 @@ The binding recognizes a delayed controlled HTML or JSON echo of an earlier nati
 
 ## Undo and redo
 
-Undo history belongs to the document handle. Views and `useNativeEditorDocument` bindings attached to the same handle use the same history. Call `editorRef.current?.undo()` and `editorRef.current?.redo()`, or use the corresponding methods from `useNativeEditorDocument`.
+Use the toolbar or call `editorRef.current?.undo()` and `editorRef.current?.redo()`. Each document has its own undo history.
 
 One undo reverses one history group, which can contain more than one edit. Consecutive typing can be grouped; content-changing paste and cut actions create their own boundaries, separate from adjacent typing.
 
@@ -195,7 +145,7 @@ Whole-document setters and controlled `valueJSONUpdateMode="replace"` retain his
 
 ## Change and state callbacks
 
-From 2.1.0, tables persist through the same HTML/JSON APIs when the handle uses a table-enabled schema. `onSelectionChange` can report a cell rectangle with `anchorCell`/`headCell`, and `onTableSelectionGeometryChange` reports transient window-coordinate geometry separately. See [Tables](Tables#html-json-and-clipboard) and [Tables Reference](Tables-Reference#selection-geometry).
+From 2.1.0, tables persist through the same HTML/JSON APIs with a table-enabled schema. `onSelectionChange` can report a cell rectangle with `anchorCell`/`headCell`, and `onTableSelectionGeometryChange` reports transient window-coordinate geometry separately. See [Tables](Tables#html-json-and-clipboard) and [Tables Reference](Tables-Reference#selection-geometry).
 
 `onContentChange` and `onContentChangeJSON` emit the current engine snapshot after a document change. The editor also exposes focused state callbacks for UI outside the native view. From 2.1.2, `onActiveStateChange` fires once when a document first binds, using that document's actual state:
 
@@ -218,42 +168,6 @@ The important state types are:
 
 See [Types and Events Reference](Types-and-Events-Reference) for their complete definitions.
 
-## `useNativeEditorDocument`
-
-`useNativeEditorDocument` is the headless retained-document binding for an existing handle. It never creates or destroys that handle. It exposes readiness, document state, revision and origin, HTML/JSON/Markdown/text getters, `setContent`, `setContentJson`, `clearContent`, undo/redo, and `refresh()`.
-
-`documentOrigin` is `nativeView`, `jsApi`, `remoteCollaboration`, `history`, `restore`, or `import`. It is `null` while the document is not ready.
-
-Use it when a screen or service needs to read or replace a shared document without going through a view ref. The component uses the same binding internally, so pass its callbacks to one owner to avoid treating two callback streams as independent sources of truth.
-
-```tsx
-import { useEffect, useMemo } from 'react';
-import {
-  createNativeEditorDocumentHandle,
-  useNativeEditorDocument,
-} from '@apollohg/react-native-rich-text-editor';
-
-export function DocumentStatus() {
-  const handle = useMemo(
-    () => createNativeEditorDocumentHandle({ initialization: { type: 'localEmpty' } }),
-    []
-  );
-  const document = useNativeEditorDocument({ handle });
-
-  useEffect(() => () => handle.destroy(), [handle]);
-
-  return document.isReady ? document.getTextContent() : 'Loading…';
-}
-```
-
-A room-backed handle can remain not ready while it awaits the server document. Its getters return empty values until the room is accepted and promoted. This is intentional; do not substitute an unrelated local document while waiting.
-
-## Rebind a mounted editor
-
-Changing `documentHandle` from one ready handle to another keeps the native editor mounted and replaces its document without a loading frame. If the editor was focused, it preserves the keyboard and clamps the existing caret or selection into the replacement document. This is suitable for switching ready drafts in one editing surface.
-
-An AwaitRemote room is different: it remains loading until accepted room content arrives and does not inherit focus from the prior handle.
-
 ## Imperative editor ref
 
 Use a `RichTextEditorRef` for operations tied to the mounted editor and its current selection:
@@ -263,21 +177,18 @@ import { useRef } from 'react';
 import { Button } from 'react-native';
 import {
   RichTextEditor,
-  type NativeEditorDocumentHandle,
+  useRichTextEditor,
   type RichTextEditorRef,
 } from '@apollohg/react-native-rich-text-editor';
 
-export function EditorActions({
-  documentHandle,
-}: {
-  documentHandle: NativeEditorDocumentHandle;
-}) {
+export function EditorActions() {
+  const editor = useRichTextEditor();
   const editorRef = useRef<RichTextEditorRef>(null);
 
   return (
     <>
       <Button title="Bold" onPress={() => editorRef.current?.toggleMark('bold')} />
-      <RichTextEditor ref={editorRef} documentHandle={documentHandle} />
+      <RichTextEditor ref={editorRef} editor={editor} />
     </>
   );
 }
@@ -287,11 +198,11 @@ Call the ref from a button or another event handler: `focus()`, `toggleMark('bol
 
 ## Lightweight document notifications
 
-From 2.2.0, `onDocumentChange` is available on `RichTextEditor` and `useNativeEditorDocument`. It reports `{ documentRevision, origin }` when a new ready revision is observed, including local edits, controlled updates, history changes, and remote collaboration. It does not fire for initial readiness, selection-only updates, or repeated observations of the same revision. Rebinding to a different handle establishes a new baseline.
+Use `onDocumentChange` to mark a draft dirty without exporting its content on every edit. It reports `{ documentRevision, origin }` for a new revision, including controlled updates, history changes, and remote edits. Initial readiness and selection changes do not trigger it.
 
 ```tsx
 <RichTextEditor
-    documentHandle={documentHandle}
+    editor={editor}
     onDocumentChange={({ documentRevision, origin }) => {
         markDraftDirty(documentRevision, origin);
     }}
@@ -304,21 +215,17 @@ Here `markDraftDirty` is your application's dirty-state handler. Read `getConten
 
 ```tsx
 const paragraphs = editorRef.current?.getTextContent({ blockSeparator: '\n' }).split('\n');
-const headless = document.getTextContent({ blockSeparator: '\n\n' });
 ```
 
-The separator goes before every text block except the first: each paragraph, heading, and code block, including those nested in lists, blockquotes, and table cells. Empty paragraphs count, so splitting on the separator returns one entry per text block. Hard breaks and line breaks inside a code block are not text blocks and add nothing. A result larger than the editor's derived output limit throws `DOCUMENT_LIMIT_EXCEEDED`. Use `getIsEmpty()` for the engine's emptiness decision; an image-only document can have empty text while still containing content. Both queries work without a mounted renderer. While awaiting a room document, text is empty and `getIsEmpty()` returns true.
+The separator goes before every text block except the first: each paragraph, heading, and code block, including those nested in lists, blockquotes, and table cells. Empty paragraphs count, so splitting on the separator returns one entry per text block. Hard breaks and line breaks inside a code block are not text blocks and add nothing. A result larger than the editor's derived output limit throws `DOCUMENT_LIMIT_EXCEEDED`. Use `getIsEmpty()` for the engine's emptiness decision; an image-only document can have empty text while still containing content. See [Headless access](Advanced-Usage#headless-access) to read content without a mounted editor.
 
 ## Markdown export
 
-Export works independently of [Markdown Shortcuts](Markdown-Shortcuts). Enable shortcuts on the document handle if you also want to format text as you type.
-
-From 2.1.1, the editor ref and `useNativeEditorDocument` expose `getContentMarkdown(options?)`. The handle bridge also exposes `getDocumentMarkdown(options?)`. These methods export the current document synchronously. The default flavor is CommonMark; request GitHub Flavored Markdown for task markers, strikethrough, and eligible pipe tables. With an editor ref or a `useNativeEditorDocument` result named `document`:
+Call `getContentMarkdown()` on the editor ref to export CommonMark. Use `flavor: 'gfm'` for GitHub Flavored Markdown, including task markers, strikethrough, and eligible pipe tables. Export works independently of [Markdown Shortcuts](Markdown-Shortcuts).
 
 ```ts
 const markdown = editorRef.current?.getContentMarkdown();
 const gfm = editorRef.current?.getContentMarkdown({ flavor: 'gfm' });
-const headlessGfm = document.getContentMarkdown({ flavor: 'gfm' });
 ```
 
-`MarkdownExportOptions` accepts only `flavor?: 'commonmark' | 'gfm'`. Standard paragraphs, headings, lists, blockquotes, code, links, images, and hard breaks use Markdown syntax where their schema semantics allow it. Unsupported formatting, custom nodes, mentions, and tables that cannot be represented as simple GFM pipe tables use HTML fallback to preserve content and attributes. CommonMark also uses HTML fallback for GFM-only constructs. Export reads document state without creating an edit, history entry, or collaboration update. A hook or editor ref awaiting a room document returns an empty string.
+`MarkdownExportOptions` accepts only `flavor?: 'commonmark' | 'gfm'`. Standard paragraphs, headings, lists, blockquotes, code, links, images, and hard breaks use Markdown syntax where their schema semantics allow it. Unsupported formatting, custom nodes, mentions, and tables that cannot be represented as simple GFM pipe tables use HTML fallback to preserve content and attributes. CommonMark also uses HTML fallback for GFM-only constructs. Export reads document state without creating an edit, history entry, or collaboration update.

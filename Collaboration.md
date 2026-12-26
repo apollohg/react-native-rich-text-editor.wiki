@@ -6,32 +6,46 @@ The package provides the client side only. Your server must implement the Yjs sy
 
 ## Smallest correct hook wiring
 
-Create a room handle once per room identity, pass it to `useYjsCollaboration`, and spread the returned bindings onto the editor.
+Create the room handle in an effect and destroy it in the same effect's cleanup. Key the owner by room ID so switching rooms starts a new session. Mount the collaboration hook in a child once the handle is available.
 
 ```tsx
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import {
   createNativeEditorDocumentHandle,
   RichTextEditor,
   useYjsCollaboration,
+  type NativeEditorDocumentHandle,
 } from '@apollohg/react-native-rich-text-editor';
 
 export function CollaborativeEditor({ documentId }: { documentId: string }) {
-  const documentHandle = useMemo(
-    () =>
-      createNativeEditorDocumentHandle({
-        initialization: {
-          type: 'room',
-          documentId,
-          lineageId: `my-app|${documentId}`,
-        },
-      }),
-    [documentId]
-  );
+  return <Room key={documentId} documentId={documentId} />;
+}
 
+function Room({ documentId }: { documentId: string }) {
+  const [handle, setHandle] = useState<NativeEditorDocumentHandle | null>(null);
+
+  useEffect(() => {
+    const session = createNativeEditorDocumentHandle({
+      initialization: {
+        type: 'room',
+        documentId,
+        lineageId: `my-app|${documentId}`,
+      },
+    });
+    setHandle(session);
+    return () => session.destroy();
+  }, [documentId]);
+
+  return handle && <RoomEditor documentId={documentId} handle={handle} />;
+}
+
+function RoomEditor({ documentId, handle }: {
+  documentId: string;
+  handle: NativeEditorDocumentHandle;
+}) {
   const collaboration = useYjsCollaboration({
     documentId,
-    handle: documentHandle,
+    handle,
     transport: {
       url: `wss://example.com/yjs?documentId=${encodeURIComponent(documentId)}`,
       connect: true,
@@ -42,8 +56,6 @@ export function CollaborativeEditor({ documentId }: { documentId: string }) {
       color: '#0A84FF',
     },
   });
-
-  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
 
   return <RichTextEditor {...collaboration.editorBindings} />;
 }

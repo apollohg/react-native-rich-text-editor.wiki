@@ -1,18 +1,19 @@
 # RichTextEditor Reference
 
-RichTextEditor is the interactive React Native view for one shared NativeEditorDocumentHandle. Create the handle before render, keep it stable for the document lifetime, and destroy it from that owner. Initialization, schema, engine policy, and creation-time limits belong to the handle, not to this component.
+`RichTextEditor` is the interactive React Native view for one document. Pass the result of `useRichTextEditor()` as `editor`. For [advanced usage](Advanced-Usage), supply a caller-owned `documentHandle` instead. Both support the same view props and ref methods.
 
 See [Getting Started](Getting-Started) for the smallest setup, [Content and State](Content-and-State) for controlled content, and [Collaboration](Collaboration) for a room-backed handle.
 
 ## Props
 
-All props below are declared by RichTextEditorProps. To enable [Markdown Shortcuts](Markdown-Shortcuts), set `policy.inputRules` when creating the handle passed to `documentHandle`.
+`RichTextEditorProps` combines the document source with `RichTextEditorBaseProps`. To enable [Markdown Shortcuts](Markdown-Shortcuts), set `policy.inputRules` in the hook options or handle configuration.
 
 | Prop | Type | Status / default | Behavior |
 | --- | --- | --- | --- |
 | accessibilityLabel | string | Optional | Accessible name for the native editable control. |
 | accessibilityHint | string | Optional | Extra accessibility guidance for the native editable control. |
-| documentHandle | NativeEditorDocumentHandle | **Required** | The one shared document session. The component verifies that it was created by createNativeEditorDocumentHandle. |
+| editor | RichTextEditorInstance | Required without documentHandle | The local editor returned by [useRichTextEditor](Document-API-Reference#userichtexteditor). The hook owns its lifetime. |
+| documentHandle | NativeEditorDocumentHandle | Required without editor | A session created by createNativeEditorDocumentHandle. Its owner is responsible for cleanup. |
 | documentRevision | string \| null | Optional | Revision signal, normally the value in collaboration.editorBindings. When it advances, the editor re-reads the authoritative engine document. |
 | value | string | Optional | Controlled HTML. It takes precedence over valueJSON; external changes are applied through the handle. |
 | valueJSON | DocumentJSON | Optional | Controlled ProseMirror JSON when value is absent. It is normalized against the handle schema before use. |
@@ -21,7 +22,7 @@ All props below are declared by RichTextEditorProps. To enable [Markdown Shortcu
 | allowFontScaling | boolean | true | Scales editor text, line heights and letter spacing with the system text size (Dynamic Type on iOS, font size on Android) and follows live size changes. Indents and block spacing keep their theme values. false keeps theme sizes fixed. |
 | placeholder | string | Optional | Empty-editor hint text. `theme.placeholder` controls its typography and color within the first block’s content insets. |
 | editable | boolean | true | Per-view interaction gate. false prevents mutations from this view, while controlled updates and selection flow remain possible. It does not change the handle policy. |
-| autoFocus | boolean | false | Requests focus when the native view mounts. The caret keeps the handle's initial selection; set `selection: 'end'` on `localHtml`/`localJson` initialization to focus at the end of existing content. |
+| autoFocus | boolean | false | Requests focus when the native view mounts. To open existing content at the end, see [Initial content and selection](Advanced-Usage#initial-content-and-selection). |
 | autoCapitalize | none \| sentences \| words \| characters | native editor default (sentences) | Native keyboard capitalization mode. |
 | autoCorrect | boolean | platform editor default | Native keyboard autocorrection setting. |
 | keyboardType | RichTextEditorKeyboardType | platform default | Native keyboard layout. See the input values below. |

@@ -20,6 +20,7 @@
 
 ### Advanced Guides
 
+- [Advanced Usage](Advanced-Usage)
 - [Collaboration](Collaboration)
 - [External Text Composition](External-Text-Composition)
 - [Custom Atom Nodes](Custom-Atom-Nodes)
@@ -38,8 +39,9 @@
 - [Document API Reference](Document-API-Reference)
 - [Types and Events Reference](Types-and-Events-Reference)
 
-### Project Internals
+### Project
 
+- [Editor Comparison](Editor-Comparison)
 - [Architecture](Architecture)
 - [Design Decisions](Design-Decisions)
 - [Development Workflow](Development-Workflow)

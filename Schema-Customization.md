@@ -1,10 +1,10 @@
 # Schema Customization
 
-A schema is the document contract for a handle. It determines valid JSON and HTML, empty-document construction, commands, serialized output, viewer rendering, and collaboration snapshot compatibility. Choose it before creating a `NativeEditorDocumentHandle`; it cannot be changed for that handle later.
+A schema determines valid JSON and HTML, empty-document construction, commands, serialized output, viewer rendering, and collaboration snapshot compatibility. Pass it to `useRichTextEditor({ schema })` when you create the editor. The schema stays fixed for the life of the document.
 
 ## Built-in schemas
 
-`defaultSchema` is the default for handles and viewers. It is the same object as `prosemirrorSchema`, uses ProseMirror `snake_case` list and void-node names, and retains `codeBlock` for code blocks. `tiptapCompatibleSchema` uses Tiptap-compatible camelCase list and void-node names.
+`defaultSchema` is the default for editors and viewers. It is the same object as `prosemirrorSchema`, uses ProseMirror `snake_case` list and void-node names, and retains `codeBlock` for code blocks. `tiptapCompatibleSchema` uses Tiptap-compatible camelCase list and void-node names.
 
 | Preset | Lists | Void nodes |
 | --- | --- | --- |
@@ -13,11 +13,11 @@ A schema is the document contract for a handle. It determines valid JSON and HTM
 
 Both presets expose `doc`, `paragraph`, `heading`, `blockquote`, `codeBlock`, and `text`, plus the marks `bold`, `italic`, `underline`, `strike`, `code`, `link`, and (from 2.2.0) `textStyle`. A heading is represented publicly as `{ type: 'heading', attrs: { level: 1..6 } }`; the schema projection maps it to the native `h1` through `h6` variants.
 
-For camelCase documents, pass `tiptapCompatibleSchema` explicitly to every handle and viewer. For snake_case documents, omit `schema` or use `defaultSchema`.
+For camelCase documents, pass `tiptapCompatibleSchema` explicitly to every editor and viewer. For snake_case documents, omit `schema` or use `defaultSchema`.
 
 Each compiled preset also has a keyed authoring form: `defaultSchemaSpec`, `prosemirrorSchemaSpec`, and `tiptapCompatibleSchemaSpec`.
 
-`tiptapCompatibleSchema` also includes `taskList` and `taskItem`. Task items contain `paragraph block*`, support nested lists, and declare a boolean `checked` attribute defaulting to `false`. For the default/ProseMirror schema, use `withTaskListSchema(defaultSchema)` and pass the result to both the handle and viewer. The helper adds missing task nodes without replacing existing declarations. `TASK_LIST_NODE_NAME` and `TASK_ITEM_NODE_NAME` are exported for commands and document construction.
+`tiptapCompatibleSchema` also includes `taskList` and `taskItem`. Task items contain `paragraph block*`, support nested lists, and declare a boolean `checked` attribute defaulting to `false`. For the default/ProseMirror schema, use `withTaskListSchema(defaultSchema)` and pass the result to both the editor and viewer. The helper adds missing task nodes without replacing existing declarations. `TASK_LIST_NODE_NAME` and `TASK_ITEM_NODE_NAME` are exported for commands and document construction.
 
 Task-list HTML round trips use Tiptap's `data-type` discriminators, `data-checked` attributes, and checkbox label/content wrappers. An empty `data-checked` value or `"true"` means checked; any other value or a missing attribute means unchecked. Plain `ul`/`li` markup remains an ordinary bullet list. Yjs stores `checked` as a boolean.
 
@@ -64,7 +64,7 @@ const articleSchema = defineSchema({
 const articleDescriptor = resolveDocumentDescriptor(articleSchema);
 ```
 
-`articleDescriptor.documentNodeName` is `article`. Pass `articleSchema` to the handle and every `RichTextViewer` that renders its content.
+`articleDescriptor.documentNodeName` is `article`. Pass `articleSchema` to `useRichTextEditor` and every `RichTextViewer` that renders its content.
 
 ### `SchemaSpec`
 
@@ -201,7 +201,7 @@ Attribute types are `string`, `number`, `boolean`, `object`, or `array`. Bounds 
 
 From 2.1.0, `withTablesSchema(defaultSchema)` adds the four ProseMirror-named table roles without mutating the base schema. The built-in presets remain table-free unless extended. For Tiptap-named stored content, use `withTablesSchema(tiptapCompatibleSchema, { preset: 'tiptap' })`; the table preset is not inferred from the base schema. `options.names` can supply all four custom names.
 
-Adding table roles changes the schema fingerprint, including for an otherwise table-free document. Choose the extended schema before creating the handle, use it for every viewer/peer, and migrate room snapshots deliberately. Conflicting or incomplete role declarations are rejected. See [Tables](Tables#prosemirror-tiptap-and-custom-names) and [Tables Reference](Tables-Reference#schema-helpers).
+Adding table roles changes the schema fingerprint, including for an otherwise table-free document. Choose the extended schema before creating the document, use it for every viewer/peer, and migrate room snapshots deliberately. Conflicting or incomplete role declarations are rejected. See [Tables](Tables#prosemirror-tiptap-and-custom-names) and [Tables Reference](Tables-Reference#schema-helpers).
 
 ## Mention, image, and atom extensions
 
@@ -274,7 +274,7 @@ The helpers set the document-root type; they do not make an undeclared node vali
 
 ## Compatibility rules
 
-- Create a handle with the final schema, fragment name, policy, and resource limits. An editor prop cannot override them.
+- Set the schema, fragment name, policy, and resource limits in the hook options or [document configuration](Advanced-Usage).
 - Use the same schema for stored content, viewers, and every participant in a collaboration room.
 - A room snapshot records the schema fingerprint and fragment name. A changed schema requires an explicit content migration and compatible history strategy.
 - Invalid or unconstructible schemas are rejected with schema errors; public handle or viewer creation does not silently substitute a fallback schema.

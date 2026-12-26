@@ -1,21 +1,21 @@
 # Mentions
 
-The mentions addon provides a native, fixed-list `@` flow. It detects a trigger while the user types, filters the configured suggestions, and shows them in the native toolbar area. A selected suggestion becomes a void `mention` node in the shared document handle.
+The mentions addon provides a native, fixed-list `@` flow. It detects a trigger while the user types, filters the configured suggestions, and shows them in the native toolbar area. A selected suggestion becomes a void `mention` node in the document.
 
-Build a schema that contains the mention node before creating the handle. The addon configures the UI; it does not change a handle's schema after creation.
+Pass a schema that contains the mention node to `useRichTextEditor`. The addon configures the suggestion UI.
 
 ## Set up a fixed suggestion list
 
 ```tsx
-import { useEffect, useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { Button } from 'react-native';
 import {
   buildMentionFragmentJson,
-  createNativeEditorDocumentHandle,
   createMentionsAddon,
   defaultSchema,
   RichTextEditor,
   resolveDocumentDescriptor,
+  useRichTextEditor,
   withMentionsSchema,
   type MentionSuggestion,
   type RichTextEditorRef,
@@ -41,16 +41,7 @@ const suggestions: readonly MentionSuggestion[] = [
 
 export function MentionEditor() {
   const editorRef = useRef<RichTextEditorRef>(null);
-  const documentHandle = useMemo(
-    () =>
-      createNativeEditorDocumentHandle({
-        initialization: { type: 'localEmpty' },
-        schema,
-      }),
-    []
-  );
-
-  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+  const editor = useRichTextEditor({ schema });
 
   function insertAda() {
     editorRef.current?.insertContentJson(
@@ -70,7 +61,7 @@ export function MentionEditor() {
     <>
       <RichTextEditor
         ref={editorRef}
-        documentHandle={documentHandle}
+        editor={editor}
         addons={[createMentionsAddon({ trigger: '@', suggestions })]}
       />
       <Button title="Mention Ada" onPress={insertAda} />
@@ -89,7 +80,7 @@ The addon first supplies `label` and `mentionSuggestionChar: trigger`, then merg
 
 Use `mentionNodeSpec()` only when you need to inspect or extend the standard node definition. If you declare a `mention` node yourself, preserve its inline, void semantics and its undeclared-attribute policy; a narrow `attrs` map otherwise drops metadata that your app expects to round-trip. [Schema Customization](Schema-Customization) explains the common schema constraints.
 
-`buildMentionFragmentJson(attrs, descriptor, { trailingSpace: true })` optionally appends an unmarked space so typing can continue after the mention. Without that option, no space is appended. This is the matching helper for an editor ref's `insertContentJson()`. Pass the descriptor resolved from the same schema as the handle when the document-role node is not named `doc`; this keeps the fragment root compatible with the active schema.
+`buildMentionFragmentJson(attrs, descriptor, { trailingSpace: true })` optionally appends an unmarked space so typing can continue after the mention. Without that option, no space is appended. This is the matching helper for an editor ref's `insertContentJson()`. Pass the descriptor resolved from the same schema as the editor when the document-role node is not named `doc`; this keeps the fragment root compatible with the active schema.
 
 ## Theme the editor flow
 
@@ -97,7 +88,7 @@ Use `createMentionsAddon({ theme })` for inline-node overrides and suggestion co
 
 ```tsx
 <RichTextEditor
-  documentHandle={documentHandle}
+  editor={editor}
   addons={[
     createMentionsAddon({
       suggestions,

@@ -23,11 +23,12 @@ On mobile the node is one piece, like a [mention](Mentions): the caret sits befo
 
 Declare it with `defineSchema()` as an inline node with `text*` content. `role: 'inline'` is inferred from `group: 'inline'`, and it is shown here for clarity. Leave `isVoid` unset: a void inline node is a mention-style atom, not an inline content node.
 
-```ts
+```tsx
 import {
-  createNativeEditorDocumentHandle,
   defineSchema,
   prosemirrorSchemaSpec,
+  RichTextEditor,
+  useRichTextEditor,
 } from '@apollohg/react-native-rich-text-editor';
 
 const schema = defineSchema({
@@ -48,16 +49,13 @@ const schema = defineSchema({
   },
 });
 
-const documentHandle = createNativeEditorDocumentHandle({
-  schema,
-  initialization: {
-    type: 'localHtml',
-    html: '<p>Plan for </p>',
-  },
-});
+export function TagEditor() {
+  const editor = useRichTextEditor({ schema, initialContent: '<p>Plan for </p>' });
+  return <RichTextEditor editor={editor} />;
+}
 ```
 
-Give the same schema to the handle and to every `RichTextViewer` that renders the content. The node name and attributes are part of the schema fingerprint, so every collaborator needs the same declaration. See [Schema Customization](Schema-Customization).
+Give the same schema to `useRichTextEditor` and to every `RichTextViewer` that renders the content. The node name and attributes are part of the schema fingerprint, so every collaborator needs the same declaration. See [Schema Customization](Schema-Customization).
 
 The Tiptap counterpart declares the same name, group, content, and attributes:
 
@@ -161,7 +159,7 @@ Both components take `onPressInlineNode`:
 
 ```tsx
 <RichTextEditor
-  documentHandle={documentHandle}
+  editor={editor}
   theme={theme}
   onPressInlineNode={(event) => {
     openTag(event.attrs.id, event.text);
@@ -204,7 +202,7 @@ Viewer behaviour:
 - Presses are enabled only when `onPressInlineNode` is supplied, as for mentions. Without it, the node reads as ordinary text.
 - The native event carries `nodeType`, `docPos`, `attrsJson`, and `text`. The component parses `attrsJson` into `attrs`.
 
-If the native attribute payload is not a JSON object, the handler is not called. The viewer calls `onError` with `domain: 'viewer'` and `code: 'INVALID_INLINE_NODE_ATTRIBUTES'`. The editor reports a `NativeEditorOperationError` with the same code to `documentHandle.addErrorListener()`.
+If the native attribute payload is not a JSON object, the handler is not called. The viewer calls `onError` with `domain: 'viewer'` and `code: 'INVALID_INLINE_NODE_ATTRIBUTES'`. To observe the corresponding `NativeEditorOperationError` in the editor, use an [explicit document handle](Advanced-Usage#observe-native-errors).
 
 ## Update a node
 

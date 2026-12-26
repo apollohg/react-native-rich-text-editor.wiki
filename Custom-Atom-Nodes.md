@@ -6,18 +6,18 @@ The schema owns the node and its attributes. `RichTextEditor` and `RichTextViewe
 
 ## Define and mount an atom
 
-Define the component, its attributes, and its HTML representation together. Add the definition to the handle schema and pass it to the editor's `atoms` prop:
+Define the component, its attributes, and its HTML representation together. Add the definition to the schema you give `useRichTextEditor` and pass it to the editor's `atoms` prop.
 
 ```tsx
-import { useEffect, useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
   AtomUpdateAttrsError,
-  createNativeEditorDocumentHandle,
   defaultSchema,
   defineAtomNode,
   defineSchema,
   RichTextEditor,
+  useRichTextEditor,
   withAtomsSchema,
   type AtomComponentProps,
   type RichTextEditorRef,
@@ -67,21 +67,12 @@ const schema = withAtomsSchema(defaultSchema, [counterCard]);
 
 export function CounterEditor() {
   const editorRef = useRef<RichTextEditorRef>(null);
-  const documentHandle = useMemo(
-    () =>
-      createNativeEditorDocumentHandle({
-        schema,
-        initialization: { type: 'localHtml', html: '<p>Counter demo</p>' },
-      }),
-    []
-  );
-
-  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+  const editor = useRichTextEditor({ schema, initialContent: '<p>Counter demo</p>' });
 
   return (
     <RichTextEditor
       ref={editorRef}
-      documentHandle={documentHandle}
+      editor={editor}
       atoms={[counterCard]}
     />
   );
@@ -101,7 +92,7 @@ const schema = defineSchema({
 });
 ```
 
-The handle and editor have separate responsibilities: the handle schema must contain every atom node that may occur in the document, while `atoms` supplies the React renderers for this mounted editor. If the schema contains a custom void block without a matching renderer, the editor shows a built-in chip instead of an invisible blank line.
+The schema must contain every atom node that may occur in the document. The `atoms` prop supplies the React renderers for this mounted editor. If the schema contains a custom void block without a matching renderer, the editor shows a built-in chip instead of an invisible blank line.
 
 ## Insert atoms
 
@@ -125,7 +116,7 @@ Atoms participate in native selection and deletion as one document node. A compo
 
 ## Persist interactive state
 
-`updateAttrs(partial)` updates only the supplied declared attributes and returns a promise. A successful update changes the authoritative document; it is not component-local state. Save the resulting `onContentChangeJSON` or `onContentChange` output and initialize another compatible handle with that JSON or HTML to restore the same attributes in a later session.
+`updateAttrs(partial)` updates only the supplied declared attributes and returns a promise. A successful update changes the authoritative document; it is not component-local state. Save the resulting `onContentChangeJSON` or `onContentChange` output and pass that JSON or HTML as `initialContent` with the same schema to restore the same attributes in a later session.
 
 For example, the counter above is represented in JSON as:
 

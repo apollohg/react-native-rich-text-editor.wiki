@@ -4,7 +4,7 @@ From 2.1.0, table actions use native long-press menus on iOS and Android by defa
 
 Start with the editor's built-in toolbar. Use `EditorToolbar` directly only when its layout must live outside the editor wrapper.
 
-Except for the standalone component below, snippets assume `documentHandle` is the long-lived handle created in [Getting Started](Getting-Started).
+The examples use `const editor = useRichTextEditor()` inside your component, as shown in [Getting Started](Getting-Started).
 
 ## Built-in toolbar
 
@@ -17,7 +17,7 @@ import {
 } from '@apollohg/react-native-rich-text-editor';
 
 <RichTextEditor
-  documentHandle={documentHandle}
+  editor={editor}
   showToolbar
   toolbarItems={DEFAULT_EDITOR_TOOLBAR_ITEMS}
 />;
@@ -29,7 +29,7 @@ The default list supplies bold, italic, underline, strike, paragraph alignment, 
 
 ```tsx
 <RichTextEditor
-  documentHandle={documentHandle}
+  editor={editor}
   toolbarPlacement="inline"
   containerStyle={{ gap: 8 }}
 />
@@ -51,7 +51,7 @@ const sendButtonRef = useRef<View>(null);
 
 <>
   <RichTextEditor
-    documentHandle={documentHandle}
+    editor={editor}
     focusPreservingRefs={sendButtonRef}
   />
   <Pressable ref={sendButtonRef} onPress={sendMessage}>
@@ -64,7 +64,7 @@ Pass a readonly array of refs when several controls should preserve focus. Expli
 
 ## Custom item list
 
-Items use schema names. A custom mark button requires that mark in the handle's schema; node buttons require the matching node. The link and image items also require host callbacks, described in [Links and Images](Links-and-Images).
+Items use schema names. A custom mark button requires that mark in the editor's schema; node buttons require the matching node. The link and image items also require host callbacks, described in [Links and Images](Links-and-Images).
 
 ```tsx
 import {
@@ -80,7 +80,7 @@ const toolbarItems: readonly EditorToolbarItem[] = [
   { type: 'node', nodeType: 'horizontal_rule', label: 'Rule', icon: { type: 'default', id: 'horizontalRule' } },
 ];
 
-<RichTextEditor documentHandle={documentHandle} toolbarItems={toolbarItems} />;
+<RichTextEditor editor={editor} toolbarItems={toolbarItems} />;
 ```
 
 Use `placement: "start" | "scroll" | "end"` on an actionable item, group, or separator to control where it sits in the toolbar. An `action` item routes to `onToolbarAction(key)` and is for application behavior rather than a document command.
@@ -173,7 +173,7 @@ const toolbarItems: readonly EditorToolbarItem[] = [
 ];
 
 <RichTextEditor
-  documentHandle={documentHandle}
+  editor={editor}
   toolbarItems={toolbarItems}
   onRequestLink={(context) => context.setLink('https://example.com')}
   onRequestImage={(context) =>
@@ -226,7 +226,7 @@ Pass `onRequestTextColor` to replace the palette with your own UI. The button th
 
 ```tsx
 <RichTextEditor
-  documentHandle={documentHandle}
+  editor={editor}
   toolbarItems={toolbarItems}
   onRequestTextColor={(context) => {
     openColourSheet({
@@ -267,7 +267,7 @@ import {
   EditorToolbar,
   RichTextEditor,
   type HistoryState,
-  type NativeEditorDocumentHandle,
+  useRichTextEditor,
   type RichTextEditorRef,
   type ReadonlyActiveState,
 } from '@apollohg/react-native-rich-text-editor';
@@ -277,11 +277,8 @@ const emptyActiveState: ReadonlyActiveState = {
   marks: {}, markAttrs: {}, nodes: {}, commands: {}, allowedMarks: [], insertableNodes: [],
 };
 
-export function StandaloneToolbarEditor({
-  documentHandle,
-}: {
-  documentHandle: NativeEditorDocumentHandle;
-}) {
+export function StandaloneToolbarEditor() {
+  const editor = useRichTextEditor();
   const editorRef = useRef<RichTextEditorRef>(null);
   const [activeState, setActiveState] = useState<ReadonlyActiveState>(emptyActiveState);
   const [historyState, setHistoryState] = useState<HistoryState>({ canUndo: false, canRedo: false });
@@ -290,7 +287,7 @@ export function StandaloneToolbarEditor({
     <>
       <RichTextEditor
         ref={editorRef}
-        documentHandle={documentHandle}
+        editor={editor}
         showToolbar={false}
         onActiveStateChange={setActiveState}
         onHistoryStateChange={setHistoryState}

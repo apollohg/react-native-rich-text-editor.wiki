@@ -2,19 +2,18 @@
 
 Tables are available from **2.1.0** in the native iOS and Android editor and viewer. They support rich cell content, header cells, merged cells, row and column commands, column widths, rectangular selections, clipboard operations, and Yjs collaboration.
 
-Table support is opt-in: add table nodes to the schema **before creating the document handle**, and give the same schema to viewers and collaboration peers. The built-in schemas remain table-free until extended.
+Table support is opt-in: add table nodes to the schema **before calling the hook**, and give the same schema to viewers and collaboration peers. The built-in schemas remain table-free until extended.
 
 ## Enable tables
 
 This complete editor starts with a two-column table and a paragraph after it. Long-press inside the table to access native table actions.
 
 ```tsx
-import { useEffect, useMemo } from 'react';
 import {
-    createNativeEditorDocumentHandle,
     defaultSchema,
     EditorStyleSheet,
     RichTextEditor,
+    useRichTextEditor,
     withTablesSchema,
 } from '@apollohg/react-native-rich-text-editor';
 
@@ -34,19 +33,14 @@ const theme = EditorStyleSheet.create({
 });
 
 export function TableEditor() {
-    const documentHandle = useMemo(
-        () => createNativeEditorDocumentHandle({
-            schema: tableSchema,
-            initialization: { type: 'localHtml', html: initialHtml },
-        }),
-        [],
-    );
-
-    useEffect(() => () => documentHandle.destroy(), [documentHandle]);
+    const editor = useRichTextEditor({
+        schema: tableSchema,
+        initialContent: initialHtml,
+    });
 
     return (
         <RichTextEditor
-            documentHandle={documentHandle}
+            editor={editor}
             heightBehavior="fixed"
             style={{ height: EDITOR_HEIGHT }}
             theme={theme}
@@ -55,7 +49,7 @@ export function TableEditor() {
 }
 ```
 
-Schema configuration belongs to the handle, not to a `RichTextEditor` prop. See [Getting Started](Getting-Started) for document ownership and [Installation](Installation) for native builds.
+Pass the same table schema to the editor and viewer. See [Advanced Usage](Advanced-Usage) for shared documents.
 
 ### ProseMirror, Tiptap, and custom names
 
@@ -151,15 +145,18 @@ To opt into the supplied React table toolbar:
 import {
     RichTextEditor,
     TableToolbar,
-    type NativeEditorDocumentHandle,
+    defaultSchema,
+    useRichTextEditor,
+    withTablesSchema,
 } from '@apollohg/react-native-rich-text-editor';
 
-export function EditorWithReactTableToolbar({
-    documentHandle,
-}: { documentHandle: NativeEditorDocumentHandle }) {
+const tableSchema = withTablesSchema(defaultSchema);
+
+export function EditorWithReactTableToolbar() {
+    const editor = useRichTextEditor({ schema: tableSchema });
     return (
         <RichTextEditor
-            documentHandle={documentHandle}
+            editor={editor}
             tableToolbar={(state) => <TableToolbar {...state} />}
         />
     );
@@ -206,7 +203,7 @@ See [Tables Reference](Tables-Reference#table-appearance) for defaults and valid
 
 ## HTML, JSON, and clipboard
 
-Tables use the normal content APIs: initialize with `localHtml`/`localJson`, read `getContent()`/`getContentJson()`, or persist `onContentChange`/`onContentChangeJSON` results. No separate table document store is needed.
+Tables use the normal content APIs: pass HTML or JSON as `initialContent`, read `getContent()`/`getContentJson()`, or persist `onContentChange`/`onContentChangeJSON` results. No separate table document store is needed.
 
 Markdown export is also available through `getContentMarkdown()`. With `{ flavor: 'gfm' }`, a table uses pipe syntax only when it has a header row and simple, unmerged cells. Other table shapes use HTML fallback; CommonMark exports tables as HTML. See [Markdown export](Content-and-State#markdown-export).
 
@@ -275,7 +272,7 @@ Remote cell selections use `RemoteSelectionDecoration.cellRectangle`. For direct
 
 ## Bound table size
 
-Configure `limits.resource.maxTableGridSlots` when creating the handle, or `resourceLimits.maxTableGridSlots` on the viewer. The default is **25,000 grid slots** and the hard ceiling is **4,000,000**. The budget covers projected slots across tables in the document, including spans, gaps, and nested tables; it is not just a count of cell nodes.
+Configure `limits.resource.maxTableGridSlots` in the hook options, or `resourceLimits.maxTableGridSlots` on the viewer. The default is **25,000 grid slots** and the hard ceiling is **4,000,000**. The budget covers projected slots across tables in the document, including spans, gaps, and nested tables; it is not just a count of cell nodes.
 
 The package exports `DEFAULT_MAX_TABLE_GRID_SLOTS` and `HARD_MAX_TABLE_GRID_SLOTS`. Keep document node, byte, depth, and collaboration limits appropriate for the same content. These budgets also constrain imported and remote documents; raising the grid budget alone does not remove other limits.
 

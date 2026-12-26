@@ -2,15 +2,20 @@
 
 `@apollohg/react-native-rich-text-editor` is a native rich-text editor for React Native. It pairs native iOS and Android editing with a Rust document engine, HTML and ProseMirror JSON, [Markdown export](Content-and-State#markdown-export), configurable schemas, consumer-rendered custom atoms, themes, toolbars, a Fabric viewer, [tables](Tables), and Yjs collaboration.
 
-Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once, choose its initial document and engine policy there, mount `RichTextEditor` with it, and destroy it when its owner unmounts.
-
 ## Start here
 
-1. [Install the package](Installation) and make a development build.
-2. [Mount a first editor](Getting-Started) with an HTML or JSON-initialized handle.
-3. [Choose a content and state path](Content-and-State) before connecting persistence or React state.
-4. [Style the editor](Styling) and [configure the toolbar](Toolbar-Setup).
-5. Add [links and images](Links-and-Images) when your editor needs host-provided URL or picker UI.
+[Install the package](Installation) and build your app, then use the hook to create a local editor. It manages the document and cleans up when the screen unmounts.
+
+```tsx
+import { RichTextEditor, useRichTextEditor } from '@apollohg/react-native-rich-text-editor';
+
+export function NoteEditor() {
+    const editor = useRichTextEditor();
+    return <RichTextEditor editor={editor} placeholder="Start typing..." />;
+}
+```
+
+[Getting Started](Getting-Started) shows how to load a draft, read edits, and size the editor. See [Advanced Usage](Advanced-Usage) if you need to share a document, work without a view, or connect a collaboration room.
 
 ## Core tasks
 
@@ -31,6 +36,7 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 
 ## Advanced integrations
 
+- [Advanced Usage](Advanced-Usage) covers document ownership, headless access, and switching documents.
 - [Addons](Addons)
 - [Code Syntax Highlighting](Code-Syntax-Highlighting)
 - [Mentions](Mentions)
@@ -52,8 +58,10 @@ Every editor uses a shared `NativeEditorDocumentHandle`. Create that handle once
 - [Document API Reference](Document-API-Reference)
 - [Types and Events Reference](Types-and-Events-Reference)
 
-## Project internals
+## Project
 
+- [Comparison with other React Native editors](Editor-Comparison)
+- [Feature requests and roadmap](https://github.com/apollohg/react-native-rich-text-editor/discussions/4)
 - [Architecture](Architecture)
 - [Design Decisions](Design-Decisions)
 - [Development Workflow](Development-Workflow)

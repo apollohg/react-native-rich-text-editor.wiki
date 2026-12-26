@@ -1,91 +1,63 @@
 # Getting Started
 
-`RichTextEditor` renders and edits a `NativeEditorDocumentHandle`. The handle is the document session: it owns initial content, schema, engine policy, and resource limits. Create it once for the screen or document, then destroy it when that owner unmounts.
+After [installing the package](Installation), add an editor to a screen. The formatting toolbar appears with the keyboard by default.
 
 ## Smallest editor
 
-This complete component creates a local HTML document and uses the built-in keyboard toolbar. `showToolbar` defaults to `true`, and the default item list includes marks, blockquotes, lists, line breaks, horizontal rules, undo, and redo.
-
 ```tsx
-import { useEffect, useMemo } from 'react';
-import {
-  createNativeEditorDocumentHandle,
-  RichTextEditor,
-} from '@apollohg/react-native-rich-text-editor';
+import { RichTextEditor, useRichTextEditor } from '@apollohg/react-native-rich-text-editor';
 
 export function NoteEditor() {
-  const documentHandle = useMemo(
-    () =>
-      createNativeEditorDocumentHandle({
-        initialization: {
-          type: 'localHtml',
-          html: '<p>Hello world</p>',
-        },
-      }),
-    []
-  );
+    const editor = useRichTextEditor();
 
-  useEffect(() => () => documentHandle.destroy(), [documentHandle]);
-
-  return (
-    <RichTextEditor
-      documentHandle={documentHandle}
-      placeholder="Write something…"
-      style={{ minHeight: 180 }}
-      onContentChange={(html) => console.log(html)}
-    />
-  );
+    return <RichTextEditor editor={editor} placeholder="Start typing..." />;
 }
 ```
 
-Use `localJson` instead when your stored source is ProseMirror JSON, or `localEmpty` to begin with the schema's valid empty document:
+The hook keeps your draft and undo history while `NoteEditor` stays mounted. It releases the document automatically when you leave the screen and the component unmounts.
 
-```ts
-createNativeEditorDocumentHandle({
-  initialization: {
-    type: 'localJson',
-    json: {
-      type: 'doc',
-      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
-    },
-  },
-});
+## Load and save a draft
+
+Pass HTML as `initialContent` and use `onContentChange` to receive the edited HTML. This example takes a save callback from the parent.
+
+```tsx
+import { RichTextEditor, useRichTextEditor } from '@apollohg/react-native-rich-text-editor';
+
+type DraftProps = {
+    html: string;
+    onSave: (html: string) => void;
+};
+
+export function Draft({ html, onSave }: DraftProps) {
+    const editor = useRichTextEditor({ initialContent: html });
+
+    return <RichTextEditor editor={editor} onContentChange={onSave} />;
+}
 ```
 
-There are no `initialContent`, `initialJSON`, `schema`, or `allowBase64Images` editor props. Put initialization, schema, and engine-enforced policy on the handle configuration. The default is `defaultSchema`, which uses canonical ProseMirror `snake_case` names such as `bullet_list`, `list_item`, `hard_break`, and `horizontal_rule`. Use `tiptapCompatibleSchema` explicitly for existing camelCase content.
+For ProseMirror JSON, pass the document object as `initialContent` and use `onContentChangeJSON` to receive edits.
+
+`initialContent` applies once. To open a different note with its own undo history, use the note ID as the React `key` on the component that calls the hook.
+
+```tsx
+<Draft key={note.id} html={note.html} onSave={saveDraft} />
+```
+
+For content that changes while the same note is open, see [Controlled HTML and JSON](Content-and-State#controlled-html-and-json).
 
 ## Editor size and scrolling
 
-`heightBehavior` defaults to `"autoGrow"`, which publishes the native content height into layout as content changes and expands the editor to fit it. This works well when the parent screen owns scrolling.
+The editor grows with its content by default. To scroll inside a fixed frame, give it a height.
 
 ```tsx
-<RichTextEditor
-  documentHandle={documentHandle}
-  heightBehavior="autoGrow"
-/>
+<RichTextEditor editor={editor} heightBehavior="fixed" style={{ height: 280 }} />
 ```
 
-Use `heightBehavior="fixed"` with an explicit React Native height when the editor should scroll inside its own frame:
-
-```tsx
-<RichTextEditor
-  documentHandle={documentHandle}
-  heightBehavior="fixed"
-  style={{ height: 280 }}
-/>
-```
-
-The default `toolbarPlacement="keyboard"` uses an iOS keyboard accessory or an Android above-keyboard toolbar. Keep the rest of a scrolling screen keyboard-aware; the editor toolbar does not replace the app's `KeyboardAvoidingView` or screen inset strategy. Choose `toolbarPlacement="inline"` when the toolbar should stay visible below the editor even with the keyboard closed.
+Set `toolbarPlacement="inline"` to keep the toolbar visible when the keyboard closes. Use `showToolbar={false}` to hide it.
 
 ## What next
 
-- [Tables](Tables) enables native tables from 2.1.0 and covers commands, selections, spacing, and viewer setup.
-- [Content and State](Content-and-State) explains handle initialization, controlled HTML/JSON, callbacks, and imperative methods.
-- [Markdown Shortcuts](Markdown-Shortcuts) shows how to turn on headings, lists, tasks and bold as you type.
-- [Toolbar Setup](Toolbar-Setup) configures built-in, inline, grouped, and standalone toolbars.
-- [Styling](Styling) introduces `EditorStyleSheet.create` and per-element document styles.
-- [Addons](Addons) and [Code Syntax Highlighting](Code-Syntax-Highlighting) add optional capabilities.
-- [Links and Images](Links-and-Images) adds host-driven URL and image-picker flows.
-- [External Text Composition](External-Text-Composition) integrates a consumer-owned provisional text source with the editor.
-- [Custom Atom Nodes](Custom-Atom-Nodes) renders interactive React components as persisted block nodes.
-- [Schema Customization](Schema-Customization) covers custom content models and extensions.
+- [Content and State](Content-and-State) covers saving on demand, formatting with a ref, and undo.
+- [Styling](Styling) and [Toolbar Setup](Toolbar-Setup) cover the editor's appearance and controls.
+- [Viewer](Viewer) shows how to display a saved document.
+- [Advanced Usage](Advanced-Usage) covers sharing a document, headless access, and collaboration.

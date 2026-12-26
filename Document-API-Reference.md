@@ -1,10 +1,14 @@
 # Document API Reference
 
-This page is the lookup for the document-session API: handle creation, the headless document hook, schema helpers, policies, limits, and errors. Components consume a handle; they do not create one.
+## useRichTextEditor
+
+`useRichTextEditor(options?)` returns a `RichTextEditorInstance`. Pass it directly to `<RichTextEditor editor={editor} />`. The hook creates a local session after commit and destroys it on cleanup. The view renders nothing until the session is available. Use the [editor ref](RichTextEditor-Reference#ref-api) for commands and content getters.
+
+`UseRichTextEditorOptions` accepts `initialContent` (an HTML string or a ProseMirror `DocumentJSON` object) and the same `schema`, `fragmentName`, `policy`, and `limits` as [NativeEditorCreateConfig](#nativeeditorcreateconfig). Omitting `initialContent` creates the schema's empty document. These options apply on mount. Rerendering with new options preserves the existing document and its history.
 
 ## Create a document handle
 
-createNativeEditorDocumentHandle(config) returns an opaque NativeEditorDocumentHandle. Create it once per local document or room lifetime and call destroy when that owner unmounts.
+`createNativeEditorDocumentHandle(config)` returns a caller-owned `NativeEditorDocumentHandle`. Use it for headless access, a shared document, snapshot recovery, or a collaboration room. In React, create the handle in an effect and destroy the same handle in that effect's cleanup. React can discard renders and replay effects in Strict Mode. See [Advanced Usage](Advanced-Usage#create-a-document-handle) for a complete React example.
 
 ~~~~ts
 const handle = createNativeEditorDocumentHandle({

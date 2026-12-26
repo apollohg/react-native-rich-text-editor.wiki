@@ -24,18 +24,19 @@ Add a `link` toolbar item and display an application-owned URL editor from `onRe
 import { useState } from 'react';
 import {
   RichTextEditor,
-  type NativeEditorDocumentHandle,
+  useRichTextEditor,
   type LinkRequestContext,
 } from '@apollohg/react-native-rich-text-editor';
 
-export function LinkEditor({ documentHandle }: { documentHandle: NativeEditorDocumentHandle }) {
+export function LinkEditor() {
+  const editor = useRichTextEditor();
   const [request, setRequest] = useState<LinkRequestContext | null>(null);
   const [href, setHref] = useState('');
 
   return (
     <>
       <RichTextEditor
-        documentHandle={documentHandle}
+        editor={editor}
         toolbarItems={[
           { type: 'link', label: 'Link', icon: { type: 'default', id: 'link' } },
         ]}
@@ -77,7 +78,7 @@ An image toolbar item is enabled only when the current schema permits insertion 
 ```tsx
 import {
   RichTextEditor,
-  type NativeEditorDocumentHandle,
+  useRichTextEditor,
   type ImageRequestContext,
 } from '@apollohg/react-native-rich-text-editor';
 
@@ -86,7 +87,8 @@ async function uploadImage(): Promise<string | null> {
   return 'https://cdn.example.com/hero.jpg';
 }
 
-export function ImageEditor({ documentHandle }: { documentHandle: NativeEditorDocumentHandle }) {
+export function ImageEditor() {
+  const editor = useRichTextEditor();
   const handleRequestImage = async (context: ImageRequestContext) => {
     const src = await uploadImage();
     if (src != null) {
@@ -100,7 +102,7 @@ export function ImageEditor({ documentHandle }: { documentHandle: NativeEditorDo
 
   return (
     <RichTextEditor
-      documentHandle={documentHandle}
+      editor={editor}
       toolbarItems={[
         { type: 'image', label: 'Image', icon: { type: 'default', id: 'image' } },
       ]}
@@ -126,24 +128,21 @@ Set the flat document `theme.image` style for image borders, padding, margins, c
 
 ## Base64 and image loading policy
 
-Allowing base64 data URLs in supported HTML paths is off by default and controlled by the handle's engine policy, not an editor prop:
+Base64 data URLs in HTML are disabled by default. To allow them, set the policy when calling the hook.
 
 ```tsx
-import { createNativeEditorDocumentHandle } from '@apollohg/react-native-rich-text-editor';
-
-const documentHandle = createNativeEditorDocumentHandle({
-  initialization: { type: 'localEmpty' },
+const editor = useRichTextEditor({
   policy: { allowBase64Images: true },
 });
 ```
 
-This policy applies when supported HTML paths parse or replace content, including `localHtml` initialization, controlled `value`, and `setContent(html)`. It does **not** gate JSON ingestion (`localJson`, `valueJSON`, or `setContentJson`) or `insertImage`, which inserts a JSON command. Treat JSON and insertion sources as application-controlled input; do not infer that a data URL is rejected there because `allowBase64Images` is `false`. The policy also does not replace the rendering loader's resource limits.
+This policy applies when supported HTML paths parse or replace content, including HTML passed to `initialContent`, controlled `value`, and `setContent(html)`. It does **not** gate JSON ingestion (a JSON `initialContent`, `valueJSON`, or `setContentJson`) or `insertImage`, which inserts a JSON command. Treat JSON and insertion sources as application-controlled input; do not infer that a data URL is rejected there because `allowBase64Images` is `false`. The policy also does not replace the rendering loader's resource limits.
 
 `imageLoadingPolicy` is an editor prop that bounds native image work. Its defaults are 10 MiB source bytes, 10-second connect timeout, 20-second read timeout, 60-second request timeout, 2 concurrent requests, 64 pending requests, a 2048-pixel decode dimension, and 32 MiB of retained decoded pixels per editor or viewer. You can lower or raise a value only within the exported hard limits.
 
 ```tsx
 <RichTextEditor
-  documentHandle={documentHandle}
+  editor={editor}
   imageLoadingPolicy={{
     maxSourceBytes: 2 * 1024 * 1024,
     maxConcurrentRequests: 1,
