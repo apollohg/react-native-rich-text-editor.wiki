@@ -169,6 +169,8 @@ Undo history belongs to the document handle. Views and `useNativeEditorDocument`
 
 One undo reverses one history group, which can contain more than one edit. Consecutive typing can be grouped; content-changing paste and cut actions create their own boundaries, separate from adjacent typing.
 
+For [Markdown shortcuts](Markdown-Shortcuts#restore-the-typed-text), Undo reverses the edit that triggered formatting. Press Backspace immediately after a conversion to keep the literal text, including the last character you typed.
+
 ### Clipboard history
 
 The following behaviour applies on both iOS and Android:
@@ -308,6 +310,8 @@ const headless = document.getTextContent({ blockSeparator: '\n\n' });
 The separator goes before every text block except the first: each paragraph, heading, and code block, including those nested in lists, blockquotes, and table cells. Empty paragraphs count, so splitting on the separator returns one entry per text block. Hard breaks and line breaks inside a code block are not text blocks and add nothing. A result larger than the editor's derived output limit throws `DOCUMENT_LIMIT_EXCEEDED`. Use `getIsEmpty()` for the engine's emptiness decision; an image-only document can have empty text while still containing content. Both queries work without a mounted renderer. While awaiting a room document, text is empty and `getIsEmpty()` returns true.
 
 ## Markdown export
+
+Export works independently of [Markdown Shortcuts](Markdown-Shortcuts). Enable shortcuts on the document handle if you also want to format text as you type.
 
 From 2.1.1, the editor ref and `useNativeEditorDocument` expose `getContentMarkdown(options?)`. The handle bridge also exposes `getDocumentMarkdown(options?)`. These methods export the current document synchronously. The default flavor is CommonMark; request GitHub Flavored Markdown for task markers, strikethrough, and eligible pipe tables. With an editor ref or a `useNativeEditorDocument` result named `document`:
 

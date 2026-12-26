@@ -9,6 +9,7 @@
 ### Core Guides
 
 - [Content and State](Content-and-State)
+- [Markdown Shortcuts](Markdown-Shortcuts)
 - [Styling](Styling)
 - [Toolbar Setup](Toolbar-Setup)
 - [Links and Images](Links-and-Images)

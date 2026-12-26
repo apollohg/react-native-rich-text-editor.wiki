@@ -21,10 +21,12 @@ const handle = createNativeEditorDocumentHandle({
 | initialization | NativeEditorInitialization | **Required.** Selects the first local document or a collaboration room. |
 | schema | SchemaDefinition | Optional; defaultSchema is used when omitted. This is fixed for the handle lifetime. |
 | fragmentName | string | Optional document-fragment identity. It participates in room snapshot compatibility. |
-| policy | object | Optional engine policy: maxLength?, readOnly?, inputFilter?, allowBase64Images?. |
+| policy | object | Optional settings include `maxLength`, `readOnly`, `inputFilter`, `inputRules` and `allowBase64Images`. |
 | limits | object | Optional creation-time limits: resource?, editing?, collaboration?. |
 
 maxLength counts Unicode scalars and limits local editing only: typing, pasting, and commands are rejected with DOCUMENT_LIMIT_EXCEEDED when they would make the document longer than the limit. Content longer than the limit still loads, whether it comes from initialization, setContent/setContentJson, undo/redo, or a collaboration peer. An over-limit document accepts edits that keep it the same length or shorten it.
+
+From 2.5.0, `policy.inputRules` accepts an `InputRules` configuration. Set it to `{ preset: 'markdown' }` to enable [Markdown Shortcuts](Markdown-Shortcuts), supply `{ rules }` for custom shortcuts, or combine both. Rules run after `inputFilter`. Omit `inputRules` to leave shortcuts disabled.
 
 NativeEditorInitialization is a discriminated union:
 

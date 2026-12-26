@@ -6,7 +6,7 @@ See [Getting Started](Getting-Started) for the smallest setup, [Content and Stat
 
 ## Props
 
-All props below are declared by RichTextEditorProps.
+All props below are declared by RichTextEditorProps. To enable [Markdown Shortcuts](Markdown-Shortcuts), set `policy.inputRules` when creating the handle passed to `documentHandle`.
 
 | Prop | Type | Status / default | Behavior |
 | --- | --- | --- | --- |

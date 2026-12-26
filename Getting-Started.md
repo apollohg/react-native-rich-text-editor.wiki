@@ -81,6 +81,7 @@ The default `toolbarPlacement="keyboard"` uses an iOS keyboard accessory or an A
 
 - [Tables](Tables) enables native tables from 2.1.0 and covers commands, selections, spacing, and viewer setup.
 - [Content and State](Content-and-State) explains handle initialization, controlled HTML/JSON, callbacks, and imperative methods.
+- [Markdown Shortcuts](Markdown-Shortcuts) shows how to turn on headings, lists, tasks and bold as you type.
 - [Toolbar Setup](Toolbar-Setup) configures built-in, inline, grouped, and standalone toolbars.
 - [Styling](Styling) introduces `EditorStyleSheet.create` and per-element document styles.
 - [Addons](Addons) and [Code Syntax Highlighting](Code-Syntax-Highlighting) add optional capabilities.

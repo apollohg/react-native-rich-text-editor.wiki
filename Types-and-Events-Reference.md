@@ -21,6 +21,8 @@ Render blocks are native implementation payloads carried by the root-exported sn
 
 `TextAlign` is `'left' | 'center' | 'right' | 'justify'`; `justify` is available from 2.5.0. `NativeEditorDocumentChangeEvent` contains `documentRevision: string` and `origin: NativeEditorDocumentOrigin` (`nativeView`, `jsApi`, `remoteCollaboration`, `history`, `restore`, or `import`). See [Content and State](Content-and-State#lightweight-document-notifications).
 
+`InputRules` configures `policy.inputRules` on a document handle. It accepts the `'markdown'` preset, a list of custom rules, or both. Each `InputRule` pairs a block pattern with `setHeading` or `wrapInList`, or inline delimiters with `setMark`. See [Custom rules](Markdown-Shortcuts#custom-rules).
+
 `MarkdownFlavor` is `'commonmark' | 'gfm'`; `MarkdownExportOptions` has an optional `flavor` field. The default is CommonMark. See [Markdown export](Content-and-State#markdown-export).
 
 `TextContentOptions` has an optional `blockSeparator` string that `getTextContent` puts between text blocks. The default is no separator.
